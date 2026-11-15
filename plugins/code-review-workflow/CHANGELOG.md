@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.7] - 2026-11-15
+
+### Fixed
+- The README now says how to make sure the review criteria actually load. The built-in `/code-review` wins the trigger on its own, so add a line to your `CLAUDE.md` that loads `review-criteria` by name before any review, as `examples/global-CLAUDE.md` shows.
+
 ## [0.1.6] - 2026-10-09
 
 ### Changed
