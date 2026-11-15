@@ -369,7 +369,7 @@ for name, meta in skills_installed.items():
     row = rollup.setdefault(owner, {"installed": 0, "fired": 0, "never_fired": 0,
                                     "never_fired_command_only": 0, "description_chars": 0,
                                     "all_description_chars": 0,
-                                    "shadowed_by_personal": 0,
+                                    "shadowed_by_personal": 0, "shadowed_skills": [],
                                     "other_components": [], "declares_mcp": False,
                                     "path_exists": True,
                                     "server_calls": server_calls_by_plugin.get(owner, 0)})
@@ -384,6 +384,7 @@ for name, meta in skills_installed.items():
     # a plugin skill whose bare name is also installed personally, where that copy is the one firing
     if owner != "(personal)" and name.split(":")[-1] in personal_fired:
         row["shadowed_by_personal"] += 1
+        row["shadowed_skills"].append(name)
 
 # Built from skills_installed alone, the rollup has no row for a plugin that ships no skill — so a
 # plugin reached entirely through its MCP server or its commands was absent from the plugin
@@ -396,7 +397,7 @@ for key, meta in plugins.items():
     row = rollup.setdefault(key, {"installed": 0, "fired": 0, "never_fired": 0,
                                   "never_fired_command_only": 0, "description_chars": 0,
                                   "all_description_chars": 0, "shadowed_by_personal": 0,
-                                  "other_components": [],
+                                  "shadowed_skills": [], "other_components": [],
                                   "server_calls": server_calls_by_plugin.get(key, 0)})
     row["other_components"] = plugin_components(meta["path"])
     row["declares_mcp"] = key in plugins_declaring_mcp

@@ -102,7 +102,7 @@ When the model under your skills gets stronger, rules written against a weaker o
 - Slices the scope and audits each slice in parallel, report-only; every candidate carries a named deletion reason from the shared authoring catalogue, and a rule with a recorded failure behind it is never one
 - Classifies every bundled file by how it is reached — by name, by module import, through a glob or an assembled path, or only in your transcripts — so a file is a deletion candidate only when none of the four reach it; the dynamic and transcript-only ones come back as your call, with the evidence
 - Checks the high-impact claims itself before reporting — a contradiction is read, a "dead" mode is counted in your transcripts
-- Stops at a report: what goes, what a deletion also fixes, the clauses in your own authoring rules that would block the trim, and what it will not take. Pass `--report-only` to end there
+- Stops at a report: what goes, what a deletion also fixes, the clauses in your own authoring rules that would block the trim, and what it will not take, then waits for your approval. Pass `--report-only` to end at the report with no approval step; that mode also runs on a dirty tree
 - On approval, edits per slice, then runs a fresh-eyes `/review-skill` pass over every changed file, because the trim itself is what introduces defects
 - Upstream-synced skill bodies are out of scope; does **not** commit or release
 - Report language: Traditional Chinese (technical terms in English)

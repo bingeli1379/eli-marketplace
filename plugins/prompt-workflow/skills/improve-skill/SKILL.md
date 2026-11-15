@@ -69,7 +69,7 @@ Feed real-usage problems back into your own skills: you used a skill you maintai
 
    **Then apply it — the same policy `/review-skill` follows** (its step 7, fix and sweep): a directly-fixable item you fix, a judgement call is *yours* — apply what you would recommend and record the call. Stop only for what the user alone can answer. **A constraint you proposed earlier in this conversation is not their requirement**; if the fix needs it dropped, drop it and report that as one of the calls.
 
-   Show the ranked list as part of step 7's report, alongside the calls you made — not as a gate before step 5.
+   Show the ranked list as part of step 7's report, alongside the calls you made — not as a gate before step 5 (apply to the working copy).
 
 5. **Apply to the working copy**
 
@@ -88,11 +88,11 @@ Feed real-usage problems back into your own skills: you used a skill you maintai
    - **Prose targets** — anything a model is steered by, whatever directory it sits in: `SKILL.md`, `agents/*.md`, `output-styles/*.md`, `references/*.md`, `templates/*.md`, a bundled `config/*.md`, a plugin-level `CLAUDE.md` → `/review-skill` as explicit paths.
    - **Non-prose targets** (`hooks/*` scripts, machine-readable `config/*.json` / `*.yaml`, generated data) → never the prompt audits; validate by their own nature — the repo's structure/lint script, a syntax check (`bash -n` for a shell hook, a JSON/YAML parse for data), `claude plugin validate <plugin-root>`, `claude plugin test <plugin-root>` and `tsc` against the engine's type declarations for a mod's hooks module (the file `hooks.json` names under `modules`; the type check catches a wrong result shape the other two pass), and the conventions from `0c`. State in the step-7 report which validation ran and which was skipped, with the reason.
 
-   Fix anything the applicable checks flag until they pass.
+   Fix anything the applicable checks flag and re-run them until they pass, at most 3 rounds; a NOTE is not a flag. What still fails after the third round goes into step 7's handoff as unresolved, with the check's output.
 
 7. **Hand off (do NOT commit, push, release, or reinstall)**
 
-   Report **the per-target verdict from step 1, capture the usage problems** (every target reviewed, problems or clean; in the session sweep, also each asset dropped at step 0b, resolve the local source), **the ranked changeset from step 4** (each item with its usage evidence), **the calls you made** (what you picked, what you rejected), and the `<repo>` path(s). **Group the handoff by repo — one block per touched repo, its own files and its own four steps**, since each repo has its own git history and plugin install:
+   Report **the per-target verdict from step 1, capture the usage problems** (every target reviewed, problems or clean; in the session sweep, also each asset dropped at step 0b, resolve the local source), **the ranked changeset from step 4** (each item with its usage evidence), **the calls you made** (what you picked, what you rejected), **any check still failing after step 6's third round**, with its output, and the `<repo>` path(s). **Group the handoff by repo — one block per touched repo, its own files and its own four steps**, since each repo has its own git history and plugin install:
    - commit from that repo (or `git -C <repo> …`);
    - when the target's behavior changed, hand the release over by name: `dev-workflow`'s `release` skill owns the version bump and the changelog entry. Bumping either here leaves that skill nothing to release, so its own work never runs — baseline detection, the parallel-manifest lockstep, the sweep for other changed packages. **Absent** (that plugin is not installed, or the repo has no release flow) → bump the version file(s) and prepend the changelog entry here, and say in the handoff that you did;
    - `git push` in that repo;
