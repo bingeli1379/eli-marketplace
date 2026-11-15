@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.2] - 2026-11-15
+
+### Added
+- `pixi-js`, `threejs-geometry` and `threejs-tresjs`, moved in from `sdd-electron`. They load when `package.json` has `pixi.js`, `three` or `@tresjs/core`, in a web app or an Electron renderer.
+
+### Fixed
+- The agent now loads the Nuxt, Vitest, Pinia, router, debugging and other pack skills when the repo or task calls for them. Before, only the styling skills were ever loaded.
+- When the repo has no precedent, Atomic Design wins over the feature-folder layout an upstream skill suggests.
+
 ## [1.1.1] - 2026-09-14
 
 ### Changed
