@@ -1,6 +1,6 @@
 ---
 name: improve-skill
-description: Use when ANY asset shipped by a plugin you maintain in a LOCAL marketplace/plugin repo — a skill, an output style or persona, an agent, a hook, a template — misbehaved, missed a case, never triggered when it should have, or felt clunky while you used it during real work in ANOTHER project, and you want to feed that back into its source instead of working around it again. Triggers on improve, refine, patch, or fix a skill you just used, feed a problem back into a skill, look back over what this session used and find what to improve, 檢討剛剛用的 skill, 找看看有什麼要改進的, skill 該觸發卻沒觸發, or /improve-skill with or without a target.
+description: Use when ANY asset shipped by a plugin you maintain in a LOCAL marketplace/plugin repo — a skill, an output style or persona, an agent, a hook, a template — misbehaved, missed a case, never triggered when it should have, or felt clunky while you used it during real work in ANOTHER project, and you want to feed that back into its source instead of working around it again. Triggers on improve, refine, patch, or fix a skill you just used, feed a problem back into a skill, look back over what this session used and find what to improve, 檢討剛剛用的 skill, 找看看有什麼要改進的, 有什麼可以優化的, 把要優化的都列出來, skill 該觸發卻沒觸發, or /improve-skill with or without a target. NOT a criteria audit of a prompt file you have not just used in anger, and NOT a prune of what a stronger model no longer needs.
 ---
 
 # Improve Skills from Real Usage

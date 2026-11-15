@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.28] - 2026-11-12
+
+### Fixed
+- Asking what could be improved now reaches `/improve-skill` whichever word you use for it. It listed 改進 but not 優化, so an ask phrased as 「有什麼可以優化的」 went unanswered until the command was typed by name. The wording now covers both, and it says plainly what it is not, so an audit against criteria or a prune of what a stronger model no longer needs stop matching it by accident.
+
 ## [0.2.27] - 2026-11-05
 
 ### Fixed
