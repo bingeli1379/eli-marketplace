@@ -1,5 +1,5 @@
 <!-- Each requirement uses SHALL or MUST. -->
-<!-- Each requirement has at least one Scenario with WHEN/THEN. -->
+<!-- Each requirement has at least 2 Scenarios with WHEN/THEN (happy path + edge case). -->
 
 ### Requirement: [Title]
 The system SHALL [requirement description].

@@ -1,6 +1,7 @@
 ---
 name: godot-inventory-system
 description: Use when building inventory systems — Resource-based items, slot management, stacking, and UI binding
+user-invocable: false
 ---
 
 # Inventory Systems in Godot 4.3+

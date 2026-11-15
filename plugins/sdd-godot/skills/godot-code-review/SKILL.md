@@ -1,6 +1,7 @@
 ---
 name: godot-code-review
 description: Use when reviewing GDScript or C# Godot code — checklist of best practices, common anti-patterns, and Godot-specific pitfalls
+user-invocable: false
 ---
 
 # Godot Code Review

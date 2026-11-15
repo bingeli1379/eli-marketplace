@@ -1,6 +1,9 @@
 ---
 name: antfu
-description: Anthony Fu's opinionated tooling and conventions for JavaScript/TypeScript projects. Use when setting up new projects, configuring ESLint/Prettier alternatives, monorepos, library publishing, or when the user mentions Anthony Fu's preferences.
+description: >
+  Use when setting up a new JS/TS project, configuring ESLint or an alternative to Prettier, a
+  monorepo, or library publishing the Anthony Fu way — `@antfu/eslint-config`, or when the user
+  mentions Anthony Fu's preferences.
 metadata:
   author: Anthony Fu
   version: "2026.1.28"

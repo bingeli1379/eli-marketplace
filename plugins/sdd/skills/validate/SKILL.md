@@ -1,10 +1,12 @@
 ---
 name: validate
 description: >
-  Validate spec artifacts against structural and content rules.
-  Use when the user wants to check if spec artifacts are complete and well-formed
-  before implementation.
+  Use when the user wants to check whether a change's spec artifacts are complete and
+  well-formed before implementation. Triggers on validate the spec, check the proposal,
+  is this change ready to apply, /validate, 驗一下 spec、檢查 spec 有沒有問題、
+  這個 change 可以 apply 了嗎.
 user-invocable: true
+argument-hint: "[change-name]"
 ---
 
 Validate spec artifacts for a change. **Structural and referential checks are ERROR** — a missing file or section, a broken mapping, a checkbox where none may be — because `/apply` and `/complete` parse exactly those. **Content-quality checks are WARN** — they describe what a good artifact usually looks like, and a spec that reads well without hitting the number is not blocked on it. Read-only: this skill never modifies an artifact.
@@ -79,7 +81,7 @@ Any **ERROR** causes FAIL. **WARN** surfaces a quality risk and does **not** blo
 | `## Data Migration & Rollback` section | SHOULD exist when proposal.md signals a schema/data-model change (keywords in What Changes / Impact: migration, schema, column, table, index, alter, backfill, drop). WARN if missing — a schema change with no backfill/rollback plan is a common production incident |
 | `## Decisions` section | MUST exist with at least one decision |
 | Implementation strategy | `## Decisions` MUST state the implementation strategy — Contract-First or Walking Skeleton — with a reason. WARN if absent (the architect defaulted silently); ERROR if it states Walking Skeleton without naming the end-to-end path the skeleton proves, what is placeholdered per layer, and the harden order |
-| Decision alternatives | Each **high-stakes** decision (irreversible, high blast-radius, or genuinely competing approaches — the classification `propose` → Step 7c hands the architect) names at least one rejected alternative. WARN if one does not. A **routine** decision is one line naming the convention or Reference it follows — that IS its justification; never flag it for lacking alternatives |
+| Decision alternatives | Each **high-stakes** decision (irreversible, high blast-radius, or genuinely competing approaches — the classification `propose` → Step 7c (design.md) hands the architect) names at least one rejected alternative. WARN if one does not. A **routine** decision is one line naming the convention or Reference it follows — that IS its justification; never flag it for lacking alternatives |
 | `## Risks / Trade-offs` section | MUST exist and be non-empty |
 
 ### tasks.md
@@ -87,11 +89,12 @@ Any **ERROR** causes FAIL. **WARN** surfaces a quality risk and does **not** blo
 | Check | Rule |
 |-------|------|
 | Numbered groups | MUST have at least one `## N. [Group]` heading |
-| Checkbox format | All tasks MUST use `- [ ]` or `- [x]` checkbox format. Scoped to bullets under a `## N.` group heading — the `## 交付後由你執行` section is deliberately checkbox-free (`propose` → Step 7e) and a checkbox appearing there is the ERROR, since it would enter `/apply`'s progress count and `/complete`'s done-gate as a task no agent can ever close |
+| Checkbox format | All tasks MUST use `- [ ]` or `- [x]` checkbox format. Scoped to bullets under a `## N.` group heading — the `## 交付後由你執行` section is deliberately checkbox-free (`propose` → Step 7e, tasks.md) and a checkbox appearing there is the ERROR, since it would enter `/apply`'s progress count and `/complete`'s done-gate as a task no agent can ever close |
+| Agent tag | Every task under a `## N.` group MUST carry exactly one parenthesised agent tag that appears in the `Task tag` column of `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md` → *Routing table*. ERROR on a missing or unknown tag — the orchestrator routes each group by it and has no agent for one it cannot map |
 | Single agent type per group | Each group SHOULD contain only one agent-type tag. WARN if a group mixes multiple agent types (e.g., both `(Backend)` and `(Frontend)` tasks in the same group). Mixed groups produce mixed-concern commits after squash. |
 | Group heading descriptiveness | Group heading MUST NOT be just an agent type name (e.g., `Backend`, `Frontend`, `E2E`). It must describe the reviewable concern (e.g., `Search API and service layer`). |
 | Dependency annotation format | If `<!-- depends: N[, M...] -->` is present on a heading, referenced group numbers MUST exist in tasks.md |
-| Shared file conflict | If `design.md` has an Affected Files section, two independent groups (no dependency between them) MUST NOT both list the same file. ERROR — must add a dependency or merge the groups. This is a backstop only: it catches collisions only when files are enumerated per group. Catch-all wording ("rewrite all N consumers") hides the real paths, so the primary collision check is propose's Step 8a self-review (grep the inventory). Do NOT assume this rule covers refactors. |
+| Shared file conflict | If `design.md` has an Affected Files section, two independent groups (no dependency between them) MUST NOT both list the same file. ERROR — must add a dependency or merge the groups. This is a backstop only: it catches collisions only when files are enumerated per group. Catch-all wording ("rewrite all N consumers") hides the real paths, so the primary collision check is propose's Step 8a, Semantic self-review (grep the inventory). Do NOT assume this rule covers refactors. |
 | Task numbering | Tasks MUST use `N.M` numbering (e.g., `1.1`, `1.2`, `2.1`) |
 | Task verb | Each task description starts with a verb (Create, Implement, Add, Write, Configure). WARN |
 | Empty groups | Groups MUST NOT be empty (no tasks under heading) |
@@ -116,7 +119,7 @@ Any **ERROR** causes FAIL. **WARN** surfaces a quality risk and does **not** blo
 |-------|------|
 | Capability → spec mapping | Every capability in proposal.md `## Capabilities` MUST have a corresponding `specs/<capability-name>/spec.md` |
 | Spec → capability mapping | Every `specs/<name>/` directory MUST correspond to a capability in proposal.md. **Enumerate directories, not `specs/*/spec.md` files** — an orphan left by an abandoned naming attempt is usually *empty*, so a file-glob walk never sees it while `/apply` still reads it as a capability with no acceptance criteria. An empty `specs/<name>/` is an ERROR whether or not its name matches a capability |
-| Spec → task coverage | Every spec Requirement MUST be traceable to at least one task in tasks.md, **or to a bullet under `## 交付後由你執行`** (by keyword or description overlap). A handoff bullet naming the Requirement covers it, whatever kind of work it describes — `propose` → Step 7e is what decides which work belongs in that section, and re-adjudicating the kind here just ERRORs a correctly-structured change. Covered by neither is an ERROR |
+| Spec → task coverage | Every spec Requirement MUST be traceable to at least one task in tasks.md, **or to a bullet under `## 交付後由你執行`** (by keyword or description overlap). A handoff bullet naming the Requirement covers it, whatever kind of work it describes — `propose` → Step 7e (tasks.md) is what decides which work belongs in that section, and re-adjudicating the kind here just ERRORs a correctly-structured change. Covered by neither is an ERROR |
 
 ---
 
@@ -141,7 +144,7 @@ Any **ERROR** causes FAIL. **WARN** surfaces a quality risk and does **not** blo
 ### Summary
 
 Errors: N | Warnings: N
-Total tasks: N (N complete, N pending)
+Total tasks: N (N complete, N pending — checkboxes under `## N.` group headings only; `## 交付後由你執行` is never counted)
 
 ### Verdict
 

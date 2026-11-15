@@ -1,6 +1,7 @@
 ---
 name: godot-math-essentials
 description: Use when implementing game math — vectors, transforms, interpolation, curves, random number generation, and common geometric recipes
+user-invocable: false
 ---
 
 # Game Math in Godot 4.3+

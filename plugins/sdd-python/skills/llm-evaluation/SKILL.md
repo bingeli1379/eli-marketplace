@@ -1,6 +1,9 @@
 ---
 name: llm-evaluation
-description: Use when evaluating LLM application quality — automated metrics, regression detection, A/B comparison, and building eval/benchmark harnesses (pairs with tracing tools like Langfuse).
+description: >
+  Use when evaluating LLM application quality — automated metrics, regression detection, A/B
+  comparison, and building eval or benchmark harnesses, including ones fed by tracing tools such as
+  Langfuse.
 user-invocable: false
 ---
 

@@ -1,6 +1,9 @@
 ---
 name: python-testing-patterns
-description: Use when writing pytest tests for Python — fixtures, parametrize, mocking (unittest.mock / pytest-mock), async test patterns, and coverage. Complements the test-driven-development methodology skill with pytest mechanics.
+description: >
+  Use when writing pytest tests for Python — fixtures, parametrize, mocking (unittest.mock /
+  pytest-mock), async test patterns, and coverage. For the test-first discipline itself use
+  test-driven-development.
 user-invocable: false
 ---
 

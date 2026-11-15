@@ -1,6 +1,7 @@
 ---
 name: godot-state-machine
 description: Use when implementing state machines in Godot — enum-based, node-based, and resource-based FSM patterns with trade-offs
+user-invocable: false
 ---
 
 # State Machines in Godot 4.3+

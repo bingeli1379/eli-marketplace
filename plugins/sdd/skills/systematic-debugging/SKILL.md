@@ -1,8 +1,8 @@
 ---
 name: systematic-debugging
 description: >
-  Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes.
-  Enforces root cause investigation through 4 phases: reproduce, gather evidence, analyze, verify.
+  Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes, or
+  when a root cause has to be found rather than guessed.
   MUST be loaded when: debugging issues, fixing test failures, investigating unexpected behavior.
 user-invocable: false
 ---
@@ -37,7 +37,7 @@ Find working code in the same codebase that does what the broken code should, re
 1. **Write the failing test first** (per `test-driven-development`): the simplest reproduction, automated where a framework exists, a one-off script otherwise.
 2. **One fix, addressing the identified cause.** No bundled refactoring, no "while I'm here".
 3. **Verify** — the new test passes, the tests around it still pass (scope per `test-driven-development` → *Scoped runs*), the original symptom is gone.
-4. **A fix that does not work sends you back to Phase 1 with the new information.** When two failed fixes rested on the same belief, test that belief directly before a third: write it as one sentence, then make the observation that would come out differently if it were false, looking at how the failures are distributed and not only how large they are. After **three** failed fixes, stop fixing: each fix revealing new coupling elsewhere, or needing a large refactor to land, is a wrong architecture rather than a wrong hypothesis. Name the pattern and discuss it with the user before a fourth attempt.
+4. **A fix that does not work sends you back to Phase 1 with the new information.** When two failed fixes rested on the same belief, test that belief directly before a third: write it as one sentence, then make the observation that would come out differently if it were false, looking at how the failures are distributed and not only how large they are. After **three** failed fixes, stop fixing: each fix revealing new coupling elsewhere, or needing a large refactor to land, is a wrong architecture rather than a wrong hypothesis. Name the pattern and discuss it with the user before a fourth attempt; dispatched under `/apply` or `/quick`, where no question reaches the user, that discussion is a `BLOCKED:` naming the pattern (`agent-guidelines` → *Signaling Unknowns*).
 
 ## When the process finds no root cause
 
@@ -48,6 +48,6 @@ An issue that is genuinely environmental, timing-dependent, or external gets app
 Each at `${CLAUDE_SKILL_DIR}/<file>`:
 
 - **`feedback-loop.md`** — construct, tighten, and gate the red-capable reproduction loop (Phase 1's core move)
-- **`find-polluter.sh`** — a test leaves unwanted files or state behind and you don't know which one: `find-polluter.sh <path_to_check> './<test_glob>'` runs each test file through `npm test` one by one and stops at the first that creates it. The glob is matched by `find -path` against `./`-prefixed paths, so it must start with `./` — without it nothing matches and the script reports every test clean
+- **`find-polluter.sh`** — npm projects only: a test leaves unwanted files or state behind and you don't know which one: `find-polluter.sh <path_to_check> './<test_glob>'` runs each test file through `npm test` one by one and stops at the first that creates it. It ignores `npm test`'s exit code, so on any other runner every run fails silently and it reports every test clean. The glob is matched by `find -path` against `./`-prefixed paths, so it must start with `./` — without it nothing matches and the script reports every test clean
 
 Related skills: `sdd:test-driven-development` (the failing test in Phase 4), `sdd:verification-before-completion` (evidence before claiming the fix worked).

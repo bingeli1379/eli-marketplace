@@ -1,11 +1,12 @@
 ---
 name: complete
 description: >
-  Use when a change's implementation is finished and it should be closed out —
-  confirm its tasks are done, then clean up the change artifacts and commit.
-  If a name is given, complete that specific change. If omitted, scan for and
-  batch-complete every fully finished change.
+  Use when a change's implementation is finished and it should be closed out, or when
+  every finished change should be cleaned up at once. Triggers on complete the change,
+  close it out, wrap up, clean up finished changes, /complete, 收尾、這個 change 做完了、
+  結案、清掉做完的 change.
 user-invocable: true
+argument-hint: "[change-name]"
 ---
 
 Complete a change by confirming its tasks are done, deleting the change artifacts, and committing the cleanup.
@@ -20,7 +21,7 @@ This skill does **not** extract knowledge or maintain docs. Capturing what was l
 
 0. **Detect repo topology (first)**
 
-   Load `${CLAUDE_PLUGIN_ROOT}/references/repo-topology.md` and run its Step 0 detection. It only affects Step 4 (the cleanup commit): in **single-repo** mode the `feature-spec/` deletion is committed in the cwd repo; in **multi-repo** mode the code commits already landed per child repo during `/apply`, so `/complete` just deletes `feature-spec/` and commits that deletion only if cwd is itself a git repo (otherwise plain `rm`).
+   Load `${CLAUDE_PLUGIN_ROOT}/references/repo-topology.md` and run its Step 0 detection. The mode decides three things: which repos Step 2's `SKELETON:` scan runs in, how Step 3 deletes (`git rm` in a repo, plain `rm` without one), and whether Step 4 commits — in the cwd repo for **single-repo**, nothing for **multi-repo** (the umbrella is never a git repo; the code commits already landed per child repo during `/apply`) and **no-git**.
 
 1. **Select change(s) to complete**
 
@@ -29,23 +30,29 @@ This skill does **not** extract knowledge or maintain docs. Capturing what was l
    **If no name is provided (batch mode):**
    - List all directories under `feature-spec/changes/` (excluding `archive/` if it exists)
    - If none exist, report error: "No active changes found."
-   - For each change, read its `tasks.md` and count `- [ ]` vs `- [x]`
-   - Collect changes where **all tasks are complete**: `tasks.md` exists, has at least one task, and zero `- [ ]` remain. A change with **no `tasks.md`, or an empty `tasks.md` (zero tasks)**, does **NOT** qualify — it was never implemented (e.g. `/propose` crashed before writing tasks.md), and auto-deleting it would silently discard its proposal/design. Treat it as incomplete and never auto-delete it in batch mode.
+   - For each change, read its `tasks.md` and count `- [ ]` vs `- [x]` under `## N.` group headings only — the `## 交付後由你執行` section is never counted, the same rule as `/apply` Step 5, Parse tasks
+   - Collect changes where **all tasks are complete**: `tasks.md` exists, has at least one task, zero `- [ ]` remain, and its `/apply` run-state markers — the `<!-- apply-… -->` lines at the top of `tasks.md`, defined in `agents/orchestrator.md` › *Run-state markers (`/apply` only)* — say the run finished:
+     - **`<!-- apply-done: phase3 -->` present** → finished; it qualifies.
+     - **Some `<!-- apply-` marker but no `apply-done: phase3`** → a `/apply` run that stopped before its review or docs phase finished. It does not qualify; list it as `<name>: all tasks checked, review/docs not finished — /apply <name>`.
+     - **No `<!-- apply-` marker at all** → implemented before `/apply` wrote markers; its review ran under that flow, so it qualifies on its checkboxes alone.
+   - A change with **no `tasks.md`, or an empty `tasks.md` (zero tasks)**, does **NOT** qualify — it was never implemented (e.g. `/propose` crashed before writing tasks.md), and auto-deleting it would silently discard its proposal/design. Treat it as incomplete and never auto-delete it in batch mode.
    - If no changes qualify, report: "No fully completed changes found." and list each change with its status (e.g., `add-user-search: 3/5 tasks complete`, `draft-x: no tasks.md — not implemented`)
-   - If one or more qualify, display them and proceed to complete **all** of them sequentially (steps 2–4 for each)
+   - If one or more qualify, display them and proceed to complete **all** of them sequentially — steps 2–3 for each, then Step 4 once for the whole batch
 
-   Batch mode does not ask for confirmation — it completes all fully finished changes automatically.
+   Batch mode does not ask whether to complete each qualifying change — it completes all of them. Step 3's uncommitted-directory guard still asks, per change, because it guards a delete.
 
 2. **Check task completion status**
 
    Read `feature-spec/changes/<name>/tasks.md`:
-   - Count tasks marked `- [ ]` (incomplete) vs `- [x]` (complete)
+   - Count tasks marked `- [ ]` (incomplete) vs `- [x]` (complete), scoped as in Step 1
    - Display: "Tasks: N/M complete"
 
    **If incomplete tasks found (only possible when name is explicitly provided):**
    - Display warning showing count and list of incomplete tasks
    - Use **AskUserQuestion** to confirm: "Complete with N incomplete tasks?" / "Cancel"
    - Proceed only if user confirms
+
+   **If every task is checked and `tasks.md` carries some `<!-- apply-` marker but no `<!-- apply-done: phase3 -->` (Step 1's second case; only possible when name is explicitly provided):** `/apply` stopped before its review and docs phases finished. Use **AskUserQuestion**: "Review/docs not finished — finish with `/apply <name>` first?" / "Complete anyway". Proceed only on the second. A `tasks.md` with no marker at all is Step 1's third case and needs no question here.
 
    **Walking-skeleton residue gate (blocks completion):** search for residual `SKELETON:` markers in **tracked source only**. Use `git grep`, not plain `grep -r` — a recursive filesystem grep also hits `node_modules/`, build output, and vendored code, producing false blocks:
 
@@ -54,6 +61,9 @@ This skill does **not** extract knowledge or maintain docs. Capturing what was l
    ```bash
    # single-repo (cwd is the repo)
    git grep -n "SKELETON:" -- . ':(exclude)feature-spec' ':(exclude)*.md'
+   # single-repo, sibling-spanning change (a path in design.md `## Affected Files` resolves into a
+   # sibling repo — repo-topology.md → "The detection reads cwd"): also run once per such sibling
+   git -C <sibling-repo> grep -n "SKELETON:" -- . ':(exclude)*.md'
 
    # multi-repo: run per child repo THIS change touched (from tasks.md `<!-- repo: … -->`
    # annotations) — never scan untouched sibling repos, their markers are not yours
@@ -75,7 +85,7 @@ This skill does **not** extract knowledge or maintain docs. Capturing what was l
 
    - **Anchor found AND range uncontaminated** → union those paths with `## Affected Files` and attribute against the union.
    - **Range contaminated** (`OTHERS` non-empty — another change was proposed after this one, so `CHANGE_BASE..HEAD` also contains ITS commits) → the range cannot be attributed to `<name>` alone. Fall back to `## Affected Files` alone, exactly as below. Using the contaminated range would pull a sibling change's placeholder into this change's scope and block a change that is actually finished — the precise failure this attribution exists to prevent.
-   - **Anchor NOT found** — the propose commit was amended/rebased away, `/propose` ran in **no-git**, or this is **multi-repo** (the `docs: propose` commit lives at the umbrella, and child repos carry no change-named marker, so no honest per-repo range exists) → attribute on `## Affected Files` **alone**.
+   - **Anchor NOT found** — the propose commit was amended/rebased away, `/propose` ran in **no-git**, or this is **multi-repo** (`/propose` commits nothing at the umbrella, and child repos carry no change-named marker, so no honest per-repo range exists) → attribute on `## Affected Files` **alone**.
 
    Whenever you fall back (not found OR contaminated), say so in the report: `ℹ SKELETON 歸屬僅依 design.md Affected Files（<找不到 commit 錨點 | 範圍含其他 change>）`. Never widen instead — no timestamps, no whole-branch history. An over-wide range attributes other changes' placeholders to this one and blocks completion wrongly.
 
@@ -90,14 +100,14 @@ This skill does **not** extract knowledge or maintain docs. Capturing what was l
 
 3. **Delete change artifacts**
 
-   **First establish that this change's directory is committed as it now stands** — `git status --porcelain -- feature-spec/changes/<name>/` in the repo that carries it (the cwd repo in single-repo; the umbrella in multi-repo). **Any untracked or modified path in that output means this `rm` is its last moment.** **No repo to ask — the multi-repo umbrella is not one, or no-git mode — makes the whole directory uncommitted by definition**, so treat it as the same finding rather than as a check that passed. Either way, use **AskUserQuestion** — copy the directory somewhere durable first, or delete anyway — and delete only on the second.
+   **First establish that this change's directory is committed as it now stands** — `git status --porcelain -- feature-spec/changes/<name>/` in the repo that carries it (the cwd repo in single-repo). **Any untracked or modified path in that output means this `rm` is its last moment.** **No repo to ask — multi-repo (the umbrella is never a git repo) or no-git mode — makes the whole directory uncommitted by definition**, so treat it as the same finding rather than as a check that passed. Either way, use **AskUserQuestion** — copy the directory somewhere durable first, or delete anyway — and delete only on the second.
 
-   **Then print `tasks.md`'s `## 交付後由你執行` section verbatim, before the `rm`.** It holds the work only the user can perform (`propose` → Step 7e) and it is the one part of the directory that is still *outstanding* rather than a record of what happened — deleting it silently is how a pending deployment or approval stops existing. Nothing gates on it; it is printed so the user leaves with it in hand. Absent, print nothing.
+   **Then print `tasks.md`'s `## 交付後由你執行` section verbatim, before the `rm`.** It holds the work only the user can perform (`propose` → Step 7e, tasks.md) and it is the one part of the directory that is still *outstanding* rather than a record of what happened — deleting it silently is how a pending deployment or approval stops existing. Nothing gates on it; it is printed so the user leaves with it in hand. Absent, print nothing.
 
    Three reasons the directory routinely holds evidence no commit contains, all of them by design elsewhere in the workflow:
    - `tasks.md` carries `/apply`'s implementation record — measured results, tasks it marked un-executed and why, divergences it found between `design.md` and what the code turned out to be — and those annotations land *after* the Phase 1 checkbox commit.
    - `reviews/` is written in Phase 2, after the checkbox commit that stages `reports/`, and Phase 2 has no commit of its own unless a reviewer found something to fix — so a clean review round leaves every reviewer report untracked.
-   - Multi-repo with a non-repo umbrella was never committable at all — Step 4 skips the commit, and no child repo carries the directory.
+   - Multi-repo was never committable at all — the umbrella is not a repo, Step 4 skips the commit, and no child repo carries the directory.
 
    **Test the directory's current state, not whether a path has history**: `git log -- <path>` passes as soon as any commit touched a file, which the checkbox commit guarantees while everything appended since is still uncommitted.
 
@@ -106,7 +116,7 @@ This skill does **not** extract knowledge or maintain docs. Capturing what was l
    git rm -r -q feature-spec/changes/<name>
    # a repo carries it, and the user chose to delete over uncommitted files: force, then clear what git does not track
    git rm -r -q -f feature-spec/changes/<name> && rm -rf feature-spec/changes/<name>
-   # no repo carries it (no-git, or a non-repo umbrella)
+   # no repo carries it (no-git, or multi-repo)
    rm -rf feature-spec/changes/<name>
    ```
 
@@ -114,18 +124,16 @@ This skill does **not** extract knowledge or maintain docs. Capturing what was l
 
    After deletion, check remaining state:
    - If `feature-spec/changes/` is now empty (no more active changes):
-     - Also delete `feature-spec/specs/` (main specs are no longer needed)
      - Also delete `feature-spec/changes/` directory itself
-     - Delete `feature-spec/archive/` if it exists (legacy)
+     - Delete `feature-spec/specs/` and `feature-spec/archive/` if they exist (legacy — nothing in the workflow writes them now)
    - **Always keep** `feature-spec/config.yaml` — it is reused by future `/propose` and `/quick`.
 
 4. **Commit the cleanup**
 
-   Stage the cleanup (deleted change files) and commit:
+   **Multi-repo and no-git**: skip this step — there is no repo to commit in, and the `rm` in Step 3 is enough. Otherwise stage the cleanup (deleted change files) and commit in the cwd repo:
    - Single change: `chore: complete <change-name>`
    - Batch mode: `chore: complete <name1>, <name2>, ...`
    - Do NOT push to remote — only commit locally.
-   - **Multi-repo**: the change's code was already committed per child repo during `/apply` — do not re-commit code here. This commit only records the `feature-spec/` deletion, and only if cwd is itself a git repo. If cwd is not a repo (plain umbrella folder), skip the commit — the `rm` in Step 3 is enough.
 
 5. **Display summary**
 
@@ -133,7 +141,7 @@ This skill does **not** extract knowledge or maintain docs. Capturing what was l
    ```
    ## Change Complete: <change-name>
 
-   **Tasks:** M/M complete ✓
+   **Tasks:** N/M complete <✓ | ⚠ completed with M−N open, confirmed by you>
    **Cleaned up:** feature-spec/changes/<name>/ deleted
    ```
 
@@ -148,6 +156,9 @@ This skill does **not** extract knowledge or maintain docs. Capturing what was l
    | add-user-search | 5/5 ✓ | ✓ |
    | fix-login-bug | 3/3 ✓ | ✓ |
 
-   Skipped M change(s) with incomplete tasks:
+   Skipped M change(s):
    - refactor-auth: 2/4 tasks complete
+   - add-export: 4/4 tasks, 2 SKELETON: markers left (`/apply add-export`)
+   - draft-x: no tasks.md — not implemented
+   - add-audit-log: all tasks checked, review/docs not finished — /apply add-audit-log
    ```

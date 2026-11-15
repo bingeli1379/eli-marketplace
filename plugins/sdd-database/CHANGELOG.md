@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.6] - 2026-11-15
+
+### Fixed
+- Schema design for SQL Server now gets SQL Server guidance instead of PostgreSQL-only advice, and the agent loads every skill the pack ships when the task calls for it.
+- The note on foreign-key indexes is corrected for MySQL InnoDB, which creates them for you.
+
 ## [1.1.5] - 2026-10-09
 
 ### Removed

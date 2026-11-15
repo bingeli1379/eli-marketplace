@@ -1,8 +1,9 @@
 ---
 name: accessibility
 description: >
-  Use when auditing web accessibility, checking WCAG 2.1 AA compliance,
-  or reviewing UI for screen reader and keyboard navigation issues.
+  Use when auditing web accessibility, asked to "check accessibility", checking WCAG 2.1 AA
+  compliance, or reviewing UI for screen reader and keyboard navigation issues. For a general UI / UX
+  review use web-design-guidelines.
 user-invocable: false
 ---
 # Accessibility Audit Skill

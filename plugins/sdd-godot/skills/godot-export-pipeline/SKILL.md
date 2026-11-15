@@ -1,6 +1,7 @@
 ---
 name: godot-export-pipeline
 description: Use when exporting and distributing Godot games — export presets, platform settings, CI/CD with GitHub Actions
+user-invocable: false
 ---
 
 # Export Pipeline in Godot 4.3+

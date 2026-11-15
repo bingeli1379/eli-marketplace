@@ -1,6 +1,7 @@
 ---
 name: godot-testing
 description: Use when writing tests for Godot projects — TDD workflow with GUT and gdUnit4, covers both GDScript and C#
+user-invocable: false
 ---
 
 # Godot Testing

@@ -1,7 +1,7 @@
 {
   "name": "dev-workflow",
-  "description": "Daily dev workflow commands: commit, release, sharpen, and PR descriptions",
-  "version": "4.4.0",
+  "description": "Daily dev workflow commands: commit, release, sharpen, PR descriptions, and session handoff",
+  "version": "4.4.1",
   "author": {
     "name": "Eli",
     "url": "https://github.com/bingeli1379"
@@ -9,11 +9,11 @@
   "homepage": "https://github.com/bingeli1379/eli-marketplace",
   "repository": "https://github.com/bingeli1379/eli-marketplace",
   "license": "MIT",
-  "keywords": ["commit", "release", "changelog", "conventional-commits", "workflow"],
+  "keywords": ["commit", "release", "changelog", "conventional-commits", "workflow", "handoff"],
   "skills": "./skills/",
   "interface": {
     "displayName": "Dev Workflow",
-    "shortDescription": "Daily dev workflow commands: commit, release, sharpen, and PR descriptions",
+    "shortDescription": "Daily dev workflow commands: commit, release, sharpen, PR descriptions, and session handoff",
     "developerName": "Eli",
     "category": "Developer Tools",
     "capabilities": ["Skills", "Files"]

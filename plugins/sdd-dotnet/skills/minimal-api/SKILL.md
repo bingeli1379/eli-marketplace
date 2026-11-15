@@ -1,13 +1,12 @@
 ---
 name: minimal-api
 description: >
-  .NET 10 minimal APIs — the default for building HTTP endpoints. Covers MapGroup,
-  endpoint filters, TypedResults, OpenAPI metadata, parameter binding, and route
-  conventions.
-  Load this skill when creating API endpoints, configuring routing, setting up
-  OpenAPI documentation, or when the user mentions "endpoint", "MapGet", "MapPost",
-  "MapGroup", "TypedResults", "route", "minimal API", "OpenAPI", "swagger",
-  "rate limiting", or "output caching".
+  Use when creating HTTP endpoints with .NET 10 minimal APIs, configuring routing, setting up OpenAPI
+  documentation, or rate-limiting an endpoint — MapGroup, endpoint filters, TypedResults, OpenAPI
+  metadata, parameter binding, route conventions, AddRateLimiter / RequireRateLimiting, or when the
+  user mentions "endpoint", "MapGet", "MapPost", "MapGroup", "TypedResults", "route", "minimal API",
+  "OpenAPI", "swagger", or "rate limiting". For outbound Polly rate limiters on HttpClient calls use
+  resilience; for output caching use caching.
 user-invocable: false
 ---
 

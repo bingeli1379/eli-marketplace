@@ -1,12 +1,12 @@
 ---
 name: frontend-checklist
 description: >
-  Mandatory principles and checklist for frontend engineers when writing or modifying JS/TS/Vue code.
+  Use when writing, modifying, or reviewing JS/TS/Vue code.
   MUST be loaded when: implementing frontend tasks, writing Vue components, composables,
   migrating Options API to Composition API, refactoring SFC structure, authoring a JS/TS
   library/plugin, or reviewing frontend code.
-  Covers Vue reactivity, Composition API patterns, SFC structure, async pitfalls, and
-  public API boundary design (compile-time types + runtime guards) for library authors.
+  Keywords: Vue reactivity, `.value`, computed vs watch, top-level await in script setup, async
+  pitfalls, public API runtime guards.
 user-invocable: false
 ---
 

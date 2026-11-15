@@ -1,9 +1,10 @@
 ---
 name: agent-guidelines
 description: >
-  Universal behavioral guidelines for ALL agents. Covers coding discipline (think before coding,
-  simplicity first), scanning coverage (scope it, show it), language conventions, and spec-driven input rules.
+  Use when working as, or dispatching, any sdd agent for implementation, review, or analysis.
   MUST be loaded when: dispatching any agent for implementation, review, or analysis tasks.
+  Keywords: coding discipline, simplicity first, comments, scanning coverage, language conventions,
+  NEEDS / CONFLICT / BLOCKED signals, spec-driven input.
 user-invocable: false
 ---
 
@@ -101,7 +102,7 @@ Anything merely *ambiguous* (more than one reasonable reading, none blocking) is
 
 Applies whenever you were dispatched with a **list of tasks to implement** (`/apply` and `/quick` worker dispatches). Reviewers, whose deliverable is a verdict rather than commits, are bound instead by the verdict rules in their own dispatch.
 
-You are NOT finished until **every** assigned task is committed and you have printed a `DONE: <task-number> <task-description>` line for each. Do NOT stop to "report progress" and wait for further instructions — complete all your tasks within this turn.
+You are NOT finished until **every** assigned task is committed and you have printed a `DONE: <task-number> <task-description>` line for each. Do NOT stop to "report progress" and wait for further instructions — complete all your tasks within this turn. Before the first `DONE:` line, or any claim that something passes or is fixed, load `verification-before-completion` (Skill tool): it names the evidence each such claim needs.
 
 The ONLY valid early stops are the three signals above: `NEEDS:` / `CONFLICT:` / `BLOCKED:`. Going idle or yielding without one of {all tasks DONE, NEEDS, CONFLICT, BLOCKED} is a protocol violation, not a pause — the orchestrator treats it as a failed dispatch and re-dispatches, discarding the turn.
 

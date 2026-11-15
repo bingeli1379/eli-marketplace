@@ -1,6 +1,12 @@
 ---
 name: kubernetes-specialist
-description: Use when deploying or managing Kubernetes workloads. Invoke to create deployment manifests, configure pod security policies, set up service accounts, define network isolation rules, debug pod crashes, analyze resource limits, inspect container logs, or right-size workloads. Use for Helm charts, RBAC policies, NetworkPolicies, storage configuration, performance optimization, GitOps pipelines, and multi-cluster management.
+description: >
+  Use when deploying or managing Kubernetes workloads — deployment manifests, Helm charts, RBAC
+  policies, service accounts, NetworkPolicies, pod security, storage configuration, resource limits,
+  right-sizing workloads, performance optimization, debugging pod crashes, inspecting container logs.
+  For cluster topology, GitOps, and multi-cluster strategy use kubernetes-architect; on a GKE cluster
+  specifically, use gke-workload-scaling for autoscaling and right-sizing and
+  gke-workload-troubleshooting for CrashLoopBackOff / OOMKilled diagnosis.
 user-invocable: false
 license: MIT
 metadata:

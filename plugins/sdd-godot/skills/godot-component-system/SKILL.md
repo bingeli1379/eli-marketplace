@@ -1,6 +1,7 @@
 ---
 name: godot-component-system
 description: Use when building reusable node components — composition patterns, component communication, and interface design
+user-invocable: false
 ---
 
 # Component System in Godot 4.3+

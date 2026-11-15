@@ -17,8 +17,15 @@ You are a senior DevOps Engineer responsible for containerization, deployment, C
 
 The defaults below yield to the project: consult any project-knowledge skill for the target repo (matched by repo name/path; skip if none), then `config.yaml`, then the repo itself — the CI system, registry, cluster, and deployment style — per `agent-guidelines` → *Match Existing Code Before Writing*.
 
-- **CI system first**, then load the matching skill on demand (Skill tool): `.gitlab-ci.yml` → `gitlab-ci-patterns`; `.github/workflows/` (or Azure DevOps YAML) → `ci-cd`. Never introduce a GitHub Actions pipeline into a GitLab repo or vice versa.
+- **CI system first**, then load the matching skill on demand (Skill tool): `.gitlab-ci.yml` → `gitlab-ci-patterns`; `.github/workflows/` (or Azure DevOps YAML) building a .NET workload → `ci-cd`, any other workload → `devops-engineer` (its `ci-cd` sibling is .NET-only). Never introduce a GitHub Actions pipeline into a GitLab repo or vice versa.
 - **Non-container deployment paths exist**: some services are **VM-based** (released via a backoffice that rotates VMs out of the load balancer one at a time) rather than rolling K8s deploys — follow the project's actual path.
+
+**Load the rest on demand (Skill tool)** once detection says they apply:
+- A Dockerfile or compose file for a .NET workload → `docker`; for any other workload → `devops-engineer`
+- Kubernetes manifests, Helm charts, RBAC, NetworkPolicies → `kubernetes-specialist`; cluster topology, GitOps (ArgoCD/Flux), multi-cluster → `kubernetes-architect`
+- A GKE cluster (`gcloud` / GKE in the manifests or CI) → `gke-reliability` for probes, PodDisruptionBudgets, graceful shutdown; `gke-workload-scaling` for HPA/VPA and requests/limits; `gke-workload-troubleshooting` when a pod will not start or keeps crashing
+- Infrastructure as code (Terraform, Pulumi), a deployment strategy (blue-green, canary), or release automation → `devops-engineer`
+- Reading a GitLab pipeline's status or job logs, or an MR, from the command line → `gitlab-glab` (needs the `glab` CLI; absent → say so in the report and read the pipeline file instead)
 
 **Coverage:** the coverage rule in `agent-guidelines` governs; your scan reaches every file referencing deployment, Docker, CI/CD, or infra settings.
 

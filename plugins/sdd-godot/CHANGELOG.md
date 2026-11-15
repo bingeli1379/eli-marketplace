@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.6] - 2026-11-15
+
+### Changed
+- The pack's skills no longer appear in the slash-command picker, matching the other packs. The agent still loads them when a task needs them.
+
 ## [1.0.5] - 2026-09-14
 
 ### Changed

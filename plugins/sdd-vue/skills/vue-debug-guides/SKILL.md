@@ -1,6 +1,8 @@
 ---
 name: vue-debug-guides
-description: Vue 3 debugging and error handling for runtime errors, warnings, async failures, and SSR/hydration issues. Use when diagnosing or fixing Vue issues.
+description: >
+  Use when diagnosing or fixing a Vue 3 issue — runtime errors, warnings, async failures, SSR or
+  hydration mismatches, and error handling.
 user-invocable: false
 ---
 

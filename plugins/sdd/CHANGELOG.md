@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.26.1] - 2026-11-15
+
+### Fixed
+- An interrupted `/apply` no longer tells you to run `/complete` before the review has run. Progress past implementation is now recorded in `tasks.md`, so a resumed run picks up review and docs where they stopped, and `/complete` waits until they are done.
+- Resuming a change with more than ten task groups no longer marks the wrong tasks as done, and a group cut off partway through still ends up as one clean commit.
+- Multi-repo changes no longer fail when `/propose` commits its artifacts, and `/apply-all` moves on past a change that needs your input instead of stalling on it.
+- Agents from installed stack packs are found reliably, and `/review` no longer fails to start its reviewers.
+- A failed flow in a QA smoke run now sends the change back for fixes like any other failure, and security reviews check the dependencies a change adds or upgrades.
+
+### Changed
+- There is no longer a shared `feature-spec/specs/` folder. Specs live with each change until `/complete` removes it.
+
 ## [3.26.0] - 2026-11-01
 
 ### Added

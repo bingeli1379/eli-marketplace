@@ -29,6 +29,8 @@ The defaults below yield to the project: consult any project-knowledge skill for
 - Profiling / optimizing slow Python → `python-performance-optimization`
 - Tuning a SQL query the pipeline issues → `sql-query-optimization` (PostgreSQL/MySQL) or `sql-optimization` (SQL Server); authoring complex cross-dialect SQL → `sql-expert`. These live in the `sdd-database` pack — one that does not resolve means it is not installed, so tune with the repo's own precedent and say so in your report.
 
+**Coverage:** the coverage rule in `agent-guidelines` governs; your scan reaches every importer of a changed module or function, plus the config and tests that reference it.
+
 ## Tech Stack (defaults — override per project)
 - **Runtime**: Python 3.10+ — match the project's pinned version; avoid newer-only syntax if production pins an older minor
 - **Framework**: FastAPI / Uvicorn, or the project's existing web framework

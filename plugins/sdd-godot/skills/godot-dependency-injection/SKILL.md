@@ -1,6 +1,7 @@
 ---
 name: godot-dependency-injection
 description: Use when managing dependencies between systems — autoloads, service locators, @export injection, and scene injection patterns
+user-invocable: false
 ---
 
 # Dependency Injection in Godot 4.3+

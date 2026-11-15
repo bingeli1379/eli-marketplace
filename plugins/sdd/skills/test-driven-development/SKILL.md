@@ -1,8 +1,8 @@
 ---
 name: test-driven-development
 description: >
-  Use when implementing any feature or bugfix, before writing implementation code.
-  Enforces RED-GREEN-REFACTOR cycle: write failing test first, minimal code to pass, then refactor.
+  Use when implementing any feature or bugfix, before writing implementation code, or when TDD,
+  test-first, or red-green-refactor is asked for.
   MUST be loaded when: implementing new features, fixing bugs, writing any production code.
 user-invocable: false
 ---
@@ -96,7 +96,7 @@ A walking skeleton is the *tracer bullet* above widened to the whole system: ins
 
 ## Bugs
 
-A bug gets a failing test that reproduces it before the fix — the test proves the fix and prevents the regression (`systematic-debugging` Phase 4).
+A bug gets a failing test that reproduces it before the fix — the test proves the fix and prevents the regression. When the cause is not yet known, load `systematic-debugging` (Skill tool) before writing that test: its Phase 1, *Root cause investigation*, builds the reproduction the test encodes, and its Phase 4, *Fix*, is this cycle applied to the bug.
 
 ## Refactors
 
@@ -104,4 +104,4 @@ A behaviour-preserving change has no red phase, so pin the behaviour first: a ch
 
 ## Mocks and test utilities
 
-No test-only methods on production classes — test helpers live in test code. Mock a dependency only after knowing what the real one does, and mirror its full shape; a partial mock passes against fields the real call never returns.
+A test that is hard to write usually means the interface is wrong (`codebase-design` → *Principles*, bullet "The interface is the test surface"): fix the shape rather than mocking around it. No test-only methods on production classes — test helpers live in test code. Mock a dependency only after knowing what the real one does, and mirror its full shape; a partial mock passes against fields the real call never returns.

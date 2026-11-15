@@ -51,4 +51,4 @@ The defaults below yield to the project: consult any project-knowledge skill for
 
 ## Spec-Driven Input (supplements)
 
-In addition to the base spec-driven rules (see agent-guidelines): the Domain Model and data relationships in `design.md` are your input; you produce migration SQL scripts, not application code; flag any schema change that could cause data loss or downtime; coordinate EF Core configuration alignment with dotnet-engineer.
+In addition to the base spec-driven rules (see agent-guidelines): the Domain Model and data relationships in `design.md` are your input; you produce migration SQL scripts, not application code; flag any schema change that could cause data loss or downtime; where the repo maps the schema through EF Core, list in your report the entity configuration dotnet-engineer has to align with it.

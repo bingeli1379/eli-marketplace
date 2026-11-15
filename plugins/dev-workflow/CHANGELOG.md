@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.4.1] - 2026-11-15
+
+### Fixed
+- `/commit` no longer sweeps in changes you left unstaged on purpose. When something is already staged, a plain `/commit` commits exactly that and tells you what it left out.
+- When `/commit` splits your work or commits files you named, anything else you had staged stays staged, instead of riding into the first commit or being lost.
+- `/release` now notices a package that was never released, or was released only by a git tag, instead of treating it as up to date. A tag below the version on disk releases that version as it stands, and a repo whose version lives only in tags gets the new tag from the release.
+
 ## [4.4.0] - 2026-11-06
 
 ### Added

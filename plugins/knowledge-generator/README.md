@@ -81,7 +81,8 @@ The renderer is strict. An unknown name in a template, an unbalanced block, or a
 ## Development
 
 ```bash
-python3 -m unittest discover -s plugins/knowledge-generator/tests
+python3 -m unittest discover -s plugins/knowledge-generator/tests   # from the marketplace root
+python3 -m unittest                                                 # from plugins/knowledge-generator
 ```
 
 Templates use `{{ name }}`, `{{#if x}}` / `{{else}}`, `{{#unless x}}` and `{{#each list}}`. A block tag alone on its line removes the whole line. Every condition is computed once in the renderer's `derive()` step, never inside a template. A template that renders to nothing but whitespace is not written; that is how a whole file is switched off.

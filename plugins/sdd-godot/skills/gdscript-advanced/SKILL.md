@@ -1,6 +1,7 @@
 ---
 name: gdscript-advanced
 description: Use when writing production-grade GDScript — performance idioms, metaprogramming, @tool lifecycle, async pitfalls, signal/Callable trade-offs, profiler-driven idioms, and common pitfalls
+user-invocable: false
 ---
 
 # GDScript Advanced

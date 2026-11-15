@@ -1,6 +1,9 @@
 ---
 name: pnpm
-description: Node.js package manager with strict dependency resolution. Use when running pnpm specific commands, configuring workspaces, or managing dependencies with catalogs, patches, or overrides.
+description: >
+  Use when running pnpm-specific commands, configuring pnpm workspaces, hitting its strict dependency
+  resolution, or managing dependencies with catalogs, patches, or overrides. For Turborepo task
+  pipelines use turborepo.
 metadata:
   author: Anthony Fu
   version: "2026.1.28"

@@ -7,7 +7,8 @@ optional `sdd-<stack>` pack. Packs are NOT guaranteed to be installed — dispat
 tolerates their absence (see *Fallback*).
 
 This file is the single source of truth consumed by `orchestrator.md` (dispatch),
-`/quick` (dispatch + inline skill-borrow), and `/role` (persona resolution).
+`/apply` (dispatch), `/quick` (dispatch + inline skill-borrow), `/propose` (task
+tags), and `/role` (persona resolution).
 
 ## Routing table
 
@@ -56,12 +57,40 @@ These two flows read an agent's markdown directly (for the full persona, or to
 borrow its `skills:` list). Resolve the file by the role's **Home**:
 
 - **core** → `${CLAUDE_PLUGIN_ROOT}/agents/<role>.md`
-- **pack** → the file lives in a sibling plugin; locate it without assuming the
-  install layout:
-  ```bash
-  find "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins" -type f -path "*/<pack>/agents/<role>.md" 2>/dev/null | head -1
-  ```
-  (e.g. `<pack>=sdd-vue`, `<role>=vue-engineer`). If nothing is found, the pack is
-  not installed:
+- **pack** → the file lives in a sibling plugin. Resolve it from the harness's install
+  record, `<config>/plugins/installed_plugins.json` (`{"plugins": {"<plugin>@<marketplace>":
+  [{"installPath": …, "version": …}]}}`): take the `<pack>@…` key — the one from the
+  marketplace `sdd@…` is installed from, when more than one exists — and read
+  `<installPath>/agents/<role>.md`:
+```bash
+python3 - "<pack>" "<role>" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}" <<'PY'
+import json, os, sys
+pack, role, cfg = sys.argv[1:4]
+try:
+    plugins = json.load(open(os.path.join(cfg, "plugins", "installed_plugins.json")))["plugins"]
+    if not isinstance(plugins, dict):
+        raise TypeError("plugins is not an object")
+    core = next((k.split("@", 1)[1] for k in plugins if k.startswith("sdd@")), None)
+    keys = [k for k in plugins if k.startswith(pack + "@")]
+    key = pack + "@" + core if pack + "@" + str(core) in keys else (keys or [None])[0]
+    for entry in plugins.get(key) or []:
+        path = os.path.join(entry["installPath"], "agents", role + ".md")
+        if os.path.isfile(path):
+            print(path)
+            break
+except Exception as e:
+    print(f"cannot resolve: {e!r}", file=sys.stderr)
+    sys.exit(2)
+PY
+```
+  (e.g. `<pack>=sdd-vue`, `<role>=vue-engineer`). The block stays flush-left: an
+  indented `PY` does not close the heredoc. Empty output with exit 0 means not installed.
+  A non-zero exit — `python3` missing, or the install record unreadable or malformed
+  (`cannot resolve: …` on stderr) — is not "not installed": say the lookup could not run
+  and treat the pack as unresolved, with the same consequences below. Never resolve it by scanning
+  `plugins/cache/` or `plugins/marketplaces/`: a cache directory can outlive an
+  uninstall, a same-named pack from another marketplace can sit beside it, and the
+  marketplace clone exists whether or not the pack is installed. No entry, or no file at
+  its `installPath` → the pack is not installed:
   - `/role` → tell the user `該 specialist 屬於 sdd-<pack>，尚未安裝。請先 /plugin install sdd-<pack> 再 /sdd:role。` and stop.
   - `/quick` inline → skip borrowing pack skills; load only core skills and note the degradation (same spirit as the dispatch fallback).

@@ -1,10 +1,11 @@
 ---
 name: python-performance-optimization
 description: >
-  Profile and optimize Python code using cProfile, py-spy, line_profiler, memory_profiler, and tracemalloc.
-  Use when debugging slow Python, reducing latency/memory, optimizing CPU-bound work, data-processing pipelines,
-  or DataFrame-heavy code. Keywords: python performance, profiling, cProfile, py-spy, memory profiler,
-  pandas, numpy, vectorization, apply, iterrows, dataframe memory, batch processing, data pipeline, FastAPI latency.
+  Use when Python code is slow or memory-heavy — profiling with cProfile, py-spy, line_profiler,
+  memory_profiler, or tracemalloc; reducing latency or memory; CPU-bound work; data-processing
+  pipelines; DataFrame-heavy code. Keywords: python performance, profiling, cProfile, py-spy, memory
+  profiler, pandas, numpy, vectorization, apply, iterrows, dataframe memory, batch processing, data
+  pipeline, FastAPI latency.
 user-invocable: false
 ---
 

@@ -3,9 +3,9 @@ name: codebase-design
 description: >
   Use when designing or reviewing a module's interface — deciding how much surface to
   expose, where to put a seam, whether to introduce an abstraction, or whether code is
-  testable through its interface. Provides the deep-module vocabulary (depth, seam,
-  adapter, leverage, locality) shared by the architect, reviewers, and engineers.
-  Stack-agnostic; complements clean-architecture (layering) and ddd (domain model).
+  testable through its interface — or when the deep-module vocabulary is in play: depth, deep or
+  shallow module, seam, adapter, leverage, locality. For where code lives across layers use clean-architecture;
+  for domain modelling use ddd.
 user-invocable: false
 ---
 
@@ -46,6 +46,5 @@ Use these terms exactly — don't substitute "component," "service," "API," or "
 
 ## How sdd roles use this
 
-- **architect** (`/propose`) — when defining a contract or choosing where to put a seam, prefer the deepest interface that satisfies the spec. Record a new seam in a Decision Record only when a *second* adapter justifies it (one adapter → inline, no seam). When the change defines a **new** interface others will depend on, do not settle for the first shape: read `${CLAUDE_SKILL_DIR}/design-it-twice.md` — the parallel fan-out that generates rival interfaces under opposed constraints and judges them on depth, locality, and seam placement. Skip it for precedented shapes.
+- **architect** (`/propose`) — when defining a contract or choosing where to put a seam, prefer the deepest interface that satisfies the spec. Record a new seam in a Decision Record only when a *second* adapter justifies it (one adapter → inline, no seam). When the prompt carries rival interface proposals, judge them per `${CLAUDE_SKILL_DIR}/design-it-twice.md` → *3. Judge* — depth, locality, and seam placement — and commit to one. The fan-out that produces them is `/propose`'s to run before it dispatches you, never yours.
 - **review-engineer** — apply the deletion test and the "shallow module" smell to changed code. A wrapper that only delegates (`wrapper` over-engineering tag) is a shallow module by another name; a leaking interface (caller must know internal ordering/state) is a depth failure even if it compiles.
-- **engineers** — when a test is hard to write, the interface is usually wrong. Fix the shape, don't mock around it.

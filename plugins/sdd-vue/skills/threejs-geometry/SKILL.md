@@ -1,6 +1,9 @@
 ---
 name: threejs-geometry
-description: Three.js geometry creation - built-in shapes, BufferGeometry, custom geometry, instancing. Use when creating 3D shapes, working with vertices, building custom meshes, or optimizing with instanced rendering.
+description: >
+  Use when creating 3D shapes or Three.js geometry — built-in shapes, BufferGeometry, custom geometry
+  and vertices, custom meshes, or optimizing with instanced rendering.
+user-invocable: false
 ---
 
 # Three.js Geometry

@@ -16,7 +16,7 @@
 
 Declares `dependencies: ["sdd"]`, so installing this pack pulls in the `sdd` core
 plugin automatically. The agent eager-loads core skills (agent-guidelines,
-engineering-checklist, test-driven-development, …) cross-plugin by bare name.
+engineering-checklist, …) cross-plugin by bare name.
 
 ## How it fits
 

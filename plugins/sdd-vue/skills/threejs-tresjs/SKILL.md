@@ -1,6 +1,7 @@
 ---
 name: threejs-tresjs
 description: Use when rendering 3D scenes or HUDs in Vue with TresJS (declarative Three.js) — scene-graph components, reactive props, and integrating Three.js into a Vue / Electron UI.
+user-invocable: false
 model: sonnet
 risk_level: MEDIUM
 version: 1.0.0

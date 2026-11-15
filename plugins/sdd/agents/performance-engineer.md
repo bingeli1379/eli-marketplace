@@ -65,6 +65,8 @@ Answers "will this endpoint/job hold up at N rows, and how many rows can it pull
 
 ## Report Format
 
+**Deliver it as a file when the dispatch names a report directory** — a spec-driven run's change directory, or a standalone run's own report directory: write `<that directory>/reviews/<your dispatched name>.md` (create `reviews/` if absent) and reply with the range you covered, a count per severity, a count per capacity verdict, and that path. A long capacity table overruns the reply size limit, and the rows a truncation cuts are the ones the dispatcher's loop gates on. Writing this file is within your report-only remit. **No directory named, or the write failed** (you run under the session's permission mode, so it can be refused — say so in one line) → reply with the report itself, Issues Found and the Capacity Verdict table first, Scope last.
+
 **Anchor every issue and every data path.** Each entry carries `file:line` plus a **verbatim** 1–5 line quote of the code (leading `+`/`-`/` ` diff marker stripped); a capacity verdict nobody can locate is unactionable. For a finding about something **absent** (no pagination, no `LIMIT`), quote the unbounded call itself.
 
 **Two vocabularies, not interchangeable.** *Issues Found* carries a **severity** — `blocker` / `major` / `minor`, the words the dispatching loop triages on, with `reviewer-depth.md` requirement 3 as their single source; a fourth word (`CRITICAL`, `WARNING`) matches no branch. The *Capacity Verdict* table carries a **verdict** — `SAFE` / `RISKY` / `WILL NOT SCALE`, plus `未評估` for a never-read path with its reason in the cell and no threshold. A verdict is not a severity: every data path gets one of those four, no fifth value and no blank cell.

@@ -1,6 +1,10 @@
 ---
 name: vitest
-description: Vitest fast unit testing framework powered by Vite with Jest-compatible API. Use when writing tests, mocking, configuring coverage, or working with test filtering and fixtures.
+description: >
+  Use when writing unit tests with Vitest, or running or configuring it — the test runner and its
+  Jest-compatible API, mocking, coverage configuration, test filtering, and fixtures. For how to test
+  Vue components use vue-testing-best-practices; for which level to test at use
+  frontend-testing-best-practices.
 metadata:
   author: Anthony Fu
   version: "2026.1.28"

@@ -1,11 +1,11 @@
 ---
 name: engineering-checklist
 description: >
-  Mandatory principles and checklist for ALL engineers (frontend & backend) when writing or modifying code.
+  Use when writing, modifying, or reviewing code as any engineer, frontend or backend — renaming,
+  moving or deleting an export, removing a feature, editing a dependency manifest, adding a
+  validation check, cleaning up tests (dead tests, `as any`, stale `@ts-ignore`), or deciding what
+  scope a value is declared at.
   MUST be loaded when: implementing tasks, fixing bugs, refactoring code, or reviewing code.
-  Covers rename completeness, import integrity, dead code cleanup, test hygiene, lock-file
-  regeneration after a dependency manifest edit, where a validation check belongs, and what scope
-  a value is declared at.
 user-invocable: false
 ---
 

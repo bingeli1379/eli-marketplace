@@ -1,6 +1,7 @@
 ---
 name: godot-dialogue-system
 description: Use when implementing dialogue — data structures for branching dialogue, conditions, and UI presentation
+user-invocable: false
 ---
 
 # Dialogue Systems in Godot 4.3+

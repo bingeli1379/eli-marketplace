@@ -1,6 +1,7 @@
 ---
 name: godot-ui
 description: Use when building user interfaces — Control nodes, themes, anchors, containers, and layout patterns
+user-invocable: false
 ---
 
 # Godot UI — Control Nodes, Themes & Layout

@@ -20,7 +20,7 @@ The keys the steps below consume:
 
 | key | what it holds |
 |---|---|
-| `rollup_by_plugin` | an object keyed by `<plugin>@<marketplace>` (plus `(personal)` for the user's own skills), already ordered by descending TOTAL cost (`all_description_chars`) — iterate its `.items()`, it is not a list. **Every enabled plugin has a row, including one that ships no skill at all**, so the table is the whole plugin inventory rather than the skill-shipping part of it. Each row: `installed`, `fired`, `never_fired`, `never_fired_command_only`, `shadowed_by_personal`, `server_calls`, `declares_mcp`, `path_exists`, `other_components`, and two costs — `all_description_chars` / `all_approx_tokens` for the whole plugin, `description_chars` / `approx_tokens` for its never-fired share |
+| `rollup_by_plugin` | an object keyed by `<plugin>@<marketplace>` (plus `(personal)` for the user's own skills), already ordered by descending TOTAL cost (`all_description_chars`) — iterate its `.items()`, it is not a list. **Every enabled plugin has a row, including one that ships no skill at all**, so the table is the whole plugin inventory rather than the skill-shipping part of it. Each row: `installed`, `fired`, `never_fired`, `never_fired_command_only`, `shadowed_by_personal` (with the names in `shadowed_skills`), `server_calls`, `declares_mcp`, `path_exists`, `other_components`, and two costs — `all_description_chars` / `all_approx_tokens` for the whole plugin, `description_chars` / `approx_tokens` for its never-fired share |
 | `description_cost` | the totals, the never-fired share of them, and `chars_per_token` (the divisor every ≈tokens figure in the report converts with) |
 | `mcp_servers` | per server: `count`, `scope`, `where`, and for a plugin server its `plugin`, `marketplace`, and the `manifest` filename its declaration was read from; for a project server, `project_exists` and `project_sessions` |
 | `skills_used` / `skills_installed` | both keyed by skill name, and both holding an object rather than a bare number: a used name gives `count` and `last_used_ms`, an installed one gives `owner`, `description_chars`, and `command_only` |
@@ -52,7 +52,7 @@ Records that JSON. Steps 2 (classify) and 3 (report) both read it.
 
 **An empty `other_components` means nothing recognised is on disk, never that the plugin ships nothing** — an `*-lsp` plugin holds a README and a LICENSE and declares its capability where no source here reads. A zero-skill plugin earns a verdict from the one measurable thing, an MCP server it declares, and is otherwise left unjudged with its contents printed.
 
-**Among the plugins that ship skills, the split is whether anything in the plugin is reached at all.** Two routes are visible: another of its skills fires (`never_fired` < `installed`), or its own MCP server does (`server_calls` > 0). A route this run cannot see is **無判定**, never a **該處理** by default. Which remedy a **該處理** row deserves — uninstall, or rewrite the descriptions — is the user's and needs no column.
+**Among the plugins that ship skills, the split is whether anything in the plugin is reached at all.** Two routes are visible: another of its skills fires (`never_fired` < `installed`), or its own MCP server does (`server_calls` > 0). The table below decides the verdict; a route it cannot see is named in the row, never used to change the row. Which remedy a **該處理** row deserves — uninstall, or rewrite the descriptions — is the user's and needs no column.
 
 The signals, first match wins:
 
@@ -64,12 +64,12 @@ The signals, first match wins:
 | `installed` == 0, not `declares_mcp` | **無判定** — it holds nothing this run can count; print what `other_components` lists (or that the directory holds only documentation) instead of ranking it |
 | `never_fired` == 0 | **保留** — every skill in it fires; the row is the standing state, with nothing to prune |
 | `never_fired_command_only` == `never_fired` | **保留** — every silent skill here is command-only, so the row already costs 0 and pruning it saves nothing; say that instead of ranking it |
-| `shadowed_by_personal` > 0 and every skill silent | **該處理** — two copies of one skill are installed and only one can win |
+| `shadowed_by_personal` > 0, every skill silent, `server_calls` == 0 | **該處理** — two copies of one skill are installed and only one can win |
 | `never_fired` < `installed` | **保留** — the plugin is reached, so the silent ones are a matching problem, not an unwanted capability |
 | No skill fires but `server_calls` > 0 | **保留** — the capability is in use through its tools; its skills are what fail to trigger |
 | No skill fires and `server_calls` is 0 | **該處理** — nothing this run can see has ever been reached; where `other_components` is non-empty, name what it lists, so the reader weighs the route that went unmeasured rather than reading the row as an empty plugin |
 
-State each recommendation with the signal that produced it. Acting on it is the user's — they read the same table and may know a capability is kept deliberately for work that has not come up yet.
+State each recommendation with the signal that produced it. **`shadowed_by_personal` > 0 is named on whichever row the plugin lands**, with the names from `shadowed_skills` and that the duplicate copy is the user's to remove — the `never_fired` < `installed` and `server_calls` > 0 rows otherwise give it a matching-problem reason it does not have. Acting on it is the user's — they read the same table and may know a capability is kept deliberately for work that has not come up yet.
 
 **A recorded name with nothing installed behind it is out of scope — no verdict, never merged into one.** It may be a rename, a merge, or a vanished marketplace, and nothing in the data tells those apart. Counts are read exactly as recorded; a renamed item's history stays under its old name and its current count reads low — low and true beats complete and guessed.
 

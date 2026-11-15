@@ -6,7 +6,7 @@
 ## What it adds
 
 - **Agent** `sdd-devops:devops-engineer` — Docker containerization, Kubernetes deployment, CI/CD pipelines (GitLab CI / GitHub Actions), infrastructure config, and monitoring.
-- **Skills** (7): ci-cd, devops-engineer, docker, gitlab-ci-patterns, gitlab-glab, kubernetes-architect, kubernetes-specialist.
+- **Skills** (10): ci-cd, devops-engineer, docker, gitlab-ci-patterns, gitlab-glab, gke-reliability, gke-workload-scaling, gke-workload-troubleshooting, kubernetes-architect, kubernetes-specialist.
 
 ## Install
 
@@ -16,7 +16,7 @@
 
 Declares `dependencies: ["sdd"]`, so installing this pack pulls in the `sdd` core
 plugin automatically. The agent eager-loads core skills (agent-guidelines,
-engineering-checklist, test-driven-development, …) cross-plugin by bare name.
+engineering-checklist, …) cross-plugin by bare name.
 
 ## How it fits
 

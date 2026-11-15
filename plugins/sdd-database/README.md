@@ -6,7 +6,7 @@
 ## What it adds
 
 - **Agent** `sdd-database:database-engineer` — schema design, migration strategy, query/index optimization, and data integrity across SQL Server, PostgreSQL, MongoDB, and analytics stores.
-- **Skills** (6): database-schema-design, mongodb-query-optimizer, mongodb-schema-design, sql-expert, sql-optimization, sql-query-optimization.
+- **Skills** (8): database-schema-design, mongodb-query-optimizer, mongodb-schema-design, postgres-pro, sql-expert, sql-optimization, sql-query-optimization, sqlserver-diagnostics.
 
 ## Install
 
@@ -16,7 +16,7 @@
 
 Declares `dependencies: ["sdd"]`, so installing this pack pulls in the `sdd` core
 plugin automatically. The agent eager-loads core skills (agent-guidelines,
-engineering-checklist, test-driven-development, …) cross-plugin by bare name.
+engineering-checklist, …) cross-plugin by bare name.
 
 ## How it fits
 

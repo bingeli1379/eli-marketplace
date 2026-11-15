@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.15.1] - 2026-11-15
+
+### Fixed
+- Searches no longer get narrowed in ways that hide the problem. Each query that widens a filter now says so where it runs, so trace lookups and fleet-wide checks keep the services they need instead of shrinking to one.
+- Everything the triage needs from you is asked once, up front. When the Elasticsearch MCP server is missing it stops right away, instead of asking for a URL it could not use.
+- The caller-side checks now run on every path into the investigation, including when a trace is available or the issue is fleet-wide.
+- The incident report no longer fixes latency bands in advance or mixes request counts with user counts, and it says when its list of affected services comes from a sample.
+
 ## [1.15.0] - 2026-11-05
 
 ### Added

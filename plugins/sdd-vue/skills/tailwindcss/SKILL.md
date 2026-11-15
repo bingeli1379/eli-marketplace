@@ -1,7 +1,10 @@
 ---
 name: tailwindcss
 displayName: Tailwind CSS
-description: Tailwind CSS v4 utility-first styling patterns including responsive design, dark mode, and custom configuration. Use when styling with Tailwind, adding utility classes, configuring Tailwind, setting up dark mode, or customizing the theme.
+description: >
+  Use when styling with Tailwind CSS v4 utility-first classes — adding utility classes, responsive
+  design, dark mode, configuring Tailwind, or customizing the theme. For reviewing or refactoring
+  existing Tailwind use tailwind-best-practices.
 version: 1.0.0
 user-invocable: false
 ---

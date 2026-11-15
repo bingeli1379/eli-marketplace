@@ -1,6 +1,7 @@
 ---
 name: godot-debugging
 description: Use when debugging Godot projects — remote debugger, print techniques, signal tracing, common error patterns and fixes
+user-invocable: false
 ---
 
 # Godot Debugging

@@ -1,10 +1,13 @@
 ---
 name: propose
 description: >
-  Use when the user wants to describe what they want to build and get a complete
-  proposal with design, specs, and tasks ready for implementation — produces the
-  spec artifacts (proposal, design, tasks, specs) for a new change.
+  Use when the user describes something to build or change and wants it specced before
+  implementation — a proposal, design, specs and tasks for a new change. Triggers on propose,
+  write a spec, spec this out, plan this feature, /propose, 開 spec、寫提案、幫我規劃這個功能、
+  先出 design 再做、把需求整理成 spec. NOT for a small edit that wants no spec files, and NOT
+  for implementing a change that already has its artifacts.
 user-invocable: true
+argument-hint: "<what to build | change-name>"
 ---
 
 Generate a complete set of spec artifacts for a new change — proposal, design, specs, and tasks — all in one step. Follows **SDD (Spec-Driven Development)** with **DDD (Domain-Driven Design)** domain modeling.
@@ -15,7 +18,7 @@ Artifacts created:
 - `specs/<capability>/spec.md` — acceptance criteria (WHEN/THEN)
 - `tasks.md` — implementation checklist grouped by agent type (**TDD-style**: test first → implement → refactor)
 
-After all artifacts are created, **automatically runs validation** (`validate` skill logic) and fixes any issues until all checks pass.
+After all artifacts are created, **automatically runs validation** (Step 8, Auto-validate and fix) and fixes any issues until no ERROR remains.
 
 **Input**: The argument is a description of what the user wants to build, OR a kebab-case change name.
 
@@ -25,7 +28,7 @@ After all artifacts are created, **automatically runs validation** (`validate` s
 
    Load `${CLAUDE_PLUGIN_ROOT}/references/repo-topology.md` and run its Step 0 detection. Announce the mode.
    - **single-repo** — scan and plan against the one repo (the steps below, unchanged).
-   - **multi-repo** — the change may span several child repos. The Step 5 codebase scan covers every repo the change plausibly touches; per-repo grounding is read per touched repo (Step 4); tasks are grouped so each group lands in exactly one repo (Step 7/design), ordered contract-first across repos. `feature-spec/` (the change artifacts) lives at the umbrella cwd.
+   - **multi-repo** — the change may span several child repos. The Step 5 codebase scan covers every repo the change plausibly touches; per-repo grounding is read per touched repo (Step 4); tasks are grouped so each group lands in exactly one repo (Step 7/design), ordered contract-first across repos. `feature-spec/` (the change artifacts) lives at the umbrella cwd, which is never a git repo, so Step 10, Commit spec artifacts, commits nothing.
    - **no-git** — cwd is not a repo and has no child repos. Everything below runs unchanged except Step 10, Commit spec artifacts: there is nothing to commit to, so the artifacts stay un-committed on disk.
 
 1. **If no clear input provided, ask what they want to build**
@@ -39,7 +42,7 @@ After all artifacts are created, **automatically runs validation** (`validate` s
 
 2. **Ensure the feature-spec directory exists**
 
-   Create `feature-spec/specs/` and `feature-spec/changes/` at cwd if missing. Do **not** auto-run `/setup` or generate `config.yaml` — config is optional. If it already exists it is read in Step 4; if not, Step 5's codebase scan is the grounding.
+   Create `feature-spec/changes/` at cwd if missing. Do **not** auto-run `/setup` or generate `config.yaml` — config is optional. If it already exists it is read in Step 4; if not, Step 5's codebase scan is the grounding.
 
 3. **Create the change directory**
 
@@ -48,6 +51,7 @@ After all artifacts are created, **automatically runs validation** (`validate` s
    ```
 
    If a change with that name already exists, use **AskUserQuestion** to ask if user wants to continue it or create a new one with a different name.
+   - **Continue** keeps every artifact already in the directory: Steps 4–6 run against them, and Step 7 generates only the artifacts that are missing. A `tasks.md` with any `<!-- apply-` marker line or any `- [x]` means `/apply` has started on it (the `apply-base` marker is written before the first dispatch, long before any box is checked) — regenerate nothing; stop and point at `/apply <name>`.
 
 4. **Read existing context (grounding)**
 
@@ -57,7 +61,6 @@ After all artifacts are created, **automatically runs validation** (`validate` s
    - **multi-repo**: for **each child repo the change touches**, read `<repo>/feature-spec/config.yaml` if it exists (its `architecture` + `hard_rules` ground work in that repo); if a repo has none, scan that repo's code. Per the topology rules, never generate config here.
    - Do not read the project's own prose docs (CLAUDE.md, README, etc.) — config.yaml is the only curated grounding this workflow trusts.
    - **Staleness check (cheap, non-blocking)**: for each config read, test that the `architecture.layers` and `entry_points` paths still resolve on disk. If one or more do not, warn once — `⚠ config.yaml references N paths that no longer exist (<list>); it may be stale — consider re-running /setup or editing it` — then proceed using what still resolves. Never auto-edit config or block on this.
-   - Read `feature-spec/specs/` for existing main specs (to understand what capabilities already exist)
    - These inform artifact generation but are NOT copied into artifact files
 
 5. **Codebase scan — identify every affected file**
@@ -256,23 +259,21 @@ After all artifacts are created, **automatically runs validation** (`validate` s
 
    **Skip it** when the shape is already determined: the change mirrors a Reference implementation found in Step 5, it is precedented CRUD, it is a refactor whose target shape is fixed, or it only touches interfaces that already exist. Running it there is ceremony — the same gold-plating `agents/architect.md` → *Decision Records* warns about for routine decisions.
 
-   **When it applies, read `${CLAUDE_PLUGIN_ROOT}/skills/codebase-design/design-it-twice.md` in full before dispatching anything.** That file is the single source for the method — how to frame the problem space, the exact set of opposed constraints to hand each designer (and the fourth one that applies only across a network or third-party boundary), the dispatch rules including **why these agents must NOT be given `mode: "bypassPermissions"`**, and the output contract each designer returns. Do NOT reconstruct any of it from memory or from this step: a constraint set half-remembered produces three designers that quietly agree with each other, which is the exact failure the fan-out exists to prevent.
+   **When it applies, read `${CLAUDE_PLUGIN_ROOT}/skills/codebase-design/design-it-twice.md` in full before dispatching anything.** That file is the single source for the method — how to frame the problem space, the exact set of opposed constraints to hand each designer (and the fourth one that applies only across a network or third-party boundary), the dispatch rules including **the no-write instruction that is the only thing keeping these designers read-only**, and the output contract each designer returns. Do NOT reconstruct any of it from memory or from this step: a constraint set half-remembered produces designers that quietly agree with each other, which is the exact failure the fan-out exists to prevent.
 
-   Two things this step adds on top of that file: dispatch the designers with `subagent_type: "sdd:architect"`, and instruct all three to use the project's own domain vocabulary alongside the `codebase-design` terms, so the proposals are comparable to each other and to the specs.
+   One thing this step adds on top of that file: dispatch the designers with `subagent_type: "sdd:architect"`.
 
-   Then feed **all three proposals verbatim** into the architect's prompt below, and instruct it to judge them as that file describes — compare on **depth, locality, and seam placement**, commit to one, hybridize where a rival's element is genuinely better, and record the chosen shape plus the rejected ones and why in `design.md` `## Decisions`. The architect decides; the fan-out only widens what it gets to decide between.
+   Then feed **every proposal verbatim** into the architect's prompt below, and instruct it to judge them as that file describes — compare on **depth, locality, and seam placement**, commit to one, hybridize where a rival's element is genuinely better, and record the chosen shape plus the rejected ones and why in `design.md` `## Decisions`. The architect decides; the fan-out only widens what it gets to decide between.
 
-   Dispatch the **architect agent** — use the **Agent** tool with `run_in_background: true` and `mode: "bypassPermissions"`:
+   Dispatch the **architect agent** with the **Agent** tool (every Agent-tool subagent runs in the background):
    - `subagent_type`: `"sdd:architect"`
    - **Trade-off depth scales with stakes** — `agents/architect.md` → *Decision Records* holds the high-stakes / routine split, and the dispatch auto-loads it. Tell the architect to reuse the Step 6b Reversibility classification there.
-   - **Feed pre-collected context**: The prompt includes the **complete affected-files inventory from Step 5** (including the **Reference implementation pointers** found there), the proposal.md content, **all completed spec files from Step 7b**, the **full contents of the `config.yaml`(s) read in Step 4** — single-repo `feature-spec/config.yaml`, multi-repo one per touched child repo, each labelled with its repo (there is no umbrella config) — (the `architecture` block and `hard_rules` are constraints the design MUST honor — surface `hard_rules` to the architect as non-negotiable), existing specs from `feature-spec/specs/`, and the design.md template from `${CLAUDE_SKILL_DIR}/templates/design.md`. Include any file contents you already read during the codebase scan (store definitions, key interfaces, usage patterns, etc.). Do not forward the project's own docs — config.yaml is the only project context. If `config.yaml` does not exist, omit that section entirely — do not fabricate placeholder content.
+   - **Feed pre-collected context**: The prompt includes the **complete affected-files inventory from Step 5** (including the **Reference implementation pointers** found there), the proposal.md content, **all completed spec files from Step 7b**, the **full contents of the `config.yaml`(s) read in Step 4** — single-repo `feature-spec/config.yaml`, multi-repo one per touched child repo, each labelled with its repo (there is no umbrella config) — (the `architecture` block and `hard_rules` are constraints the design MUST honor — surface `hard_rules` to the architect as non-negotiable), and the design.md template from `${CLAUDE_SKILL_DIR}/templates/design.md`. Include any file contents you already read during the codebase scan (store definitions, key interfaces, usage patterns, etc.). Do not forward the project's own docs — config.yaml is the only project context. If `config.yaml` does not exist, omit that section entirely — do not fabricate placeholder content.
    - **Record patterns to mirror, per operation**: do not restate the rule here — it is `agents/architect.md` → *Design Principles*, which the dispatch auto-loads. Instruct only the two things that file cannot know: the **Reference implementations** come from the Step 5 affected-files inventory forwarded below, and each operation's anchor must be named in `design.md`.
    - **Implementation strategy**: the prompt instructs the architect to decide and record the implementation strategy — **Contract-First (the default)** or **Walking Skeleton** — in `design.md` `## Decisions`, with its reason. Do NOT restate the selection criteria here: they live in its own `agents/architect.md` → *Implementation Strategy Selection*, which the dispatch auto-loads. Instruct only the two things it cannot get from there: **Contract-First is the default, so a departure needs an explicit reason**, and if it picks Walking Skeleton the decision record MUST carry the three required specifics that section lists.
    - **Spec THEN clauses bind the design, and a missing external fact is a `NEEDS:`** — both are `agents/architect.md` rules (`CONFLICT:` for a clause it disagrees with); forward the specs and do not restate them.
    - **The Step 5 inventory is the architect's starting point, not its boundary.** Say so: "The affected-files inventory and file contents below come from a full scan — start from them rather than redoing that scan; verify or extend them where a design decision depends on it." A full re-scan wastes the context already paid for; a ban on reading anything leaves the architect designing on an inventory it cannot check.
-   - Instruct the architect to write `design.md` directly to `feature-spec/changes/<name>/design.md`
-
-   **Why `mode: "bypassPermissions"`**: The architect agent writes ONLY to `feature-spec/changes/<name>/design.md`. Without this mode, the agent blocks on Write permission approval — the user cannot see or approve the permission prompt from a background subprocess, causing the agent to hang for minutes (often 5-10 min per Write). This is the #1 cause of slow `/propose` execution.
+   - Instruct the architect to write `design.md` directly to `feature-spec/changes/<name>/design.md`, and, if that write fails, to reply with the full `design.md` content inline instead. The Agent tool takes no permission mode — the architect inherits the session's, so in a session that prompts for writes a background write can fail. On an inline reply, save it verbatim to that path: copying the architect's text is not writing the design.
 
    **d. Resolve conflicts and cross-validate**
 
@@ -316,18 +317,7 @@ After all artifacts are created, **automatically runs validation** (`validate` s
    - **Refactoring / migration / style changes group by type of change, not by directory** — one kind of mechanical operation across all affected files is one group (a reviewer would call it "the same change, different files"); the same operation split per directory produces redundant commits.
    - **A structural move bundles its dependent config updates into the same task** — `git mv`, directory restructuring, or path renames together with every config that references the old paths (tsconfig `include` / `paths`, ESLint `parserOptions.project`, Vite `lib.entry`, Vitest `setupFiles`, package.json `main` / `exports` / `files`, CI path references). Split per file, the post-move / pre-config state is inconsistent: pre-commit lint and `tsc` cannot pass, and agents end up committing with `--no-verify`. A move genuinely too large for one commit (> ~40 files) splits by **independent move units** (library source as one, docs as another), never by operation type within one unit.
    - **Each group names its Reference implementations, per operation.** Carry the per-operation precedent pointers from Step 5 into a `Reference:` line under the heading (e.g. `Reference: DB access → src/Api/Orders/OrderRepository.cs (SP-based); DI → src/Api/Startup.cs; error handling → Result pattern in OrderService.cs`). The implementing agent opens these first and mirrors each operation's approach. Mark an operation `none` only when it has no precedent anywhere — never a bare `Reference: none` for the whole group because no same-job sibling exists.
-   - **Tag each task with an agent type** in parentheses:
-     - `(Backend)` → dotnet-engineer (includes unit tests, TDD style)
-     - `(Python)` → python-engineer (FastAPI, data pipelines, ML, LLM, monitoring)
-     - `(Frontend)` → vue-engineer (includes unit tests, TDD style)
-     - `(Electron)` → electron-engineer (main process, IPC, preload, packaging)
-     - `(Godot)` → godot-engineer (GDScript/C#, scenes, nodes, autoloads, signals, game systems; includes unit tests, TDD style)
-     - `(Database)` → database-engineer (schema, migration, indexing)
-     - `(DevOps)` → devops-engineer (Docker, CI/CD, K8s)
-     - `(Performance)` → performance-engineer (a static, report-only capacity / performance review of a named path; the fix it recommends is a task tagged by the stack that owns the code)
-     - `(Security)` → security-engineer (a read-only security review of a named surface; hardening code is a task tagged by the stack that owns it — this agent never commits)
-     - `(Documentation)` → technical-writer (API docs, changelog, ADR)
-     - `(E2E)` → qa-engineer (Playwright E2E tests for AC verification)
+   - **Tag each task with an agent type** in parentheses — `(Backend)`, `(Frontend)`, `(E2E)`, …. Read `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md` → *Routing table* now: its `Task tag` column is the only list of valid tags, and each row names the agent the tag dispatches to. A `(Performance)` or `(Security)` task is a read-only review of a named surface; the fix it recommends is a separate task tagged by the stack that owns the code.
    - The orchestrator dispatches **one agent per group**, sequentially in dependency order on the current branch (single-writer); each group's agent reads the prior groups' committed code. You decide group granularity — do not ask the user to choose a commit strategy.
    - **Group size, both directions.** Every task has a finite scope fixed by the Step 5 inventory / dry-run — never an unbounded group. A group with analytical tasks (judgment calls, cascading errors) and > 6 tasks splits by concern; mechanical groups (find-and-replace, annotations, imports) can be larger. And a group is not free: each one costs `/apply` a full dispatch that re-reads `design.md` and its specs before writing a line, so adjacent groups sharing an agent type, with no dependency between them and individually small, merge when one honest commit message still covers the result. Genuinely separate concerns stay separate — that dispatch is the price of a clean commit.
    - Backend/Frontend tasks follow the `test-driven-development` cycle (test first, then implementation, then refactor); the group lists the work, not each phase as its own task.
@@ -365,11 +355,11 @@ After all artifacts are created, **automatically runs validation** (`validate` s
 
    Fix any issues found inline immediately.
 
-   **b. Structural validation** — run the validation logic from `validate` skill:
+   **b. Structural validation** — read `${CLAUDE_PLUGIN_ROOT}/skills/validate/SKILL.md` → *Validation Rules* now; it holds every ERROR and WARN rule, including the non-obvious ones (empty `specs/<name>/` directories, checkboxes in the handoff section):
    - Read all artifacts and check against all validation rules
    - If any errors found: **fix them immediately** (edit the artifact files to resolve issues)
    - Re-validate until **no ERROR remains** (max 3 rounds to avoid infinite loops). A WARN does not block: fix it when the fix is obvious, otherwise carry it into the Step 9 final summary so the user sees what was left.
-   - If ERRORs persist after 3 rounds, report remaining issues and ask user for input
+   - If ERRORs persist after 3 rounds, report remaining issues in the Step 9 summary and ask user for input
 
 9. **Show final summary**
 
@@ -386,14 +376,14 @@ After all artifacts are created, **automatically runs validation** (`validate` s
    - tasks.md — [N tasks in M groups, TDD structure]
 
    ### Validation
-   ✓ PASS — all checks passed
+   <✓ PASS — 0 errors（N warnings：<each unfixed WARN, one line>）| ✗ FAIL — N errors left after 3 rounds：<each, one line>>
 
-   Ready for implementation. Run `/apply <name>` to start.
+   <PASS only:> Ready for implementation. Run `/apply <name>` to start.
    ```
 
 10. **Commit spec artifacts**
 
-   In **no-git** mode (Step 0 detected no repo), skip this commit entirely — leave the artifacts on disk under `feature-spec/changes/<name>/` and tell the user they are un-committed. Otherwise, stage and commit all generated artifacts following the `conventional-commits` skill (`skills/conventional-commits/SKILL.md`):
+   In **no-git** and **multi-repo** mode (Step 0 — the multi-repo umbrella is never a git repo), skip this commit entirely — leave the artifacts on disk under `feature-spec/changes/<name>/` and tell the user they are un-committed. Otherwise, stage and commit all generated artifacts following the `conventional-commits` skill (`skills/conventional-commits/SKILL.md`):
 
    ```bash
    git add feature-spec/changes/<name>/
@@ -406,6 +396,5 @@ After all artifacts are created, **automatically runs validation** (`validate` s
 **Guardrails**
 
 - **Role separation.** The orchestrator owns the scan, the specs, and `tasks.md`; the architect owns `design.md` (Step 7c/7d). Its design is the baseline for `tasks.md` even where it found more affected files or decided differently than expected — but a design that contradicts a spec THEN clause without a `CONFLICT:` marker is a bug: escalate via AskUserQuestion.
-- **`mode: "bypassPermissions"` for background agents that WRITE.** A background agent writing to `feature-spec/` cannot prompt for Write permission — it hangs silently. **Withhold it from a read-only agent dispatched as one of several in parallel** (the Step 7c design fan-out): those return text and write nothing, and withholding the mode keeps a stray write from landing while its siblings write the same file.
 - `config.yaml` context and rules are constraints for YOU, not content for artifact files; every one read in Step 4 is forwarded verbatim to the architect (Step 7c). The project's own docs are never read or forwarded.
 - Artifact content in Traditional Chinese; code examples and technical terms in English.

@@ -1,6 +1,7 @@
 ---
 name: godot-2d-essentials
 description: Use when working with 2D-specific systems — TileMaps, parallax scrolling, 2D lights and shadows, canvas layers, particles 2D, custom drawing, and 2D meshes in Godot 4.3+
+user-invocable: false
 ---
 
 # 2D Essentials in Godot 4.3+

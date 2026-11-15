@@ -221,6 +221,44 @@ class Templates(unittest.TestCase):
         self.assertIn("### Preflight", acme[".claude/skills/acme-knowledge-authoring-core.md"])
         self.assertNotIn("Preflight", minimal[".claude/skills/min-knowledge-authoring-core.md"])
 
+    def test_a_schema_capability_needs_a_location(self):
+        import copy
+        cfg = copy.deepcopy(load("acme.config.json"))
+        cfg["capabilities"]["db_schema"]["repos_hint"] = ""
+        with self.assertRaises(r.ConfigError) as cm:
+            r.validate(cfg)
+        self.assertIn("repos_hint", str(cm.exception))
+
+    def test_the_retirement_note_names_the_host_in_words(self):
+        import copy
+        cfg = copy.deepcopy(load("acme.config.json"))
+        cfg["git"]["host"] = "other"
+        files = dict(r.render_tree(TEMPLATES, cfg))
+        text = files[PROJECT_TPL.format(p="acme", n="service")]
+        self.assertIn("never a repository host timestamp", text)
+        self.assertNotIn("a other", text)
+
+    def test_dashboards_and_db_schema_rules_survive_without_a_live_tool(self):
+        import copy
+        cfg = copy.deepcopy(load("minimal.config.json"))
+        cfg["capabilities"]["metrics"] = {"kind": "grafana", "access": "none"}
+        cfg["capabilities"]["db_schema"] = {"kind": "repo-per-db", "repos_hint": "the database repositories",
+                                            "map": [{"db": "OrdersDB", "repo": "db-orders"}]}
+        core = dict(r.render_tree(TEMPLATES, cfg))[".claude/skills/min-knowledge-authoring-core.md"]
+        self.assertNotIn("### Preflight", core)
+        self.assertIn("none for this setup — no live verification tool is configured", core)
+        self.assertIn("it is not a verification source for doc facts, so Preflight does not call it", core)
+        self.assertIn("### Dashboards", core)
+        self.assertIn("### DB schema / stored procedures", core)
+        self.assertIn("**DB location pointers vs data values", core)
+        cfg["capabilities"]["metrics"]["access"] = "mcp-grafana"
+        core = dict(r.render_tree(TEMPLATES, cfg))[".claude/skills/min-knowledge-authoring-core.md"]
+        self.assertIn("mcp-grafana may be used to look one up", core)
+        cfg["capabilities"]["logs"] = {"kind": "elk", "access": "mcp-es", "streams": []}
+        core = dict(r.render_tree(TEMPLATES, cfg))[".claude/skills/min-knowledge-authoring-core.md"]
+        self.assertIn("(Dashboards is not one: see its section)", core)
+        self.assertIn("so Preflight does not call it", core)
+
     def test_env_lists_follow_the_config(self):
         fake = render_all("fakeco.config.json")[PROJECT_TPL.format(p="nw", n="service")]
         self.assertIn("  - staging: <cluster / platform>", fake)

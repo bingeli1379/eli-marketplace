@@ -1,14 +1,16 @@
 ---
 name: apply-all
+argument-hint: "[change-name...] [dev-mode]"
 description: >
   Use when the user has several prepared changes and wants to batch-implement
-  them unattended, running /apply on each of them sequentially.
+  them unattended, running /apply on each of them sequentially — apply all,
+  implement every pending change, 全部 apply、批次實作、把這幾個 change 一起做完、一次跑完所有 change.
 user-invocable: true
 ---
 
 Run `/apply` on multiple changes sequentially. The main Claude acts as orchestrator for the entire batch — dispatching worker agents in the background while remaining responsive to user messages.
 
-Repo topology (single-repo / multi-repo / no-git) is detected **once at batch start** — run `/apply` Step 0 against cwd before the first change, and reuse the result for every change in the batch (cwd does not move between changes). Per-change task groups are then bound to their target repos exactly as in `/apply`. `/apply-all` adds nothing topology-specific; it just sequences the changes.
+Repo topology (single-repo / multi-repo / no-git) is detected **once at batch start** — run `/apply` Step 0 against cwd before the first change, and reuse the result for every change in the batch (cwd does not move between changes). Per-change task groups are then bound to their target repos exactly as in `/apply`. Its own git checks (3a's recorded tip, 3f's unsquashed-commit stop) run per touched child repo in multi-repo and are skipped in no-git; beyond those it adds nothing topology-specific and just sequences the changes.
 
 ---
 
@@ -21,7 +23,7 @@ Repo topology (single-repo / multi-repo / no-git) is detected **once at batch st
    **Mode flag parsing**: split arguments on whitespace. If any token equals `dev-mode` (case-insensitive), set the internal `DEV_MODE = true` flag and remove the token from the argument list. Pass `dev-mode` through to each per-change `/apply` invocation in Step 3 so its retrospective is surfaced too. The remaining tokens go through normal name resolution. `DEV_MODE` defaults to `false` — the batch `事後檢討` block in Step 4 is suppressed unless the flag is set.
 
    List all directories under `feature-spec/changes/` (excluding `archive/`).
-   Filter to only changes that have pending tasks (`- [ ]` in `tasks.md`).
+   Filter to the changes `/apply` would not close at once: a `- [ ]` in `tasks.md` that is not user-skipped (`<!-- skipped: … -->`), or every task handled while the run-state markers read **unfinished** — the three states in `${CLAUDE_PLUGIN_ROOT}/agents/orchestrator.md` › *Run-state markers*, which `/apply` Step 5 (parse tasks) acts on the same way.
 
    If no pending changes found:
    - Report: "No pending changes found. Run `/propose` first."
@@ -29,7 +31,7 @@ Repo topology (single-repo / multi-repo / no-git) is detected **once at batch st
 
 2. **Determine execution order**
 
-   **If names are provided as arguments:** use that exact order.
+   **If names are provided as arguments:** use that exact order. If that order runs a change before one its `## Dependencies` → `Depends on` names, warn once — `⚠ <change> runs before its prerequisite <X>` — before starting; the prerequisite gate in Step 3 only sees prerequisites that already paused.
 
    **If no arguments — auto-resolve dependencies:**
 
@@ -56,17 +58,17 @@ Repo topology (single-repo / multi-repo / no-git) is detected **once at batch st
      ```
 
      Use **AskUserQuestion** to let the user confirm or reorder.
-     This is the **only** question asked — after confirmation, execution begins automatically.
+     This is the only ordering question — after confirmation, execution begins automatically, and every later stop that would ask the user is parked instead (3g–3i).
 
-   **If no Dependencies sections found** — all changes are independent. List them in alphabetical order and ask the user to confirm or reorder (same format as the ambiguous branch above).
+   **If no Dependencies sections found** and there are two or more changes — all independent. List them in alphabetical order and ask the user to confirm or reorder (same format as the ambiguous branch above). A single change is the deterministic case above.
 
 3. **Run each change sequentially**
 
-   Maintain a **paused/failed set** across the batch (changes that ended PAUSED via 3f/3g). For each change in order:
+   Maintain a **paused/failed set** across the batch (changes that ended PAUSED via 3f–3i, or skipped by the user). For each change in order:
 
    **Prerequisite gate (check before running each change)**: if any change in this change's `## Dependencies` → `Depends on` is in the paused/failed set, do **NOT** run it — its tasks reference prerequisite code (API/types/schema) that was never completed, so its agents would hit missing symbols and produce broken output. Park it as PAUSED (reason: `prerequisite <X> not complete`), add it to the paused/failed set (so its own dependents park transitively down the chain), announce the skip, and continue to the next change. Do not dispatch its agents. Otherwise proceed:
 
-   a. Announce: `[N/M] Applying: <change-name>` and record the start time and `git rev-parse HEAD` (the branch tip before this change — 3f reads it).
+   a. Announce: `[N/M] Applying: <change-name>` and record the start time and the branch tip before this change — 3f reads it: `git rev-parse HEAD` in single-repo; in multi-repo `git -C <repo> rev-parse HEAD` for each child repo, since the umbrella is not a repo; in no-git none, and 3f's check is skipped with that said in the change's result.
 
    b. Execute the full `/apply` logic (Steps 2–9 from `apply/SKILL.md` — Step 0 topology already ran once at batch start, and Step 1 change selection is this skill's Steps 1–2):
       - **Cache `config.yaml` once at batch start; re-read `orchestrator.md` per change**: read the project `config.yaml` once before the first change — single-repo `feature-spec/config.yaml`; **multi-repo** the per-child-repo `<repo>/feature-spec/config.yaml` of every repo the batch touches (there is no umbrella config — see `/apply` Step 2, the grounding read). Config is invariant across the batch — reuse it for every change. `orchestrator.md` is not cached: `/apply` Step 6 re-reads it every time because context may have been compressed, and a batch running for hours is exactly where that happens — the second change would otherwise run on whatever the compaction kept.
@@ -75,7 +77,7 @@ Repo topology (single-repo / multi-repo / no-git) is detected **once at batch st
       - **Do NOT ask implementation questions** — make reasonable choices, flag ambiguities in report
 
    c. **Mandatory completion checkpoint — Do NOT proceed to next change until ALL are satisfied:**
-      - [ ] Every phase dispatched, or skipped with its reason recorded for the change's report (`/apply` Step 7 — review-engineer + security-engineer are never skipped)
+      - [ ] Every phase dispatched, or skipped with its reason recorded for the change's report (`/apply` Step 7 — review-engineer + security-engineer are never skipped). A phase the run-state markers already record as finished by an earlier run (`apply-done: phase2` for Phase 2 and its loop) counts as satisfied, and the change's result says `phase 2 from an earlier run`
       - [ ] Phase 2's Fix → Re-verify Loop exited on its own terms (`agents/orchestrator.md` → *Fix → Re-verify Loop*, step 5): no `blocker` / `major`, no FAILED QA, no newly introduced `WILL NOT SCALE` — a verdict carrying only `minor`s (`APPROVED WITH COMMENTS`, `ISSUES FOUND` with minors) satisfies it; the round limit reached with one of those still standing is PAUSED (3f)
       - [ ] Step 9 tasks.md re-read from disk and checkboxes verified
       - [ ] Final commits are clean conventional-commit messages with no task numbers
@@ -84,9 +86,13 @@ Repo topology (single-repo / multi-repo / no-git) is detected **once at batch st
 
    e. Announce: `[N/M] <change-name>: COMPLETE (8/8 tasks, 25m, 10 派工, diff 8 檔/+13−9)` — the same cost figures `/apply` prints (`skills/apply/SKILL.md` → Step 9), which matter more here because an unattended batch multiplies them — and **automatically proceed to next change**.
 
-   f. **If a change pauses** (review/QA failure after retries): record the reason, **add it to the paused/failed set** (the prerequisite gate above then parks its dependents transitively), and **continue to next change** — do NOT stop the batch. User can fix later with `/apply <name>`. **One condition stops the batch instead**: when the paused change left task-number-prefixed per-task commits unsquashed on the branch (`git log --oneline <HEAD recorded at 3a>..HEAD` shows any `<type>: N.M …`), stop after it and report — task numbers restart at `1.1` in every change, so the next change's `/apply` Step 5b reconcile would match those commits as its own and skip work never done. The user squashes or removes them, then resumes with `/apply-all`.
+   f. **If a change pauses** (review/QA failure after retries): record the reason, **add it to the paused/failed set** (the prerequisite gate above then parks its dependents transitively), and **continue to next change** — do NOT stop the batch. User can fix later with `/apply <name>`. **One condition stops the batch instead**: when the paused change left task-number-prefixed per-task commits unsquashed on the branch (`git log --oneline -E --grep='^[a-z]+(\([^)]*\))?!?: [0-9]+\.[0-9]+ ' <tip recorded at 3a>..HEAD` returns anything — run per child repo in multi-repo), stop after it and report — task numbers restart at `1.1` in every change, so the next change's `/apply` Step 5b reconcile would match those commits as its own and skip work never done. The user squashes or removes them, then resumes with `/apply-all`.
 
-   g. **Unresolvable NEEDS or CONFLICT in unattended mode**: when a worker emits a `NEEDS:` (see `skills/agent-guidelines/SKILL.md` → *Signaling Unknowns*), resolve it with the tools available and resume the agent as in `/apply`. But because the batch runs unattended, if a NEEDS can only be answered by the user and no resolving tool is available, do NOT hang waiting — **park that change as PAUSED** (reason: `unresolved NEEDS: <question>`), add it to the paused/failed set, and continue to the next. The user resolves it later with `/apply <name>`. A `CONFLICT:` is always that case, since which side wins is the user's call: park the change the same way (reason: `unresolved CONFLICT: <what the spec says vs what the agent would do>`) instead of asking through `agents/orchestrator.md` → Phase 1 step b. 3f's unsquashed-commit stop applies here too — a `NEEDS` is emitted after the agent committed what it safely could, so this is the path most likely to leave numbered commits behind.
+   g. **Unresolvable NEEDS or CONFLICT in unattended mode**: when a worker emits a `NEEDS:` (see `agent-guidelines` → *Signaling Unknowns*), resolve it with the tools available and resume the agent as in `/apply`. But because the batch runs unattended, if a NEEDS can only be answered by the user and no resolving tool is available, do NOT hang waiting — **park that change as PAUSED** (reason: `unresolved NEEDS: <question>`), add it to the paused/failed set, and continue to the next. The user resolves it later with `/apply <name>`. A `CONFLICT:` is always that case, since which side wins is the user's call: park the change the same way (reason: `unresolved CONFLICT: <what the spec says vs what the agent would do>`) instead of asking through `agents/orchestrator.md` → Phase 1 step b. 3f's unsquashed-commit stop applies here too — a `NEEDS` is emitted after the agent committed what it safely could, so this is the path most likely to leave numbered commits behind.
+
+   h. **A change whose `tasks.md` reaches sibling repos outside cwd**: unattended, it runs this repo's groups only, per `${CLAUDE_PLUGIN_ROOT}/references/repo-topology.md` › *The detection reads cwd; the change may not live there*. Record it PAUSED (reason: `sibling repos not run: <groups> → <repos>`), add it to the paused/failed set so its dependents park, apply 3f's unsquashed-commit stop to the groups that did run, and continue. The user finishes it with `/apply <name>` from where they can answer that file's question.
+
+   i. **Any other point where `/apply` stops for the user** parks the change the same way — PAUSED, added to the paused/failed set, batch continues — instead of waiting unattended: a stray worktree holding uncommitted or unmerged work (`/apply` Step 5a; reason `stray worktree with uncommitted work: <path>`), and a multi-repo change whose base cannot be derived (`orchestrator.md` › *Run-state markers*; reason `no apply-base for <repo>`).
 
 4. **Show final batch report**
 
@@ -130,9 +136,9 @@ Repo topology (single-repo / multi-repo / no-git) is detected **once at batch st
 While the batch is running, the user can send messages at any time. Respond to them:
 
 - **"status" / "進度"** — show batch progress: which change is active, current phase, running agents, overall N/M changes
-- **"skip" / "跳過"** — skip the current change, move to next
+- **"skip" / "跳過"** — skip the current change: dispatch nothing new for it, wait for its running agents to finish (a second change's agent writing beside them is two writers on one branch, and the next squash would take their commits), finish a group whose agent completed through `orchestrator.md` Phase 1 steps b–c (squash, checkboxes) exactly as an unskipped run would, then apply 3f's unsquashed-commit stop to what is left — only a group the agent did not finish can trip it. Record the change PAUSED (reason: `skipped by user`) and add it to the paused/failed set so the prerequisite gate parks its dependents, then move to the next
 - **"stop" / "停止"** — stop dispatching new agents/changes after current agents finish, show partial report
-- **"skip <change-name>"** — remove a specific upcoming change from the queue
+- **"skip <change-name>"** — remove a specific upcoming change from the queue, recorded PAUSED (reason: `skipped by user`) and added to the paused/failed set like the skip above
 - **Any other message** — interpret as orchestrator instruction for the current change
 
 After responding to the user, **resume batch execution automatically** — do NOT wait for further input.
@@ -142,4 +148,4 @@ After responding to the user, **resume batch execution automatically** — do NO
 ## Guardrails
 
 - **A skipped phase is printed with its reason, never silent** — see the Step 3c checkpoint
-- If a change has no pending tasks (all `- [x]`), skip it and note in the report
+- A change `/apply` would close at once (every task handled and the run-state markers reading done) is skipped and noted in the report
