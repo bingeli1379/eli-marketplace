@@ -124,7 +124,7 @@ An empty or "skipped" block means the work is incomplete — go back and fill it
 
 5. **根因觸底到共享基礎設施 → 明列「請使用者去找 infra owner 確認」，但判斷在先。** 當 Root Cause 是共享資料層 / 網路（Redis / DB / cache 叢集、DNS、LB）而非單一服務自身資源時（通常經 step 5d 廣度分類器判為 fleet-wide、`infra-metrics.md` §11g 判定）：
    - **先由你判定**「資料層本身 vs 到資料層的網路路徑」（依 §11g 的判別訊號）——**這是你的活，不可把判斷丟給使用者**。
-   - 判定為**網路/連線層** → How to Resolve / Unknowns 明列「需與 **網路 / IT** 確認 `<RKE→datastore 網段 / 交換器 / DNS>`」；判定為**資料層本身** → 明列「需與 **DBA / 資料層 owner** 確認 `<node、負載、blocked clients>`」。owner 名稱從環境知識（step 1c）取，保持通用。
+   - 判定為**網路/連線層** → How to Resolve / Unknowns 明列「需與 **網路 / IT** 確認 `<cluster→datastore 網段 / 交換器 / DNS>`」；判定為**資料層本身** → 明列「需與 **DBA / 資料層 owner** 確認 `<node、負載、blocked clients>`」。owner 名稱從環境知識（step 1c）取，保持通用。
    - **判不出來**才並列兩個 owner + 兩個確認項，並寫明還缺什麼資料——不可因「還沒確定」就整包丟 Unknowns 讓使用者自己查。
 
 6. **Error level ≠ 請求失敗。把任何 error log 寫進 Impact 之前，先拿到那個請求的 HTTP status。**
@@ -142,7 +142,7 @@ An empty or "skipped" block means the work is incomplete — go back and fill it
    - **成本接近零，因為資料已經在手上。** 規則 6 為了拿 status 就撈出了每筆失敗的 client 識別（access 行的 client address，或該 stream 有的 user／session id）跟時間；拿同一個識別去比對後續的成功即可。**比對方式看該 stream 給什麼**：有結構化 client 欄位就 server-side 過濾，只有 access 行的話那個位址在不可過濾的 log 文字裡，要沿用同一套 client-side 解析（SKILL.md step 4 的 recovery 段落）。對不可過濾的欄位下 `match_phrase` 會回 false `0`，而那個 0 讀起來正好就是「沒人重試」。
    - **視窗要越過 burst 尾端、間隔從失敗請求的「結束」起算** —— 兩條都在 SKILL.md step 4 的 recovery 段落；沒照那段量出來的「無人重試」沒有根據。
    - **三類請求結果算的是「請求數」，受影響使用者算的是「人數」，不可混。** 同一個人的失敗與重試會各佔一格，所以人數必須跨格去重。沒去重就會把 N 個人報成 2N 個人，而且讀報告的人無從發現。
-   - Impact 要同時給兩個數：**失敗 <N> 筆 / 其中 <M> 人自行重試成功 / 真正流失 <N−M>**。
+   - Impact 要同時給兩個數：**失敗 <N> 筆 / 其中 <M> 筆自行重試成功 / 真正流失 <N−M> 筆**。人數另列在「受影響使用者」那一行，跨格去重。
    - **只有 client address 可用時，明寫那是代理不是身分**——同一出口位址可能是不同人，同一人也可能換位址。
    - **「大家都自己回來了」不是「不用修」。** 這個數字會被直接拿去降優先度，所以根治項仍要寫進 How to Resolve。但報告正文只放量到的數字，不要補一句「換一次更長的中斷就不是這個結果」——那是推演，違反寫作規則的中性要求。
 
@@ -189,7 +189,7 @@ No "中文版" / "English" headings. Output the report blocks directly. Separate
   - <svc-A> 失敗 <N> 筆（佔同窗 <M> 筆的 <X>%，其中 <R> 筆自行重試成功 | 未比對），<使用者看到什麼>
   - <svc-B> 失敗 <N> 筆（佔同窗 <M> 筆的 <X>%，其中 <R> 筆自行重試成功 | 未比對），<使用者看到什麼>
   - <svc-C> error 行 <N> 筆，<使用者看到什麼>（未換算為失敗請求數，因 <原因>）
-  - 成功但顯著變慢：<N> 筆，中位數 <x>s、最大 <y>s，區間 <<5s: N>、<5–10s: N>、<10–20s: N>、<>20s: N> or n/a + 原因
+  - 成功但顯著變慢：<N> 筆，中位數 <x>s、最大 <y>s，區間 <從分布切出的各區間: N 筆（切點依 SKILL.md step 4 從分布決定，不事先訂）> or n/a + 原因
   - 未受影響：<N> 筆 or「同窗其餘請求正常」
 - 合計失敗請求 <N> 筆、真正流失 <N−ΣR> 筆（<哪幾支未計入>，整體為下限）
 - 受影響使用者：~<N>（distinct <該 stream 的 user id 欄位>；**跨上面三類請求結果去重**，同一人的失敗與重試各佔一格）or n/a + 原因
@@ -200,7 +200,7 @@ No "中文版" / "English" headings. Output the report blocks directly. Separate
 
 **影響範圍要讀到分支，不要停在服務。** 失敗的呼叫常落在某個條件分支或 toggle 之內（僅特定 client 類型、僅開關開啟時、僅快取未命中時），此時該服務的受影響對象是那個分支的使用者而非全部使用者。判定依據寫進 Root Cause 的機制層（哪一行、哪個分支、該 toggle 現值），Impact 只寫結論。同一份判定不可外推到其他服務——每支的分支要各自判，判不了就寫進 Unknowns。
 
-**沒查過的服務不是沒受影響。** 「影響面」寫的是掃出來的範圍，不是手上剛好有資料的那一支。觸發源落在單一 client 識別時，範圍由 `SKILL.md` step 4 的 client-identity sweep 決定；沒跑那個 sweep 就把 Impact 收在錪點服務，等於用「沒查」冒充「沒事」。此時 Impact 只寫已確認的那幾支，並在 Unknowns 明寫範圍未掃，不可寫成「只有 <svc> 受影響」。
+**沒查過的服務不是沒受影響。** 「影響面」寫的是掃出來的範圍，不是手上剛好有資料的那一支。觸發源落在單一 client 識別時，範圍由 `SKILL.md` step 4 的 client-identity sweep 決定；沒跑那個 sweep 就把 Impact 收在錨點服務，等於用「沒查」冒充「沒事」。此時 Impact 只寫已確認的那幾支，並在 Unknowns 明寫範圍未掃，不可寫成「只有 <svc> 受影響」。
 
 **How to Resolve**
 - 短期：<止血>
