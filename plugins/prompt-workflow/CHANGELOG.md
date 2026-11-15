@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.29] - 2026-11-15
+
+### Fixed
+- `/usage-audit` no longer recommends removing a plugin whose MCP server is still in use just because a personal copy shadows one of its skills, and it names the shadowed skills wherever they appear.
+- `/improve-skill` stops after three rounds of validating and fixing and reports what still fails, instead of looping.
+- `/trim-skills` names its run directory in local time (GMT+8).
+
 ## [0.2.28] - 2026-11-12
 
 ### Fixed
