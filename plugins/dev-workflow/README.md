@@ -2,11 +2,18 @@
 
 Daily workflow skills for Claude Code.
 
+## Install
+
+```
+/plugin marketplace add bingeli1379/eli-marketplace
+/plugin install dev-workflow@eli-marketplace
+```
+
 ## Skills
 
 ### `/commit` — Commit Message Generation
 
-Inspects staged changes and generates a [Conventional Commits](https://www.conventionalcommits.org/) message, then executes the commit automatically.
+Commits what you staged as one [Conventional Commits](https://www.conventionalcommits.org/) commit; with nothing staged, it groups every uncommitted change, untracked files included, into one commit per concern. It writes each message from the diff and runs the commit itself. When you name files or ask for a split, each commit takes only its own paths and anything else you had staged stays staged.
 
 - Types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `style`, `chore`, `ci`, `build`
 - Title: imperative mood, lowercase, under 50 chars, no period
@@ -17,7 +24,8 @@ Inspects staged changes and generates a [Conventional Commits](https://www.conve
 Detects the current version from project files (package.json, csproj, pyproject.toml, etc.), compares changes since the last release, generates a [Keep a Changelog](https://keepachangelog.com/) entry, bumps the version, and commits.
 
 - Multi-package repo: releases every package with unreleased work, each with its own bump, changelog and commit; pass package names to restrict it to those, and one you name with nothing to release is reported and skipped. It prints the plan before writing anything and does not wait for a confirmation
-- Auto-determines bump level: major (breaking), minor (feat), patch (fix/refactor)
+- Auto-determines bump level: major (breaking), minor (feat), patch (fix/refactor); a `0.x` package shifts down one level (breaking → minor, feat → patch), and a package never released before, or whose version on disk was raised by hand above its last tag, keeps the version on disk
+- In a repo whose version lives only in git tags, it creates the `v<new>` tag on the release commit (not pushed)
 - Changelog written from end-user perspective
 - Internal refactors, CI tweaks, dependency bumps are omitted unless user-facing
 
