@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3] - 2026-11-15
+
+### Fixed
+- A generated kit with only metrics and a database schema source enabled keeps its Dashboards and DB schema sections. DB pointers no longer render blank: setup now fills in where the schema lives, and validation rejects it left empty.
+- The sync skill checks anchors against the remote default branch, so a local clone that is behind no longer makes correct anchors look broken.
+- Kit skills find their shared files whatever directory you run them from.
+
 ## [0.1.2] - 2026-10-28
 
 ### Added
