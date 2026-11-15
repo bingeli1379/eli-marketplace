@@ -13,6 +13,8 @@ set -uo pipefail
 #     or a renumber leaves behind wherever the mention did not look like a path)
 #   - a skill description over the harness's 1024-character cap, or a skill with both
 #     invocation flags set (neither warns at load time)
+#   - a plugin whose Claude and Codex plugin.json disagree on name, description or version
+#   - an sdd-family skill no agent, sibling skill or core reference names (unreachable from dispatch)
 #
 # Usage: ./scripts/check-structure.sh
 # Exits non-zero if any ERROR is found (WARN does not fail the build). Wire into CI / pre-commit.
@@ -253,6 +255,60 @@ while IFS= read -r line; do
   [[ -z "$line" ]] && continue
   err "$line"
 done < <(python3 -c "$FM_CHECK")
+
+# ---- 9. Claude <-> Codex plugin.json parity ----
+# The two manifests carry the same name/description/version, and nothing reads them side by side:
+# a skill added to a plugin landed in the Claude description and silently not in the Codex one.
+# shortDescription is deliberately terser, so it is not compared.
+read -r -d '' PARITY_CHECK <<'PY'
+import glob, json, os
+for c in sorted(glob.glob("plugins/*/.claude-plugin/plugin.json")):
+    x = c.replace(".claude-plugin", ".codex-plugin")
+    if not os.path.isfile(x):
+        continue
+    try:
+        a, b = json.load(open(c)), json.load(open(x))
+    except ValueError:
+        continue
+    for k in ("name", "description", "version"):
+        if a.get(k) != b.get(k):
+            print("%s differs between %s and %s" % (k, c, x))
+PY
+while IFS= read -r line; do
+  [[ -z "$line" ]] && continue
+  err "$line"
+done < <(python3 -c "$PARITY_CHECK")
+
+# ---- 10. every sdd-family skill is named by something that can load it ----
+# A dispatched subagent is not fed the skill catalogue, so a skill that no agent, sibling skill
+# or core reference names is never loaded by one (plugins/sdd/CLAUDE.md: demoting without a
+# signal-gated pointer "silently kills the triggering"). Observed: 37 pack skills shipped with
+# no pointer at all. A name in a README, CLAUDE.md or SOURCES.yaml is documentation, not a
+# pointer, so those are not searched.
+read -r -d '' REACH_CHECK <<'PY'
+import glob, os, re
+skills = sorted(p.split("/")[3] for p in glob.glob("plugins/sdd*/skills/*/SKILL.md"))
+# an upstream-mirrored body is not a pointer the repo wrote (a sync can drop it), and its prose
+# names tools and config keys that share a skill's name — `vite` in a Nuxt reference passed as one
+src = open("plugins/sdd/skills/SOURCES.yaml", encoding="utf-8").read()
+upstream = {n for n, body in re.findall(r"^([\w-]+):\n((?:[ \t]+.*\n?)+)", src, re.M)
+            if not re.search(r"^\s+repo:\s*original\s*$", body, re.M)}
+files = glob.glob("plugins/sdd*/agents/*.md") + glob.glob("plugins/sdd/references/*.md") \
+      + [f for f in glob.glob("plugins/sdd*/skills/*/**/*.md", recursive=True) if f.split("/")[3] not in upstream]
+corpus = {f: open(f, encoding="utf-8").read() for f in files}
+for s in skills:
+    # three forms load a skill: a backticked name (`complete` or `docker` bare are ordinary words,
+    # so a bare-word match passes on prose that points at nothing), a `skills:` frontmatter
+    # preload entry, and a read by path
+    n = re.escape(s)
+    pat = re.compile(r"`(?:/|sdd[\w-]*:)?" + n + r"`|^\s+- " + n + r"\s*$|/skills/" + n + r"/", re.M)
+    if not any(pat.search(t) for f, t in corpus.items() if "/skills/%s/" % s not in f):
+        print("sdd-family skill '%s' is named by no agent, sibling skill or core reference — nothing dispatched can load it" % s)
+PY
+while IFS= read -r line; do
+  [[ -z "$line" ]] && continue
+  err "$line"
+done < <(python3 -c "$REACH_CHECK")
 
 echo ""
 echo "Structure check: $errors error(s), $warns warning(s)"
