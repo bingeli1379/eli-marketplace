@@ -1,6 +1,9 @@
 ---
 name: vue
-description: Vue 3 Composition API, script setup macros, reactivity system, and built-in components. Use when writing Vue SFCs, defineProps/defineEmits/defineModel, watchers, or using Transition/Teleport/Suspense/KeepAlive.
+description: >
+  Use when writing Vue 3 SFCs with the Composition API — script setup macros (defineProps /
+  defineEmits / defineModel), the reactivity system, watchers, or the built-in Transition / Teleport /
+  Suspense / KeepAlive. For idioms and standards use vue-best-practices.
 metadata:
   author: Anthony Fu
   version: "2026.1.31"

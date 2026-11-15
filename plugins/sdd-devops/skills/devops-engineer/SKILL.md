@@ -1,6 +1,10 @@
 ---
 name: devops-engineer
-description: Use when setting up CI/CD pipelines, containerizing applications, managing infrastructure as code, deploying to Kubernetes, configuring cloud platforms, automating releases, or responding to production incidents.
+description: >
+  Use when the task is infrastructure as code (Terraform, Pulumi), configuring a cloud platform, a
+  deployment strategy (blue-green, canary, rolling), release automation, incident response or on-call,
+  or a CI/CD pipeline or container for a non-.NET workload. For .NET pipelines use ci-cd, for .NET
+  images docker, for GitLab CI gitlab-ci-patterns, and for Kubernetes manifests kubernetes-specialist.
 user-invocable: false
 license: MIT
 metadata:

@@ -1,6 +1,7 @@
 ---
 name: godot-hud-system
 description: Use when building in-game HUDs — health bars, score displays, minimap, notifications, and damage numbers
+user-invocable: false
 ---
 
 # HUD Systems in Godot 4.3+

@@ -1,6 +1,9 @@
 ---
 name: core-web-vitals
-description: Optimize Core Web Vitals (LCP, INP, CLS) for better page experience and search ranking. Use when asked to "improve Core Web Vitals", "fix LCP", "reduce CLS", "optimize INP", "page experience optimization", or "fix layout shifts".
+description: >
+  Use when asked to "improve Core Web Vitals", "fix LCP", "reduce CLS", "optimize INP", "page
+  experience optimization", or "fix layout shifts" — optimizing LCP, INP, or CLS for page experience
+  and search ranking. For general load-time work use performance.
 user-invocable: false
 license: MIT
 metadata:

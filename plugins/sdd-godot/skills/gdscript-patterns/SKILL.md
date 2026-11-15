@@ -1,6 +1,7 @@
 ---
 name: gdscript-patterns
 description: Use when writing GDScript — static typing, await/coroutines, lambdas, match patterns, export annotations, inner classes, and common idioms
+user-invocable: false
 ---
 
 # GDScript Patterns in Godot 4.3+

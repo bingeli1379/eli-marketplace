@@ -17,7 +17,7 @@ license: MIT
 
 Find *where* a SQL Server instance is hurting, before deciding what to change.
 
-**Trust the queries, verify every threshold and every "typical fix".** The DMV queries are adopted from an MIT upstream (bundled `LICENSE`); its prescriptive maintenance advice was not, because it repeated the outdated `10%→REORGANIZE / 30%→REBUILD` rule that current Microsoft guidance contradicts. Before recommending a number, a knob, or a maintenance action, look it up in the official docs — the environment's Microsoft documentation tool if one is available (a `microsoft-docs`-style MCP server or skill) — and cite what you found. Do not ship a rule of thumb from memory.
+**Trust the queries, verify every threshold and every "typical fix".** The DMV queries are adopted from an MIT upstream (bundled `LICENSE`); its prescriptive maintenance advice was not, because it repeated the outdated `10%→REORGANIZE / 30%→REBUILD` rule that current Microsoft guidance contradicts. Before recommending a number, a knob, or a maintenance action, look it up in the official docs — the environment's Microsoft documentation tool if one is available (a `microsoft-docs`-style MCP server or skill) — and cite what you found. No such tool and no web access → say the number is unverified rather than asserting it; never ship a rule of thumb from memory.
 
 ## Order of investigation
 

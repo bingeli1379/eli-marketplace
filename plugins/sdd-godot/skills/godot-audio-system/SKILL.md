@@ -1,6 +1,7 @@
 ---
 name: godot-audio-system
 description: Use when implementing audio — audio buses, AudioStreamPlayer, spatial audio, music management, SFX pooling, and dynamic mixing
+user-invocable: false
 ---
 
 # Audio System in Godot 4.3+

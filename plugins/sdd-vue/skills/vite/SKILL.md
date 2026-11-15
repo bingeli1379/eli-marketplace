@@ -1,6 +1,9 @@
 ---
 name: vite
-description: Vite build tool configuration, plugin API, SSR, and Vite 8 Rolldown migration. Use when working with Vite projects, vite.config.ts, Vite plugins, or building libraries/SSR apps with Vite.
+description: >
+  Use when working with Vite projects — vite.config.ts, Vite plugins and the plugin API, SSR, building
+  libraries or SSR apps with Vite, or the Vite 8 Rolldown migration. For a VitePress site use
+  vitepress.
 metadata:
   author: Anthony Fu
   version: "2026.1.31"

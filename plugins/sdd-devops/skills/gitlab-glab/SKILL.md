@@ -1,6 +1,9 @@
 ---
 name: gitlab-glab
-description: Expert guidance for using the GitLab CLI (glab) to manage GitLab issues, merge requests, CI/CD pipelines, repositories, and other GitLab operations from the command line. Use this skill when the user needs to interact with GitLab resources or perform GitLab workflows.
+description: >
+  Use when operating GitLab from the command line with the glab CLI — issues, merge requests, running,
+  retrying, or watching CI/CD pipelines and their job logs, repositories, and other GitLab workflows.
+  For writing or optimizing `.gitlab-ci.yml` use gitlab-ci-patterns.
 user-invocable: false
 allowed-tools: Bash, Read, Grep, Glob
 ---

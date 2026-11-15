@@ -1,12 +1,11 @@
 ---
 name: ci-cd
 description: >
-  CI/CD pipelines for .NET applications. Covers GitHub Actions and Azure DevOps
-  YAML pipelines with build, test, publish, and deploy stages.
-  Load this skill when setting up continuous integration, automated testing,
-  deployment workflows, or when the user mentions "CI/CD", "pipeline",
-  "GitHub Actions", "Azure DevOps", "workflow", "deploy", "build pipeline",
-  "publish", "NuGet push", "release", or "continuous integration".
+  Use when setting up or changing a CI/CD pipeline for a .NET application on GitHub Actions or Azure
+  DevOps — build, test, publish, and deploy stages, automated testing, NuGet push, release, or when
+  the user mentions "CI/CD", "pipeline", "GitHub Actions", "Azure DevOps", "workflow", "deploy",
+  "build pipeline", "publish", "NuGet push", "release", or "continuous integration" for a .NET
+  project. For GitLab CI use gitlab-ci-patterns; for a non-.NET pipeline use devops-engineer.
 user-invocable: false
 ---
 

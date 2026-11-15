@@ -1,6 +1,7 @@
 ---
 name: csharp-godot
 description: Use when working with C# in Godot — conventions, GodotSharp API differences from GDScript, project setup, and interop
+user-invocable: false
 ---
 
 # C# in Godot 4.3+

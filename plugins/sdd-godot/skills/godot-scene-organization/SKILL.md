@@ -1,6 +1,7 @@
 ---
 name: godot-scene-organization
 description: Use when designing scene tree structure — composition vs inheritance, when to split scenes, node hierarchy patterns
+user-invocable: false
 ---
 
 # Scene Organization

@@ -1,6 +1,8 @@
 ---
 name: unocss
-description: UnoCSS instant atomic CSS engine, superset of Tailwind CSS. Use when configuring UnoCSS, writing utility rules, shortcuts, or working with presets like Wind, Icons, Attributify.
+description: >
+  Use when configuring UnoCSS, the atomic CSS engine — writing its utility rules or shortcuts, or
+  working with presets like Wind, Icons, or Attributify. For Tailwind CSS itself use tailwindcss.
 metadata:
   author: Anthony Fu
   version: "2026.1.28"

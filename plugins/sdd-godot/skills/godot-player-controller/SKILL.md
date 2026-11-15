@@ -1,6 +1,7 @@
 ---
 name: godot-player-controller
 description: Use when implementing player movement — CharacterBody2D/3D patterns, input handling, physics, common movement recipes
+user-invocable: false
 ---
 
 # Player Controllers in Godot 4.3+

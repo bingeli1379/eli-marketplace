@@ -1,6 +1,7 @@
 ---
 name: godot-animation-system
 description: Use when implementing animations — AnimationPlayer, AnimationTree, blend trees, state machines, sprite animation, and code-driven animation
+user-invocable: false
 ---
 
 # Animation System in Godot 4.3+

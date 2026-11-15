@@ -1,6 +1,7 @@
 ---
 name: godot-event-bus
 description: Use when implementing decoupled communication between nodes — global EventBus autoload with typed signals
+user-invocable: false
 ---
 
 # Event Bus in Godot 4.3+

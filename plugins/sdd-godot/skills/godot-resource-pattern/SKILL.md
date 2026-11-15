@@ -1,6 +1,7 @@
 ---
 name: godot-resource-pattern
 description: Use when creating data containers in Godot — custom Resources for configuration, items, stats, and editor integration
+user-invocable: false
 ---
 
 # Resource Pattern in Godot 4.3+

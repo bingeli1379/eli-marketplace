@@ -1,6 +1,8 @@
 ---
 name: python-anti-patterns
-description: Use when reviewing Python code for correctness and idiom — mutable default args, late binding, broad except, leaked resources, and other common footguns. A review lens for python-engineer self-checks and review-engineer.
+description: >
+  Use when reviewing or self-checking Python code for correctness and idiom — mutable default args,
+  late binding, broad except, leaked resources, and other common footguns.
 user-invocable: false
 ---
 

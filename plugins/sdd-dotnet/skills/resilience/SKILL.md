@@ -1,13 +1,11 @@
 ---
 name: resilience
 description: >
-  Resilience patterns for .NET 10 applications using Polly v8. Covers retry,
-  circuit breaker, timeout, fallback, rate limiter, hedging, and composing
-  resilience pipelines.
-  Load this skill when implementing retry logic, circuit breakers, handling
-  transient failures, or when the user mentions "Polly", "resilience", "retry",
-  "circuit breaker", "timeout", "fallback", "rate limit", "hedging",
-  "transient fault", "HttpClient resilience", or "resilience pipeline".
+  Use when handling transient failures in a .NET 10 application with Polly v8 — retry, circuit
+  breaker, timeout, fallback, hedging, composing resilience pipelines, or when the user mentions
+  "Polly", "resilience", "retry", "circuit breaker", "timeout", "fallback", "hedging", "transient
+  fault", "HttpClient resilience", or "resilience pipeline". For inbound endpoint rate limiting use
+  minimal-api.
 user-invocable: false
 ---
 

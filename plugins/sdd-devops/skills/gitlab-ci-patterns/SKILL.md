@@ -1,6 +1,9 @@
 ---
 name: gitlab-ci-patterns
-description: Use when implementing GitLab CI/CD, optimizing pipeline performance, or setting up automated testing and deployment — multi-stage workflows, caching, and distributed runners for scalable automation.
+description: >
+  Use when implementing GitLab CI/CD, optimizing pipeline performance, or setting up automated testing
+  and deployment — multi-stage workflows, caching, and distributed runners for scalable automation.
+  For operating GitLab from the glab CLI use gitlab-glab.
 user-invocable: false
 ---
 

@@ -1,6 +1,7 @@
 ---
 name: csharp-signals
 description: Use when implementing signals in C# — [Signal] delegates, EmitSignal patterns, async signal awaiting, and event-driven architecture
+user-invocable: false
 ---
 
 # Signals in C# (Godot 4.x)

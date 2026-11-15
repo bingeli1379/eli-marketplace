@@ -1,6 +1,7 @@
 ---
 name: godot-camera-system
 description: Use when implementing cameras — smooth follow, screen shake, camera zones, and transitions for 2D and 3D
+user-invocable: false
 ---
 
 # Camera Systems in Godot 4.3+

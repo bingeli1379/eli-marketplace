@@ -39,6 +39,8 @@ The defaults below yield to the project: consult any project-knowledge skill for
 - **C# track only**: `csharp-godot` (conventions, GodotSharp API), `csharp-signals`
 - **CI / packaging**: `godot-export-pipeline` (also gdtoolkit `gdformat` / `gdlint` pre-commit where configured)
 
+**Coverage:** the coverage rule in `agent-guidelines` governs; your scan reaches every scene, script, and `.tres` that references a changed node path, signal, or resource.
+
 ## Tech Stack (defaults — override per project)
 - Godot 4.x (exact version from `project.godot`) · GDScript with static typing everywhere (C# only in a .NET project) · scenes (`.tscn`, text) + nodes, data as `Resource` (`.tres`) · gdUnit4 or GUT · verification `godot --headless --import` then the project's test runner headless
 

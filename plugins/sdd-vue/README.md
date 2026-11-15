@@ -6,7 +6,7 @@
 ## What it adds
 
 - **Agent** `sdd-vue:vue-engineer` — Vue ecosystem (Nuxt SSR, Vue 3 Vite SPA, legacy Vue 2, single-spa): components, pages, composables, Pinia stores, styling, build tooling, and frontend testing.
-- **Skills** (23): accessibility, antfu, core-web-vitals, create-adaptable-composable, frontend-testing-best-practices, nuxt, pinia, pnpm, tailwind-best-practices, tailwindcss, typescript-advanced-types, unocss, vite, vitest, vue, vue-best-practices, vue-debug-guides, vue-jsx-best-practices, vue-pinia-best-practices, vue-router-best-practices, vue-testing-best-practices, vueuse-functions, web-design-guidelines.
+- **Skills** (29): accessibility, antfu, core-web-vitals, create-adaptable-composable, frontend-testing-best-practices, nuxt, pinia, pixi-js, pnpm, tailwind-best-practices, tailwindcss, threejs-geometry, threejs-tresjs, turborepo, typescript-advanced-types, unocss, vite, vitepress, vitest, vue, vue-best-practices, vue-debug-guides, vue-jsx-best-practices, vue-options-api-best-practices, vue-pinia-best-practices, vue-router-best-practices, vue-testing-best-practices, vueuse-functions, web-design-guidelines.
 
 ## Install
 
@@ -16,7 +16,7 @@
 
 Declares `dependencies: ["sdd"]`, so installing this pack pulls in the `sdd` core
 plugin automatically. The agent eager-loads core skills (agent-guidelines,
-engineering-checklist, test-driven-development, …) cross-plugin by bare name.
+engineering-checklist, …) cross-plugin by bare name.
 
 ## How it fits
 

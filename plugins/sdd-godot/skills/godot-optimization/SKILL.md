@@ -1,6 +1,7 @@
 ---
 name: godot-optimization
 description: Use when optimizing Godot games — profiler, draw calls, physics tuning, memory management, and common bottlenecks
+user-invocable: false
 ---
 
 # Godot Optimization

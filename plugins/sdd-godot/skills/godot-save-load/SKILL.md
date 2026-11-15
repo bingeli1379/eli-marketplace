@@ -1,6 +1,7 @@
 ---
 name: godot-save-load
 description: Use when implementing save/load systems — ConfigFile, JSON, Resource serialization, save game architecture
+user-invocable: false
 ---
 
 # Save / Load Systems in Godot 4.3+

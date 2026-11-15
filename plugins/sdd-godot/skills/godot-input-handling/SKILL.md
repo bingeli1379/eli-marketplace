@@ -1,6 +1,7 @@
 ---
 name: godot-input-handling
 description: Use when implementing input — InputEvent system, Input Map actions, controllers/gamepads, mouse/touch, action rebinding, and input architecture
+user-invocable: false
 ---
 
 # Input Handling in Godot 4.3+

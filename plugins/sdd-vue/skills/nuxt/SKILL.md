@@ -1,6 +1,8 @@
 ---
 name: nuxt
-description: Nuxt full-stack Vue framework with SSR, auto-imports, and file-based routing. Use when working with Nuxt apps, server routes, useFetch, middleware, or hybrid rendering.
+description: >
+  Use when working with a Nuxt app — SSR, auto-imports, file-based routing, server routes, useFetch,
+  middleware, or hybrid rendering.
 metadata:
   author: Anthony Fu
   version: "2026.1.28"

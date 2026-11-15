@@ -3,6 +3,7 @@ name: dotnet-grpc
 version: "1.0.0"
 category: "Web"
 description: "Use when building or reviewing gRPC services and clients in .NET — contract-first design, streaming behavior, transport assumptions, and backend service integration."
+user-invocable: false
 compatibility: "Requires ASP.NET Core gRPC or gRPC client projects."
 ---
 

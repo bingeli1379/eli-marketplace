@@ -1,6 +1,7 @@
 ---
 name: godot-project-setup
 description: Use when creating a new Godot 4.x project — scaffolds recommended directory structure, project settings, autoloads, and .gitignore
+user-invocable: false
 ---
 
 # Godot Project Setup
