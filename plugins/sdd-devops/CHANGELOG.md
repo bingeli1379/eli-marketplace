@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.4] - 2026-11-15
+
+### Fixed
+- The agent now loads the Docker, Kubernetes, GKE and GitLab skills when the repo shows it needs them. Before, only the CI skills were ever loaded, and the .NET CI guide could be applied to a Node project.
+- Skills that overlap now say which one applies, so the right guide loads for a pipeline or cluster question.
+
 ## [1.1.3] - 2026-10-09
 
 ### Removed
