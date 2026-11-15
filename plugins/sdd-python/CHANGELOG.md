@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.1.7] - 2026-11-15
+
+### Fixed
+- The agent now follows every caller of a contract it changes, and skill descriptions say only when each applies, so the right one loads.
+
 ## [1.1.6] - 2026-09-14
 
 ### Changed
