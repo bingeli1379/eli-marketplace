@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.4] - 2026-11-15
+
+### Fixed
+- The agent now loads the NUnit, gRPC and upgrade skills when a task needs them, and uses HybridCache as the default cache for a new project, which also runs on .NET 8 and older frameworks.
+- Rate limiting on your own endpoints now reaches the minimal-API guide instead of the outbound-resilience one.
+
 ## [1.2.3] - 2026-09-14
 
 ### Changed
