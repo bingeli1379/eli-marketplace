@@ -49,6 +49,7 @@ KIND_LABELS = {
     "elk": "ELK", "loki": "Loki", "cloudwatch": "CloudWatch", "grafana": "Grafana", "datadog": "Datadog",
     "confluence": "Confluence", "notion": "Notion", "wiki": "wiki",
 }
+HOST_LABELS = {"github": "GitHub", "gitlab": "GitLab", "bitbucket": "Bitbucket"}
 PLATFORM_BASICS = {
     "time": ("Time", "time zone of servers and databases, date conventions"),
     "environments": ("Environments", "which environments exist, and which share data or infrastructure"),
@@ -254,6 +255,10 @@ def validate(cfg):
     settings = caps.get("global_settings")
     if isinstance(settings, dict) and settings.get("kind") not in ("none", "", None) and not settings.get("lookup"):
         errs.append("capabilities.global_settings.lookup must say how to read a live value when kind is not \"none\"")
+    schema = caps.get("db_schema")
+    if isinstance(schema, dict) and schema.get("kind") not in ("none", "", None) and not str(schema.get("repos_hint") or "").strip():
+        errs.append("capabilities.db_schema.repos_hint must say where the schema lives when kind is not \"none\"; "
+                    "the templates read \"live in <value>\"")
     db_map = (caps.get("db_schema") or {}).get("map", [])
     if not isinstance(db_map, list) or any(not isinstance(e, dict) or not e.get("db") or not e.get("repo") for e in db_map):
         errs.append("capabilities.db_schema.map must be a list of { db, repo } entries (it may be empty)")
@@ -469,6 +474,7 @@ def derive(cfg):
         "platform_basics": platform_basics(cfg["known_context"]["platform_basics"], ctx["has"]["shared_catalogs"]),
         "observability_tools": tools,
         "labels": labels,
+        "host_label": HOST_LABELS.get(cfg["git"]["host"], "repository host"),
         "db_map": caps["db_schema"].get("map", []),
         "tools": extra_tools,
         "catalog_headings": ", ".join(c["heading"] for c in caps["shared_catalogs"]),

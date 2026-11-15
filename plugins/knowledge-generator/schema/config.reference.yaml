@@ -102,8 +102,8 @@ environments:
 # ---------------------------------------------------------------- stack
 # (not asked, except `runtime` below: probed from the source repositories; the user sees the result in the proposal table. An area with no evidence stays `presets: []`)
 # Only these four areas change the generated files, and each only by whether it is present, never by which
-# preset: frontend adds the "frontend claims the flows it renders" paragraph, database adds the data-store
-# section and its checks, messaging adds the send/process chain block, runtime picks the project-doc layout.
+# preset: frontend adds the "frontend claims the flows it renders" paragraph, database adds the DB-engine
+# verification checks (the Data stores bullet is always in the deployed templates, since a probe can miss a database), messaging adds the send/process chain block, runtime picks the project-doc layout.
 # Each area is a list of presets plus a free-text `other`; `none` or an empty list switches the area off.
 stack:
   frontend:   { presets: [], other: "" }   # vue | nuxt | react | next | angular | svelte | none
@@ -149,7 +149,7 @@ capabilities:
   db_schema:
     # (not asked: `repo-per-db` when the source repositories include database projects, `migrations-in-repo` when they carry migration files, else `none`)
     kind: none               # repo-per-db | migrations-in-repo | none
-    repos_hint: ""           # where schema and stored procedures live, as a noun phrase, because templates read "live in <value>" (e.g. "the database repositories, one folder per database")
+    repos_hint: ""           # required when kind is not none. Where schema and stored procedures live, as a noun phrase, because templates read "live in <value>" (e.g. "the database repositories, one folder per database")
     map: []                  # optional. [{ db: <database>, repo: <schema repo> }]: which repository holds each database's schema
     # (not asked: filled from the database projects the probe finds, one entry per database folder; it seeds the Database schema table of observability.md)
     # drives: §5 DB location pointers, anchors of the form `repo: <x> | grep: <Table>`

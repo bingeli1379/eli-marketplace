@@ -43,7 +43,7 @@ Runtime sections (Environments, Data & settings, Caching & retry, Background job
 
 ## C. Content & structure rules (while drafting)
 
-- [ ] **Header = meta list**: `- repo:` / `- Owner:` / (`- Status: retired (YYYY-MM)` only when retired) / `- Audience:` / `- Last updated:` / `- Verified at:` (+ `- Tracks branch: <branch>` when the doc describes a non-default branch, `../{{ names.authoring_core }}.md §3`) (no blockquote header). Banner blockquote only if it adds info Purpose doesn't (clone / library-omission / a critical caveat) — never restates Purpose.
+- [ ] **Header = meta list**: `- repo:` / `- Owner:` / (`- Status: retired (YYYY-MM)` only when retired) / `- Audience:` / `- Last updated:` / `- Verified at:` (+ `- Tracks branch: <branch>` when the doc describes a non-default branch, `../{{ names.authoring_core }}.md §3`) (no blockquote header). Banner blockquote only for a clone/sister note or a critical counter-intuitive fact that belongs to no section — never restates Purpose and never lists omitted sections; a type such as a package library goes in Purpose (`../{{ names.authoring_core }}.md §3`).
 - [ ] **`Audience` set** (fixed vocabulary, `../{{ names.authoring_core }}.md §3`): {{ lists.audiences_deployed }} for deployed apps{{#if has.skeleton_artifact}}; {{ lists.audiences_artifact }} for non-deployed artifacts{{/if}} (` + `-join for two deployments of different audiences, §3). Derived from `Domains/ingress` + Purpose. Internal-only nature lives HERE — don't repeat "internal-only" in prose.
 - [ ] **`Verified at` set** (project doc only): `<short-sha> (<commit-date>)` of the repo commit the doc was verified against; `n/a (<reason>)` for repos without a usable git history, family/group overview docs and not-cloned repos. Distinct from `Last updated` (doc edit date).
 - [ ] **Section order** (big→small, see §3): What it does → Flows → Architecture → Dependencies → Environments → Data & settings → Caching & retry → Background jobs → Security → Development & testing{{#if has.observability_section}} → Observability{{/if}}.
@@ -73,7 +73,7 @@ Runtime sections (Environments, Data & settings, Caching & retry, Background job
 - [ ] **Every anchor pattern was actually RUN, per `|`-alternative** (when the doc carries an anchors block; `../{{ names.authoring_core }}.md §9` pilot mode): legal ERE **and** ≥1 real hit in its named repo. Coverage above is worthless if the pattern can never fire — an unescaped `(` parses fine and still matches nothing. A MISS that is correct (inverted / already-deleted claim) carries the `INVERTED` token on its line or sits in the `INVERTED anchors —` sub-block (§9 — no other wording counts); otherwise fix the pattern, not the claim.
 - [ ] **All secrets redacted** (even if pasted). Env tables list only {{ lists.env_names }}{{#if has.excluded_envs}}; never {{ lists.env_excluded }}{{/if}}. **Internal-only nature → `- Audience:` header, not prose**.
 - [ ] **Markers = exceptions only** (`../{{ names.authoring_core }}.md §0`, marker decision order §6): unmarked = code-verified; no bare `(verified)`, no emoji; only `(unverified — <missing repo or unreachable tool>)` / `(human: <{{ git.user_label }}>, <YYYY-MM-DD>)` / `(external: <team>)`; provenance parens only for non-guessable sources. Declarative, no person, no emphasis glyphs.
-- [ ] **Retired project/entity** (if documenting one): the §6 retired standard applied — `## Retired` row in `index.md` (not the main table; `Retired` = the month it was actually switched off, from {{ scope.retirement_date_source }} — **not** a {{ git.host }} timestamp), `- Status: retired (…)` in the header if the doc is kept, a residue map (**REMOVE** / **KEEP**) in the most-relevant surviving doc, a back-link from each KEEP residue. retired ≠ delete-all — don't kill a live redirect.
+- [ ] **Retired project/entity** (if documenting one): the §6 retired standard applied — `## Retired` row in `index.md` (not the main table; `Retired` = the month it was actually switched off, from {{ scope.retirement_date_source }} — **not** a {{ derived.host_label }} timestamp), `- Status: retired (…)` in the header if the doc is kept, a residue map (**REMOVE** / **KEEP**) in the most-relevant surviving doc, a back-link from each KEEP residue. retired ≠ delete-all — don't kill a live redirect.
 
 ## D. Variant
 
@@ -82,7 +82,7 @@ Runtime sections (Environments, Data & settings, Caching & retry, Background job
 
 ## E. Language
 
-- [ ] Prose is **English**; technical terms and identifiers verbatim (`../{{ names.authoring_core }}.md §7`). `description`/frontmatter English.
+- [ ] Prose is **English**; technical terms and identifiers verbatim (`../{{ names.authoring_core }}.md §1`). `description`/frontmatter English.
 
 ## F. After writing (finalize)
 

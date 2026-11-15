@@ -3,7 +3,7 @@
 
 - repo: <https url>
 - Owner: <{{ lists.owners }}>
-- Status: retired (YYYY-MM)   <!-- retired standard ({{ names.authoring_core }}.md §6): OMIT unless the service is retired — no middle state, some parts switched off is not retired. Month = when it was actually switched off, from {{ scope.retirement_date_source }}; never a {{ git.host }} timestamp. -->
+- Status: retired (YYYY-MM)   <!-- retired standard ({{ names.authoring_core }}.md §6): OMIT unless the service is retired — no middle state, some parts switched off is not retired. Month = when it was actually switched off, from {{ scope.retirement_date_source }}; never a {{ derived.host_label }} timestamp. -->
 - Audience: <{{ lists.audiences_deployed }}>   <!-- exposure/audience ({{ names.authoring_core }}.md §3/§6): {{ lists.audience_meanings_deployed }}. Two deployments of different audiences: join with ` + ` as §3 says. -->
 - Last updated: YYYY-MM-DD
 - Verified at: <short-sha> (<commit-date>)   <!-- repo commit this doc was verified against. A repo without a usable git history (e.g. a mirror of another source-control system) → n/a (<reason>; no git anchor). -->
@@ -49,9 +49,7 @@
 
 ## Data & settings
 
-{{#if has.database}}
 - **Data stores**: <DBs + data-access lib; verify DB engine; secret source REDACTED>
-{{/if}}
 - **Cache store** <!-- OPTIONAL, a peer bullet and never nested under Data stores: a shared cache or key-value store; omit when the project uses none, and use the catalog bullet below instead when one covers the same store -->: <kind + what it holds; host or `in secret (<name>)` per env only when the repo shows it>
 {{#each capabilities.shared_catalogs}}
 - **{{ this.source_field }}**: <`none`, or the {{ this.name }} it uses (mechanism) + per-env sub-bullets; VM apps usually have no deploy manifest, so the host comes from a secret or config>

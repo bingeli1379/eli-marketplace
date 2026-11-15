@@ -4,13 +4,14 @@ description: >-
   Read-only inventory of every `(human:)`, `(external:)` and `(unverified)` marker in the
   {{ names.knowledge }} docs, grouped as a hand-off worklist. It only lists; resolving a marker
   is `{{ names.sync_local }}` or `{{ names.verify }}`.
+argument-hint: "[by-age]"
 disable-model-invocation: true
 ---
 
 # {{ names.list_markers }} (read-only marker inventory)
 
 Gather every marker in the knowledge base into one categorized list. Marker meanings and how
-each is resolved are defined in `../{{ names.authoring_core }}.md §6` — this skill only
+each is resolved are defined in `${CLAUDE_SKILL_DIR}/../{{ names.authoring_core }}.md §6` — this skill only
 **lists**, it never verifies or edits. Resolving them is `{{ names.sync_local }}` /
 `{{ names.verify }}`'s job.
 
@@ -40,7 +41,7 @@ Organize into three sections. For each entry keep `file:line` + the claim text s
 
 ## Optional — by-age anchor items
 
-When the invocation also asks for the periodic-recheck items, scan every `<!-- anchors -->` block for runtime entries (those carrying a `verified:` date):
+When the invocation also asks for the periodic-recheck items (`by-age` as the argument, or the same ask in words), scan every `<!-- anchors -->` block for runtime entries (those carrying a `verified:` date):
 
 ```bash
 grep -rl 'anchors (machine-readable' "$REF" | while read -r f; do
@@ -49,7 +50,7 @@ grep -rl 'anchors (machine-readable' "$REF" | while read -r f; do
 done
 ```
 
-Group by the bracketed anchor category, sort by `verified:` date oldest first, and mark the entries past their category's threshold (`../{{ names.authoring_core }}.md §9` defines the per-category thresholds — don't restate the numbers here, they live there). These overlap with what a `{{ names.sync_local }}` audit would triage; this is a standalone peek.
+Group by the bracketed anchor category, sort by `verified:` date oldest first, and mark the entries past their category's threshold (`${CLAUDE_SKILL_DIR}/../{{ names.authoring_core }}.md §9` defines the per-category thresholds — don't restate the numbers here, they live there). These overlap with what a `{{ names.sync_local }}` audit would triage; this is a standalone peek.
 
 ## Report
 

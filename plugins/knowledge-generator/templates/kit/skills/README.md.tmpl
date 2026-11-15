@@ -17,7 +17,7 @@ They live in this directory, `.claude/skills/`, so Claude Code loads them for an
   {{ names.list_markers }}/          # list every open marker as a worklist
 ```
 
-The sibling `{{ names.authoring_core }}.md` keeps the `../{{ names.authoring_core }}.md` references in each skill working.
+Each skill reads the shared files as `${CLAUDE_SKILL_DIR}/../{{ names.authoring_core }}.md` and `${CLAUDE_SKILL_DIR}/../{{ names.local_rules }}.md`, so they stay siblings of the skill directories here; the `CHECKLIST.md` files cite them as `../…`, relative to the checklist's own location.
 
 ## Contributing a change
 
