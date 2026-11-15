@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.7] - 2026-11-15
+
+### Changed
+- This is now a general Electron desktop pack. The agent can drive the running app to smoke-check a change when the `agent-browser` CLI is installed.
+
+### Removed
+- `pixi-js`, `threejs-geometry` and `threejs-tresjs` moved to `sdd-vue`, whose agent owns the renderer. Install `sdd-vue` to keep them.
+
 ## [1.0.6] - 2026-09-14
 
 ### Changed
