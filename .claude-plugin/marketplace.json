@@ -54,7 +54,7 @@
     {
       "name": "sdd-electron",
       "source": "./plugins/sdd-electron",
-      "description": "SDD stack pack: Electron desktop/game engineer and skills"
+      "description": "SDD stack pack: Electron desktop engineer and skills"
     },
     {
       "name": "sdd-database",

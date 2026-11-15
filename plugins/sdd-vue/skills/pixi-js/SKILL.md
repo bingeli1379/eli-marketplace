@@ -1,6 +1,7 @@
 ---
 name: pixi-js
 description: Use when building 2D games or high-performance interactive graphics with Pixi.js and TypeScript — sprites, scene graph, render loop, asset loading, and WebGL performance for web and mobile.
+user-invocable: false
 ---
 
 # Pixi.js Game Development

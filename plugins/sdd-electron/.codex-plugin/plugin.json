@@ -1,6 +1,6 @@
 {
   "name": "sdd-electron",
-  "description": "SDD stack pack: Electron desktop/game engineer and skills",
+  "description": "SDD stack pack: Electron desktop engineer and skills",
   "version": "1.0.6",
   "author": {
     "name": "Eli",
@@ -18,7 +18,7 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "SDD Electron",
-    "shortDescription": "SDD stack pack: Electron desktop/game engineer and skills",
+    "shortDescription": "SDD stack pack: Electron desktop engineer and skills",
     "developerName": "Eli",
     "category": "Developer Tools",
     "capabilities": [
