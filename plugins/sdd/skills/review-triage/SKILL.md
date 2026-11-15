@@ -23,7 +23,7 @@ one only deletes findings the fix agent would have validated correctly.
 
 Each finding must arrive with an **anchor**: the `file:line` plus the reviewer's verbatim quote of
 the code it is about. Reviewer report formats require this. A finding that arrives with no anchor
-is not silently dropped — it goes to Step 1's `unanchored` bucket.
+is not silently dropped — it goes to the `unanchored` bucket of Step 1, the anchor check.
 
 **Gate only the items a reviewer reported as findings.** A reviewer running with project review criteria returns several item classes — a demonstrated finding, a suggestion that is correct as it stands, a suspicion it could not demonstrate. Only the first is a finding here. The others pass through to their own sections untouched and are not counted in `U`: a suggestion carries a location but no code quote by design, and an undemonstrated item has nothing to anchor by definition, so anchor-checking either one reports "could not be located" about something that was never lost.
 
@@ -114,19 +114,15 @@ location: an item covering 9 files lists all 9 anchors under it.
 
 ## Output
 
-Report the counts so the reader can see the gate ran:
-
-```
-findings: N reported → M reported (dropped D 誤報, merged G groups, U unanchored)
-```
+Hand the caller the counts so the reader can see the gate ran: `N` reported, `M` surviving, `D` dropped as 誤報, `G` merged groups, `U` unanchored. The caller's report template decides how the line reads and where the sections sit.
 
 **`N` counts findings only** — the classes this gate does not touch are not in it. That is what keeps it checkable: `N` lines up with the reviewer's own findings count, so a reader can hold the two numbers against each other, which they cannot do once suggestions are folded in.
 
 **`N` is what the reviewers reported, not what they found.** A reviewer that loaded project review criteria may have suppressed items before reporting; those suppressions are counted in that reviewer's own section, in the vocabulary its criteria define, and this gate never sees them. Keep the two counts apart rather than folding them together — this gate's promise is only that *it* drops nothing on taste, and merging the numbers would quietly extend that promise over a filter it does not control.
 
-Then the report body, in this order: anchored in-scope findings by severity → `unanchored` section →
-`out-of-scope` section → collapsed `已濾除（誤報）` block. Omit any section that is empty; always keep
-the counts line, so "nothing was dropped" is visibly different from "the gate never ran".
+The buckets the caller places: anchored in-scope findings, the `unanchored` section, the
+`out-of-scope` section, and the collapsed `已濾除（誤報）` block. An empty bucket has no section; the
+counts are always handed over, so "nothing was dropped" is visibly different from "the gate never ran".
 
 ## Guardrails
 

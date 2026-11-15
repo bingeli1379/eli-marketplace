@@ -22,9 +22,9 @@ Show this to the user, then start the fan-out immediately — they read while th
 
 ## 2. Fan out
 
-Dispatch **3 designers in parallel in one message** (Agent tool, `run_in_background: true`, distinct `name`s like `design:minimal`).
+Dispatch **one designer per constraint below — three, or four when the ports-and-adapters constraint applies — in parallel in one message** (Agent tool, `run_in_background: true`, distinct hyphenated `name`s like `design-minimal`).
 
-**Do NOT grant these three `mode: "bypassPermissions"`.** They return text and write nothing, so they never hit a permission prompt to bypass — and withholding it means a designer that tries to write anyway is stopped by the prompt instead of silently landing a file while its two siblings write the same one. Reserve that mode for the single agent that actually writes the artifact afterwards. Say it in each prompt too: **"Return your proposal as text. Do NOT create or edit any file."**
+**Each prompt says: "Return your proposal as text. Do NOT create or edit any file."** That sentence is the only guard against parallel designers writing the same file: the Agent tool takes no permission mode, so every designer inherits the session's, and nothing else stops a write.
 
 Every designer gets the **same** technical brief — affected-files inventory, specs, relevant `config.yaml`, the framing above — and **one different constraint**:
 
@@ -43,11 +43,11 @@ Each returns **as text — no file writes**:
 4. Dependency strategy and adapters.
 5. Trade-offs — and specifically where its leverage is **thin**, not only where it is strong.
 
-Instruct all three to use the [SKILL.md](SKILL.md) vocabulary and the project's own domain terms. Without that, the proposals name the same thing three ways and cannot be compared.
+Instruct every designer to use the [SKILL.md](SKILL.md) vocabulary and the project's own domain terms. Without that, the proposals name the same thing three ways and cannot be compared.
 
 ## 3. Judge
 
-Feed all three proposals verbatim to the deciding agent (in `/propose`, the architect). Compare on:
+Feed every proposal verbatim to the deciding agent (in `/propose`, the architect). Compare on:
 
 - **Depth** — how much behaviour each buys per unit of interface the caller has to learn.
 - **Locality** — where change, bugs, and verification concentrate under each shape.

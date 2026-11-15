@@ -1,10 +1,10 @@
 ---
 name: setup
 description: >
-  Initialize feature-spec directory and auto-generate config.yaml — a one-time
-  baseline of tool commands plus a pointer-form architecture map. Two-phase:
-  SCAN (dry-run + confirm) then BUILD (write file). Use when setting up a new
-  project for sdd, or when the user wants to regenerate the config baseline.
+  Use when setting up a project for sdd for the first time, or regenerating its
+  feature-spec/config.yaml baseline. Triggers on setup sdd, init feature-spec,
+  generate or regenerate config.yaml, /setup, 初始化 sdd、建 config.yaml、
+  重新產生 config、這個專案要開始用 sdd.
 user-invocable: true
 ---
 
@@ -39,12 +39,12 @@ This file holds the flow, the SCAN-report contract, the question rules, and the 
 
 1. **Inventory existing artifacts**
    - If `feature-spec/` does not exist → SCAN will create everything.
-   - Otherwise check `config.yaml` and subdirs `specs/`, `changes/`.
+   - Otherwise check `config.yaml` and the `changes/` subdir.
    - If `config.yaml` exists, use **AskUserQuestion** to choose: `重新產生（覆寫）` or `保留現有`. `保留現有` still runs SCAN — the report is worth seeing — but Phase 2 then writes nothing; the `### 將寫入` line reads `keep`.
    - Always create missing subdirectories:
 
    ```bash
-   mkdir -p feature-spec/specs feature-spec/changes
+   mkdir -p feature-spec/changes
    ```
 
 2. **Legacy artifacts (leave alone)**
@@ -69,7 +69,7 @@ Load `${CLAUDE_SKILL_DIR}/references/detection-rules.md` § 2, *Auto-detect lint
 
 Load `${CLAUDE_SKILL_DIR}/references/detection-rules.md` § 3, *Auto-detect architecture baseline*, and follow it. Detect only the fields that go into `config.yaml`: `pattern`, `layers`, `entry_points`, `hard_rules`. Tag each with the 4-level confidence scale defined in `detection-rules.md § Confidence tagging`: ✅ High / ⚠️ Medium / ○ N/A / ❌ Low (only ❌ triggers a question).
 
-### 4. Present scan report and ask up to 3 confirmation questions
+### 4. Present scan report and ask up to 2 confirmation questions
 
 Output the scan report in **Traditional Chinese**. Goal: user scans it in one screen. **Hide ✅ High-confidence rows by default** — collapse to a one-line summary. Surface only ⚠️ Medium and ❌ Low items individually.
 
@@ -92,8 +92,8 @@ Output the scan report in **Traditional Chinese**. Goal: user scans it in one sc
 ### 將寫入
 - feature-spec/config.yaml     <new | overwrite | keep>
 
-### 待確認（預設 0 題；上限 3 題，僅 ❌ 低信心欄位）
-<每題一行。零題時寫 `無，將直接 BUILD（按 Ctrl+C 取消）`>
+### 待確認（預設 0 題；上限 2 題，僅 ❌ 低信心欄位）
+<每題一行。零題時寫 `無 — 回 go 就 BUILD`>
 ```
 
 **Format guardrails:**
@@ -103,7 +103,7 @@ Output the scan report in **Traditional Chinese**. Goal: user scans it in one sc
 
 #### Gap-filling questions (Low-confidence only; default 0)
 
-Default: **ask nothing**. Only a **❌ Low** field (AI literally could not infer) becomes a question. Cap 3. All `question` text and option labels in Traditional Chinese. Each question includes a default suggested answer + a `略過 / 使用草稿` option.
+Default: **ask nothing**. Only a **❌ Low** field (AI literally could not infer) becomes a question, and only Pattern and Entry points can. All `question` text and option labels in Traditional Chinese. Each question includes a default suggested answer + a `略過 / 使用草稿` option.
 
 Question candidates (asked only when the matching condition is true):
 
@@ -111,10 +111,10 @@ Question candidates (asked only when the matching condition is true):
    "這個專案用什麼架構模式？（例：Clean Architecture、MVC、Atomic Design）— 留空跳過"
 2. **Entry points** — no conventional entry locations resolve and no non-standard kind matched:
    "功能主要從哪裡加進去？（例：`src/Api/` controllers、`app/pages/`）— 留空跳過"
-3. **Hard rules** — no `CLAUDE.md` / `AGENTS.md` / `.cursor/rules/` / custom lint rules at all:
-   "有哪些架構規則 AI 不能違反？（例：『Endpoint 不可直接存取 DbContext』）— 留空跳過"
 
-**Zero-question rendering**: `### 待確認` shows `無，將直接 BUILD（按 Ctrl+C 取消）`. Never invent fake questions.
+Hard rules never become a question: no rules files is a confident empty `hard_rules`, per `detection-rules.md` § Confidence tagging.
+
+**Zero-question rendering**: `### 待確認` shows `無 — 回 go 就 BUILD`, and the run waits for that reply like any other confirmation. Never invent fake questions.
 
 ---
 

@@ -1,9 +1,11 @@
 ---
 name: quick
+argument-hint: "<task description>"
 description: >
-  Quick task execution with orchestrator analysis but no spec artifacts.
-  Use when the user has small-to-medium tasks and wants agent team dispatch
-  without the full propose → validate → apply ceremony.
+  Use when the user has a small-to-medium task — a bug fix, small feature,
+  refactor or chore — and wants agent team dispatch plus review without the full
+  propose → validate → apply ceremony: quick fix, just do this, 快速做一下、
+  小改一下、直接改、不用開 spec、quick 一下.
 user-invocable: true
 ---
 
@@ -17,7 +19,7 @@ Best for: bug fixes, small features, refactors, chores — tasks where full spec
 
 0. **Detect repo topology (first)**
 
-   Load `${CLAUDE_PLUGIN_ROOT}/references/repo-topology.md` and run its Step 0 detection. Announce the mode. In **multi-repo** mode: the scan covers every child repo the task touches; per-repo grounding is read per touched repo (Step 2); each dispatched agent is bound to one child repo and does its work + commits inside that repo (`git -C <repo> ...`); cross-repo work is ordered contract-first.
+   Load `${CLAUDE_PLUGIN_ROOT}/references/repo-topology.md` and run its Step 0 detection. Announce the mode. In **multi-repo** mode: the scan covers every child repo the task touches; per-repo grounding is read per touched repo (Step 2); each dispatched agent is bound to one child repo and does its work + commits inside that repo (`git -C <repo> ...`); cross-repo work is ordered contract-first. In **no-git** mode: warn that nothing will be committed — Step 4's pre-lint commit and Step 6's commit consolidation are skipped, agents skip their per-task commits, and the user commits later.
 
    **Stamp the run's start with `date` before anything else.** Step 8's `Time` table measures total from here and its first row from the Step 5 boundary; neither is recoverable once the run is under way (Step 6's stamping rule).
 
@@ -48,7 +50,7 @@ Best for: bug fixes, small features, refactors, chores — tasks where full spec
 
    In **no-git** mode (Step 0), skip this entire step — there is no repo to commit to.
 
-   First, check `${CLAUDE_PLUGIN_ROOT}/company-conventions.md` for pre-lint skip rules. If the current project matches a skip condition (e.g., .NET project), skip this entire step silently.
+   First, check `${CLAUDE_PLUGIN_ROOT}/company-conventions.md` for pre-lint skip rules. A matching rule drops only the matched tooling's entries from `lint_commands` (e.g. `dotnet format` in a .NET project); skip this entire step silently only when no entry remains.
 
    **Multi-repo**: there is no umbrella `feature-spec/config.yaml` — use the per-repo `lint_commands` already read in Step 2 for **each child repo this task touches**, and run + commit that repo's lint inside it (`git -C <repo> ...`). A touched repo with no config gets no pre-lint.
 
@@ -129,7 +131,7 @@ Best for: bug fixes, small features, refactors, chores — tasks where full spec
 
 6. **Become the orchestrator and dispatch**
 
-   Read `${CLAUDE_PLUGIN_ROOT}/agents/orchestrator.md` to load the orchestrator role. You are now the orchestrator.
+   Read `${CLAUDE_PLUGIN_ROOT}/agents/orchestrator.md` to load the orchestrator role; its opening line has you load `agent-guidelines`. You are now the orchestrator.
 
    **Agent Prompt Template** — compose each worker agent's prompt with:
 
@@ -139,11 +141,7 @@ Best for: bug fixes, small features, refactors, chores — tasks where full spec
    ## Your Role
    [auto-loaded by dispatching `subagent_type` (see `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md`) — do NOT read/embed the agent file. Only the absent-pack fallback embeds the routing-table brief into a `general-purpose` dispatch.]
 
-   ## Mandatory Checklists
-   [absent-pack `general-purpose` fallback dispatch ONLY: instruct it to load `engineering-checklist` (and `frontend-checklist` for Frontend/Electron work) via the Skill tool. A real agent already carries both in its `skills:` frontmatter — repeating their bodies here costs the full text on every dispatch and adds nothing; omit the section for it.]
-
-   ## Project Context
-   [full contents of the config.yaml governing THIS agent's repo, if it exists — single-repo: `feature-spec/config.yaml`; multi-repo: `<this agent's child repo>/feature-spec/config.yaml` (there is no umbrella config). Tech stack, architecture block (pattern, layers, entry_points), and hard_rules. hard_rules are non-negotiable. This is the only project context; omit the section if config.yaml is missing.]
+   [orchestrator.md › Worker Dispatch Block, verbatim — Target Repo, Project Context, Lint Commands, Verification Commands, Instructions; its fallback-only line carries the checklist loads a `general-purpose` stand-in needs]
 
    ## Design Decisions
    [from your inline analysis in step 5]
@@ -154,30 +152,17 @@ Best for: bug fixes, small features, refactors, chores — tasks where full spec
    ## Your Tasks
    [specific tasks for this agent from step 5]
 
-   ## Lint Commands (from config.yaml)
-   [lint_commands list, or "none configured", or "skipped per company-conventions.md" if skip rule matches]
-
-   ## Instructions
-   - Implement each task in order
-   - Follow the design decisions — do NOT deviate
-   - **Implementation Protocol** — follow *Match Existing Code Before Writing* → *Decision order when modifying existing code* from `agent-guidelines`. **It is already in your context — apply it; do NOT load it again.**
-   - **Commit after every task — the user has authorized committing as part of this workflow.** (**No-git mode** — only when Step 0 detected no git repo: there is nothing to commit to, so implement directly and skip every per-task commit; the user commits later. **Still print the `DONE:` line per task** — with no git history to verify against, it is the orchestrator's only completion signal. The rest of this clause assumes a git repo is present.) After completing each task, you MUST:
-     1. Stage all changed files with `git add` (specify files by name)
-     2. Run all lint commands listed above (if any) — stage any changes they produce
-     3. Commit following the `conventional-commits` skill (`skills/conventional-commits/SKILL.md`). Format: `<type>[optional scope]: <task-number> <description>` (e.g., `fix: 1.1 resolve login redirect loop`)
-   - After the commit, report back: "DONE: <task-number> <task-description>"
+   ## Instructions (quick-mode addition)
    - **Order the report evidence first, narration last.** This run writes no artifacts, so there is nowhere to put a report file and the whole thing comes back in the reply — where the size limit cuts from the bottom. Put the command output, the numbers and the failures the orchestrator triages on above anything describing how you got there, so a truncation costs the half it can re-derive.
-   - **Completion contract** — binding, per *Completion Contract — do NOT end your turn early* in `agent-guidelines` (already in your context): not finished until every assigned task is committed with a `DONE:` line each; the only valid early stops are `NEEDS:` / `CONFLICT:` / `BLOCKED:`.
-   - **Signaling a genuine stop (`NEEDS` / `CONFLICT` / `BLOCKED`)** — per *Signaling Unknowns* in `agent-guidelines`. Aside from those signals, do NOT ask questions — if merely ambiguous, make a reasonable decision and flag it.
    ```
 
    **Dispatch rules (same as apply):**
    - **Trivial / Simple tier implements inline — skip dispatch entirely.** Per the complexity judgment (Step 5c), when the work is one layer / one concern / mechanical, you (the orchestrator) write it yourself on the main thread — but FIRST load the mapped specialist's `skills:` via the Skill tool so inline work keeps the same skill context (see the Trivial/Simple block under *Phase execution*). The dispatch rules below apply only to Medium / Complex tier.
-   - Use the **Agent** tool with `run_in_background: true` and `mode: "bypassPermissions"` for ALL worker agents (without `bypassPermissions`, background agents hang on invisible Write permission prompts)
+   - Use the **Agent** tool for ALL worker agents, with no `mode` parameter — the tool ignores it; every subagent runs in the background and inherits this session's permission mode
    - Give each agent a descriptive `name`
    - **Writes single-threaded**: dispatch implementation/fix agents **one at a time** in dependency order, each committing before the next starts. Only the strictly read-only reviewers (Phase 2's review-engineer and security-engineer, plus performance-engineer when dispatched) are dispatched simultaneously; qa-engineer runs alone after them. (Multi-repo exception: agents in *different* child repos may run concurrently.)
    - **Stamp each of step 8's `Time` rows at its boundary with `date`, and each dispatched agent's spawn and return.** Step 8's final report prints the breakdown. The numbers are only cheap at the boundary: a returning agent's report carries no elapsed time, and `ListAgents` gives an age relative to now, so once a later round starts an earlier one's cost is no longer recoverable.
-   - **Handling a MOCKED return**: a `MOCKED:` line is **not a stop** — that task is done and committed with one external dependency stubbed (`skills/agent-guidelines/SKILL.md` → *Signaling Unknowns*). Proceed as with DONE, and carry every such line into your final report as work the user still has to do: the swap they perform and how they check it. `/quick` writes no artifacts, so this report is the only place it can survive — dropping it ships a stub nobody knows about.
+   - **Handling a MOCKED return**: a `MOCKED:` line is **not a stop** — that task is done and committed with one external dependency stubbed (`agent-guidelines` → *Signaling Unknowns*). Proceed as with DONE, and carry every such line into your final report as work the user still has to do: the swap they perform and how they check it. `/quick` writes no artifacts, so this report is the only place it can survive — dropping it ships a stub nobody knows about.
    - **Handling a NEEDS / CONFLICT / BLOCKED return**: per `agents/orchestrator.md` → Phase 1 step b.
    - **Enforce analytical depth for reviewer agents only**: read `${CLAUDE_PLUGIN_ROOT}/references/reviewer-depth.md` and include its block verbatim in every `review-engineer` / `security-engineer` / `qa-engineer` dispatch. That file also states the two things you must settle **before** dispatching — cross-repo questions, and asserting only what you verified — which are the dispatcher's, not the reviewer's. Quick mode usually has no specs, so the `qa-engineer` line resolves to "every affected user-facing flow" — that conditional is in the file. It also names who must NOT receive it (implementation and fix agents, `performance-engineer`, technical-writer) and why; honor that exclusion.
    - **Resolve a report directory before the Phase 2 dispatch and name it to every reviewer**, per `${CLAUDE_PLUGIN_ROOT}/references/reviewer-depth.md` → *Resolving the report directory requirement 4 routes to*. `/quick` writes no artifacts **into the repo**, which is not the same as having nowhere to put a file, and requirement 4 reads the dispatch rather than the mode. Observed: both reviewers on one run were dispatched with no directory, replied inline and were truncated, one of them twice and mid-finding, despite ordering findings first as the fileless branch directs.
@@ -185,7 +170,7 @@ Best for: bug fixes, small features, refactors, chores — tasks where full spec
    **Phase execution based on complexity:**
 
    **Trivial / Simple tasks (orchestrator implements inline — NO dispatch):**
-   - **First, borrow the specialist's skills.** Implementing inline means you do NOT get the mapped agent's eagerly-loaded skills automatically, so load them yourself: resolve the agent file per `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md` (*Agent-file resolution* — core agents in `agents/`, pack agents via `find "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins" -path "*/<pack>/agents/<role>.md"`), then invoke **every** entry of its `skills:` frontmatter via the **Skill tool** before writing. The frontmatter list is the whole list — loading only the ones whose names look relevant drops whichever discipline you did not think to name, and the one that goes is `agent-guidelines`: it heads every agent's list and carries the Implementation Protocol and the comment discipline the code you are about to write is governed by. Then load any stack-/datastore-specific skill the task needs on demand, exactly as that agent would after its Stack Detection step. If the mapped pack is not installed, the file resolution finds nothing → load `agent-guidelines` first, then the other core skills (`engineering-checklist`, `test-driven-development`, …), and note the degradation. This gives inline work the same skill context a dispatched agent would have had — without it, inline output silently loses the specialist's best-practices.
+   - **First, borrow the specialist's skills.** Implementing inline means you do NOT get the mapped agent's eagerly-loaded skills automatically, so load them yourself: resolve the agent file by reading `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md` › *Agent-file resolution* now — it holds the core path, the lookup that finds an installed pack's agent file, and what "not installed" looks like — then invoke **every** entry of its `skills:` frontmatter via the **Skill tool** before writing. The frontmatter list is the whole list — loading only the ones whose names look relevant drops whichever discipline you did not think to name, and the one that goes is `agent-guidelines`: it heads every agent's list and carries the Implementation Protocol and the comment discipline the code you are about to write is governed by. Then load any stack-/datastore-specific skill the task needs on demand, exactly as that agent would after its Stack Detection step. If the mapped pack is not installed, the file resolution finds nothing → load `agent-guidelines` first, then the other core skills (`engineering-checklist`, `test-driven-development`, …), and note the degradation. This gives inline work the same skill context a dispatched agent would have had — without it, inline output silently loses the specialist's best-practices.
    - **Read that agent file's body too, not only the `skills:` list in its frontmatter.** An agent states in its body which of its own eager skills the target repo overrides and which of their sections do not apply, so taking the list without the body loads those catalogues stripped of the corrections that make them safe. Observed: inline work loaded `dotnet-best-practices` (MSTest + Moq + FluentAssertions) and `clean-architecture` into a NUnit + AwesomeAssertions + NSubstitute layered repo, while the precedence block covering exactly that sat directly under the frontmatter it had just read.
    - Phase 1: **you (the orchestrator / main thread) implement it directly** — read the reference/sibling code, write the change, run the project's verification + lint, and commit it yourself following the same per-task → squash discipline. Do NOT spawn a background implementation agent; you are the single writer. (A background specialist here is overkill and its dominant failure mode is going idle mid-task without committing.)
    - Phase 2: review-engineer + security-engineer (parallel, read-only) — still mandatory; you wrote the code, so an independent review is the safeguard.
@@ -202,40 +187,19 @@ Best for: bug fixes, small features, refactors, chores — tasks where full spec
    - Phase 2: review-engineer + security-engineer in parallel (read-only — code review and security review run simultaneously), then qa-engineer alone; it mutates the tree to prove a guard fails, and a reader sharing that tree cannot tell a half-applied mutation from committed code
    - Phase 3: technical-writer — dispatched; it decides whether any doc changes are needed
 
-   **Conditional Phase 2 reviewer — performance-engineer (all complexity levels):** if the diff touches a **performance-sensitive surface** (new/changed API endpoint, stored-procedure / SQL / Dapper / EF query, data-access/repository path, batch or data-pipeline job, list/report endpoint), add **performance-engineer** to the Phase 2 parallel dispatch. It does **static data-scale capacity analysis only** (no load tests/profilers; no code edits) and reports a per-path verdict (SAFE / RISKY / WILL NOT SCALE, or `未評估` where a project `never-read` path blocked assessment); findings are advisory recommendations routed to the owning agent. Skip for purely frontend-presentational, config, docs, or test-only diffs.
+   **Conditional Phase 2 reviewer — performance-engineer, at every complexity level:** `orchestrator.md` › Phase 2, *Conditional 4th reviewer* — which diffs bring it in, what it reports, and the one verdict that gates the loop.
 
    If review, security, or QA fails, run the **Fix → Re-verify Loop exactly as `agents/orchestrator.md` defines it** (that section is the single home for the loop: sequential fix agents, your own per-agent `git diff` check that each finding is gone, severity triage, fresh reviewers scoped to the fix range, the test-only carve-out, the terminal `minor` branch, max 3 rounds). One quick-mode fact it does not carry: a backgrounded reviewer is reused via `SendMessage` only to recover what it already produced — a report its reply truncated, or a question about a finding it raised. Re-reading changed code is never that, so a fix round still buys the fresh reviewers `agents/orchestrator.md` mandates. Observed: a reviewer resumed to confirm its own two findings were closed, which is the anchored re-check that rule exists to prevent.
 
-   **Commit consolidation (per group, single-writer):**
-
-   Per-task commits (with task-number prefixes) land directly on the branch. Squash **each group as it completes** (before dispatching the next group), so the next group's agent reads a clean history — matching `/apply`'s final commit style. **Multi-repo**: run this inside each child repo that received commits (`git -C <repo> ...`).
-
-   1. Before dispatching the group's agent, capture the base: `GROUP_BASE=$(git rev-parse HEAD)`
-   2. After the agent completes, count its per-task commits: `git log --oneline $GROUP_BASE..HEAD`
-   3. If > 1 commit: `git reset --soft $GROUP_BASE` then `git commit` with a clean conventional commit message following `conventional-commits` skill rules — **NO task numbers** (e.g., `refactor(enum): rename lowercase enum objects to PascalCase`)
-   4. If only 1 commit: `git commit --amend -m "<clean message>"` to remove the task number prefix
-   5. Safety: verify `git diff $GROUP_BASE..HEAD` before and after squash produces identical tree
-
-   **Commit consolidation after Phase 2 fixes:**
-   Same as above — if Phase 2 fix agents produce multiple commits, squash them into one clean commit (e.g., `fix: address review and security findings`).
+   **Commit consolidation** — squash each group as it completes, before the next is dispatched, by `orchestrator.md` Phase 1 step a's `GROUP_BASE` and step c (squash the group's per-task commits); the Trivial / Simple tier's own commits are one group. Phase 2's fix commits squash per that file's *After Phase 2 completes*. `/quick` has no `tasks.md`, so step c's checkbox write and step e do not apply. **Multi-repo**: inside each child repo that received commits (`git -C <repo> ...`). **No-git**: skipped (Step 0).
 
 7. **Interactive control**
 
-   While agents run in background, respond to user messages:
-   - **"status" / "進度"** — show current phase and progress
-   - **"pause" / "暫停"** — stop dispatching new agents
-   - **"skip <task>"** — skip a specific task
-   - **Any other message** — interpret as orchestrator instruction
-
-   When a background agent completes, announce briefly:
-   ```
-   [agent-name] completed: <summary>
-   Progress: N/M tasks
-   ```
+   Per `orchestrator.md` › *Interactive control*. "pause" ends in Step 8's paused form.
 
 8. **Final report**
 
-   After all phases complete:
+   After all phases complete — or paused, when the Fix → Re-verify Loop stopped at its round limit with a `blocker` / `major` standing (`orchestrator.md` › *Fix → Re-verify Loop* step 6), or the user said pause: then the heading reads `## Quick Task Paused`, `**Progress:**` counts what was done, and every issue still standing is listed under `### Remaining issues` above `### Notes`.
 
    ```
    ## Quick Task Complete
@@ -250,7 +214,7 @@ Best for: bug fixes, small features, refactors, chores — tasks where full spec
    ...
 
    ### Code Review
-   [APPROVED / APPROVED WITH COMMENTS]
+   [APPROVED / APPROVED WITH COMMENTS / REQUEST CHANGES]
 
    ### Security Review
    [SECURE / ISSUES FOUND]

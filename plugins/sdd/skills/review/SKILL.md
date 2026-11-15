@@ -3,9 +3,10 @@ name: review
 description: >
   Use when you want a standalone, read-only review of existing code, a diff, an API/controller,
   a stored procedure, or a page — without changing anything, by lens (quality / security /
-  performance / e2e). Also use when you have no specific target and want to know where the
-  codebase is decaying ("哪裡爛了", architecture health check). Read-only: no code edits, no
-  commits.
+  performance / e2e) — 「用 sdd 審一下這支 API」「這個 SP 撐不撐得住」「幫我看這頁有沒有安全問題」.
+  Also use when you have no specific target and want to know where the codebase is decaying
+  ("哪裡爛了", 「架構健檢」, architecture health check). Read-only: no code edits, no commits.
+  NOT a single-pass bug review of one diff — this dispatches one reviewer agent per lens.
 user-invocable: true
 argument-hint: "[target] [quality | security | performance | e2e | all]   — omit the target for an architecture health scan"
 ---
@@ -35,17 +36,17 @@ Two entry conditions, same read-only contract:
 
 1. **Resolve the target**
 
-   Parse the first argument as the **target** — **except when it is a bare lens keyword.** If the first argument is exactly `quality` / `security` / `performance` / `e2e` / `all` and no other argument follows, the user named a lens and gave no target (`/sdd:review security`); treat this as the no-target case below and carry that lens into Step 2 as the chosen one. Do NOT resolve a lens keyword as a target — that sends Step 2's name-resolution branch hunting for a symbol called `security` and it either finds nothing or locks onto an unrelated file.
+   Parse the first argument as the **target** — **except when it is a bare lens keyword.** If the first argument is exactly `quality` / `security` / `performance` / `e2e` / `all` and no other argument follows, the user named a lens and gave no target (`/sdd:review security`); treat this as the no-target case below and carry that lens into Step 2, determine the lens(es), as the chosen one. Do NOT resolve a lens keyword as a target — that sends the name-resolution branch below hunting for a symbol called `security` and it either finds nothing or locks onto an unrelated file.
 
    If no target is given, use **AskUserQuestion** to offer both entry conditions — do NOT silently demand a target, and do NOT silently start scanning:
-   - *"(1) 我給目標"* → open-ended follow-up: a path/glob, a diff like `HEAD~3..HEAD` or `staged`, an API/controller, or a stored-procedure name. Continue with Step 2.
-   - *"(2) 架構健檢 — 你去找哪裡爛了"* → jump to *Health scan mode*; Steps 2–7 do not apply. **A lens carried in from a bare-keyword invocation is dropped here** — the health scan has no lenses, so do not invent a lens-filtered variant of it. Say so in one line when it happens (`架構健檢不分 lens，<lens> 先忽略`) rather than dropping it silently.
+   - *"(1) 我給目標"* → open-ended follow-up: a path/glob, a diff like `HEAD~3..HEAD` or `staged`, an API/controller, or a stored-procedure name. Continue with Step 2, determine the lens(es).
+   - *"(2) 架構健檢 — 你去找哪裡爛了"* → jump to *Health scan mode*; Steps 2–7 (lens → follow-up) do not apply. **A lens carried in from a bare-keyword invocation is dropped here** — the health scan has no lenses, so do not invent a lens-filtered variant of it. Say so in one line when it happens (`架構健檢不分 lens，<lens> 先忽略`) rather than dropping it silently.
 
    Resolve the target to a concrete scope to hand each agent:
    - **path / glob** → those files
    - **`diff` / `staged` / `<base>..<head>`** → the git diff range (compute `BASE_SHA`/`HEAD_SHA`)
    - **a name** (SP, controller, endpoint, component) → `grep`/`Glob` to locate its definition **and** call sites; the scope is the definition plus the immediate callers
-   - **a repo / directory** → that subtree. Do NOT push back on its size here and do NOT ask about narrowing — Step 5 shards a large scope instead of skimming it, and owns the single decision about whether the shard count is too high to proceed silently. Just record the resolved file count.
+   - **a repo / directory** → that subtree. Do NOT push back on its size here and do NOT ask about narrowing — Step 5, dispatch the review agents, shards a large scope instead of skimming it, and owns the single decision about whether the shard count is too high to proceed silently. Just record the resolved file count.
 
 2. **Determine the lens(es)**
 
@@ -71,7 +72,7 @@ Two entry conditions, same read-only contract:
 
 4. **e2e gate (only if `e2e` is selected)**
 
-   Before dispatching qa-engineer, check for (a) acceptance criteria — a spec under `feature-spec/specs/**` or `changes/**/specs/**` covering the target, and (b) a runnable app + Playwright setup.
+   Before dispatching qa-engineer, check for (a) acceptance criteria — a spec under `feature-spec/changes/**/specs/**` covering the target, and (b) a runnable app + Playwright setup.
    - **No criteria** → **AskUserQuestion**: *"This target has no spec. Choose: (1) I'll give the expected behaviour now (ad-hoc WHEN/THEN — real acceptance); (2) smoke + existing-regression only (labelled NOT acceptance, no correctness guarantee); (3) skip e2e."* Do NOT let qa-engineer invent the intended behaviour and validate against its own guess.
    - **No runnable env / no Playwright** → report that e2e cannot run; offer to skip and proceed with the other lenses.
 
@@ -90,20 +91,20 @@ Two entry conditions, same read-only contract:
    Sharding rules:
    - **Split by cohesion, not by count.** A shard is a module / directory / feature slice whose files are read together — target roughly 8–12 files, but never split a file away from the code it is tightly coupled to just to even out the sizes. Files that must be judged as a pair (a contract and its consumer, a resource file and its translations) go in the same shard.
    - **Every shard agent gets the full changed-file manifest** (paths only, all shards) plus its own shard's content. Without it a shard agent cannot tell "this caller was never updated" from "this caller is in another shard and was updated there", and invents contract breaks that do not exist.
-   - **But it reports only on its own shard — with one carve-out.** Include verbatim: *"A file in ANOTHER shard is CONTEXT ONLY: a defect you notice there MUST NOT become one of your findings, because that shard has its own reviewer. A file that is in NO shard — outside the review scope entirely, e.g. an out-of-scope importer you followed — is different: nobody else will look at it, so report it under a clearly labelled `out-of-scope` heading rather than dropping it."* Without the fence the shards report each other's files and Step 6 drowns in duplicates; without the carve-out a lens whose mandate reaches past the scope (review-engineer's importer/dependent scan) silently loses every finding it makes there.
-   - **Name shards stably** (`review:security:api`, `review:quality:web`) — Step 7's follow-ups route back to a specific shard agent via SendMessage.
+   - **But it reports only on its own shard — with one carve-out.** Include verbatim: *"A file in ANOTHER shard is CONTEXT ONLY: a defect you notice there MUST NOT become one of your findings, because that shard has its own reviewer. A file that is in NO shard — outside the review scope entirely, e.g. an out-of-scope importer you followed — is different: nobody else will look at it, so report it under a clearly labelled `out-of-scope` heading rather than dropping it."* Without the fence the shards report each other's files and Step 6, triage, drowns in duplicates; without the carve-out a lens whose mandate reaches past the scope (review-engineer's importer/dependent scan) silently loses every finding it makes there.
+   - **Name shards stably, hyphens only** (`review-security-api`, `review-quality-web`) — the Agent tool's `name` accepts letters, digits, `_` and `-`, so a colon fails the dispatch. Step 7's follow-ups (follow-up & fix handoff) route back to a specific shard agent via SendMessage.
    - **Sharding never narrows a lens's mandate.** performance-engineer's exhaustive memory-boundedness enumeration applies within each shard; the union across shards must still cover every data path in scope.
 
    **5b — Dispatch.**
 
-   **Resolve this run's report directory first**, per `references/reviewer-depth.md` → *Resolving the report directory requirement 4 routes to*, which holds the path, why it is resolved here, and the cannot-create branch. Create it before the dispatch. Took that branch → step 6 says the run was fileless.
+   **Resolve this run's report directory first**, per `${CLAUDE_PLUGIN_ROOT}/references/reviewer-depth.md` → *Resolving the report directory requirement 4 routes to*, which holds the path, why it is resolved here, and the cannot-create branch. Create it before the dispatch. Took that branch → Step 6, triage, says the run was fileless.
 
-   Then dispatch every agent in the plan (one per lens, or one per lens × shard) **simultaneously in one message**, in the background (`run_in_background: true`, `mode: "bypassPermissions"`), each with a **stable descriptive `name`** (`review:security`, `review:perf`; sharded: `review:security:api`) and bound to its target repo and scope. Each agent's prompt MUST include:
+   Then dispatch every agent in the plan (one per lens, or one per lens × shard) **simultaneously in one message**, in the background, each with a **stable descriptive `name`** (`review-security`, `review-perf`; sharded: `review-security-api`) and bound to its target repo and scope. Each agent's prompt MUST include:
    - The scope it owns — the whole resolved target when unsharded (file list, or `git diff BASE_SHA..HEAD_SHA`, or definition+callers); its **own shard** when sharded, plus the full manifest and the reporting fence from 5a
    - `## Project Context` (config.yaml verbatim) when present + the project-knowledge directive
    - **Hard read-only constraint**: *"Review and report ONLY. Do NOT edit any file under review, do NOT create commits, do NOT dispatch other agents. Your own report file is not covered by this ban — write it where this dispatch says."* **Say "any file" and the ban swallows the report too** — observed in `references/reviewer-depth.md`: a reviewer read a read-only dispatch as forbidding its report, replied inline, and the reply was truncated. **This constraint outranks `agents/qa-engineer.md`'s mutation mandate, and the cost is real**: proving a guard can actually fail means temporarily breaking the code it guards, which this contract forbids, so under `/review` the e2e lens verifies that the tests pass and **cannot** establish that any of them would fail if the behaviour regressed. Its report says so rather than implying coverage it did not measure. A run that needs kill power verified belongs in `/quick` or `/apply`, where the pipeline serializes the mutation safely.
    - **Analytical depth — `review-engineer` / `security-engineer` / `qa-engineer` only**: read `${CLAUDE_PLUGIN_ROOT}/references/reviewer-depth.md` and include its block verbatim in each of those dispatches. That file also states the two things you must settle **before** dispatching — cross-repo questions, and asserting only what you verified — which are the dispatcher's, not the reviewer's. **One copy per agent, so a sharded run carries it into every shard** — each agent then enumerates its coverage over its own shard, which is what stops a shard reviewer silently narrowing to whatever caught its eye. That file also names who must NOT receive it and why; `performance-engineer` is excluded there and gets its own mandate in the `performance-engineer` bullet below instead.
-   - **Where its report goes**: name this run's report directory in the dispatch. `references/reviewer-depth.md` requirement 4 then routes `review-engineer` / `security-engineer` / `qa-engineer` to `<run dir>/reviews/<its dispatched name>.md`. `performance-engineer` never receives that file, so state the same destination to it in plain words. Every reply then carries the verdict, its scope line, its not-covered list and a count per severity, plus that path — step 6 reads the files. **A fileless run names no directory**, and requirement 4's second branch then lands those three reviewers inline, findings first; `performance-engineer`, which never sees that file, is told the same ordering in plain words.
+   - **Where its report goes**: name this run's report directory in the dispatch. Requirement 4 of `references/reviewer-depth.md` routes `review-engineer` / `security-engineer` / `qa-engineer` to `<run dir>/reviews/<its dispatched name>.md`, and `agents/performance-engineer.md` → *Report Format* carries the same rule for that agent. Every reply then carries the verdict (`performance-engineer`: its count per capacity verdict), the range it covered, a count per severity and that path — Step 6, triage, reads the scope line, the not-covered list and the findings from the files. **A fileless run names no directory**, and every reviewer, `performance-engineer` included, then replies inline, findings first.
    - performance-engineer: capacity analysis is **static**; output is a per-path verdict (SAFE / RISKY / WILL NOT SCALE, or `未評估` where a project `never-read` path blocked assessment). Its coverage rule — every data path in scope gets a verdict — is `agents/performance-engineer.md` → *Data-Scale & Capacity Analysis*.
 
    **Keep them alive.** Do NOT treat reviewers as one-shot. After they report, they stay backgrounded — follow-up questions and re-reviews go back to the **same** agent via **SendMessage** (its context, loaded skills, and the files it already read are intact), which avoids re-paying agent startup. Only spawn a fresh reviewer if its context was lost or the target changed substantially.
@@ -127,7 +128,7 @@ Two entry conditions, same read-only contract:
    ### quality — review-engineer        [no findings / N findings / 未執行 — 報告未取得]
    ### security — security-engineer      [SECURE / N findings / 未執行 — 報告未取得]
    ### performance — performance-engineer [verdict table: SAFE/RISKY/WILL NOT SCALE/未評估, or 未執行 — 報告未取得]
-   ### e2e — qa-engineer                 [PASSED / FAILED / SMOKE-ONLY / SKIPPED — no spec / 未執行 — 報告未取得]
+   ### e2e — qa-engineer                 [PASSED / FAILED, plus SMOKE-ONLY when its scenario source says so / SKIPPED — no spec / 未執行 — 報告未取得]
 
    ### 位置未確認 (unanchored) — 非 blocking
    - <finding> — reviewer 引用的位置對不上,問題可能仍成立但無法指向
@@ -175,7 +176,7 @@ Nobody points at the module that is quietly rotting — that is exactly why it r
 
 Load the `codebase-design` skill and use its vocabulary throughout (**module / interface / depth / seam / adapter / leverage / locality**). Do not drift into "component", "service", or "boundary" — the shared language is what makes the candidates comparable to each other and to the architect later.
 
-1. **Pick where to look — scope before you scan.** Deepening a module pays off only through *future* changes to it, so a beautiful refactor of code nobody touches returns nothing. Walk back a decent stretch of `git log --oneline --name-only` and let the **hot spots** — the files and directories that keep reappearing — pull your attention first. If the history is evenly scattered with no hot spot, widen the net and say so. Read `feature-spec/config.yaml` (`architecture`, `hard_rules`) first if present; in multi-repo mode, run this per repo and keep the results separated.
+1. **Pick where to look — scope before you scan.** Deepening a module pays off only through *future* changes to it, so a beautiful refactor of code nobody touches returns nothing. Walk back a decent stretch of `git log --oneline --name-only` and let the **hot spots** — the files and directories that keep reappearing — pull your attention first. If the history is evenly scattered with no hot spot, widen the net and say so. **No history** (Step 0 found no-git, or a shallow clone) → scan the whole target, write `n/a — no git` in the report header's `commits` slot, and say the ranking carries no change-frequency signal. Read `feature-spec/config.yaml` (`architecture`, `hard_rules`) first if present; in multi-repo mode, run this per repo and keep the results separated.
 
 2. **Explore for friction.** Dispatch the **Explore** agent over the hot spots. Do not go down a heuristic checklist — look for where the code *resists*:
    - Understanding one concept requires bouncing between many small modules.

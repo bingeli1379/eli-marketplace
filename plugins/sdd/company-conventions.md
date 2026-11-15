@@ -6,8 +6,8 @@ Company-specific workflow overrides. These are **not** part of the core sdd meth
 
 | Condition | Action |
 |---|---|
-| Project tech stack includes ASP.NET / .NET (detected via `.csproj`, `.sln`, or `config.yaml` context) | Skip pre-lint step and skip `lint_commands` in agent prompts |
+| Project tech stack includes ASP.NET / .NET (detected via `.csproj`, `.sln`, or `config.yaml` context) | Skip the .NET tooling only (e.g. `dotnet format`); lint for any other stack in the same repo still runs |
 
 When a skip rule matches:
 - **setup**: Do not generate `lint_commands` entries for the matched tooling (e.g., skip `dotnet format`)
-- **apply / quick**: Skip the pre-lint commit step entirely. Do not include `lint_commands` in agent prompt templates. Agents commit without running lint.
+- **apply / quick**: Drop the matched tooling's entries from the pre-lint step and from `lint_commands` in agent prompts. With nothing left, skip the pre-lint commit step entirely and agents commit without running lint.

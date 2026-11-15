@@ -49,7 +49,6 @@ Read the template at `${CLAUDE_SKILL_DIR}/templates/config.yaml` and fill it in:
 ### Directory structure
 feature-spec/
   config.yaml          ← tool-runnable config + architecture baseline (one-time, not auto-synced)
-  specs/               ← accumulated main specs
   changes/             ← active changes
 
 ### Next steps

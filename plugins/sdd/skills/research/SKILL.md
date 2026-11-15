@@ -4,6 +4,7 @@ description: >
   Use when you need to understand an area of a codebase and produce a durable findings
   document to hand to someone else — how a flow works, what a subsystem touches, what
   depends on it, where the risks are, why it was built that way — without proposing or making any change.
+  「幫我搞懂這塊在做什麼」「這段流程怎麼跑的，整理成文件給別人看」「交接文件」「onboarding 筆記」.
   Read-only: no spec artifacts, no code edits, no commits.
 user-invocable: true
 argument-hint: "<area — path, module, endpoint, or a flow like 'from X to Y'> [where to write it] [constraints]"
@@ -20,7 +21,7 @@ Read-only understanding pass over an area of the codebase, producing a **researc
 
 ---
 
-**Input**: free-form prose describing the **area** — a path, glob, module/feature name, a flow (including one that spans services: *"from X to Y"*), or an endpoint. The same sentence may also state where to write the findings and any constraints (what to exclude, how deep, who will read it); Step 1 parses all of it out.
+**Input**: free-form prose describing the **area** — a path, glob, module/feature name, a flow (including one that spans services: *"from X to Y"*), or an endpoint. The same sentence may also state where to write the findings and any constraints (what to exclude, how deep, who will read it); Step 1, parse the request, parses all of it out.
 
 **Steps**
 
@@ -72,7 +73,7 @@ Read-only understanding pass over an area of the codebase, producing a **researc
 
    Every path, symbol, and endpoint in the findings comes from what you actually read; a behaviour claim about a tool or framework is verifiable by a concrete command or cites official docs.
 
-   For a fact the repo cannot supply, follow `${CLAUDE_PLUGIN_ROOT}/references/grounding.md` → *External facts*: look it up with the tools available, and write anything still unresolved under **Open questions** with what would answer it. An unanswered question is a useful finding; a fabricated answer is a liability in a handoff doc.
+   For a fact the repo cannot supply, follow `${CLAUDE_PLUGIN_ROOT}/references/grounding.md` → *The three grounding sources*, item 3 (external facts): look it up with the tools available, and write anything still unresolved under **Open questions** with what would answer it. An unanswered question is a useful finding; a fabricated answer is a liability in a handoff doc.
 
 5. **Write the findings document**
 
@@ -83,7 +84,7 @@ Read-only understanding pass over an area of the codebase, producing a **researc
    ```markdown
    # Research: <area>
 
-   > Scope: <what was scanned> · Repo(s): <name(s)> · Commit: <short SHA, or `n/a — no git` in no-git mode>
+   > Scope: <what was scanned> · Repo(s): <name(s)> · Commit: <short SHA; multi-repo `<repo>@<sha>` per repo, comma-separated; `n/a — no git` in no-git mode>
    > Read-only pass — no code, spec, or config was changed.
 
    ## Summary

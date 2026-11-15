@@ -1,6 +1,6 @@
 # Grounding
 
-Grounding — feeding the right facts into context before any code is written — is the single biggest driver of correct output in this workflow, more than any spec ceremony. `/propose`, `/apply`, and `/quick` run this as an explicit early step; a native coding session should do the same. sdd names no specific tool — use whatever the environment exposes, and reach for it deliberately: lookup tools rarely auto-trigger.
+Grounding — feeding the right facts into context before any code is written — is the single biggest driver of correct output in this workflow, more than any spec ceremony. `/propose`, `/apply`, `/quick`, and `/research` run this as an explicit early step; a native coding session should do the same. sdd names no specific tool — use whatever the environment exposes, and reach for it deliberately: lookup tools rarely auto-trigger.
 
 Skip any source that doesn't exist in the current environment.
 

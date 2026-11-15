@@ -1,6 +1,6 @@
 # Repo Topology
 
-Shared rules for how the sdd workflow adapts to **single-repo** vs **multi-repo** working directories. `/propose`, `/apply`, `/quick`, and `/complete` load this file at Step 0 and follow it. Both modes implement via **sequential single-writer** (writes serialized on one branch); the only structural difference is that multi-repo may run groups in *different* child repos in parallel.
+Shared rules for how the sdd workflow adapts to **single-repo** vs **multi-repo** working directories. `/propose`, `/apply` (and `/apply-all` through it), `/quick`, `/complete`, `/review`, `/research`, and `/setup` load this file at Step 0 and follow it. Both modes implement via **sequential single-writer** (writes serialized on one branch); the only structural difference is that multi-repo may run groups in *different* child repos in parallel.
 
 ---
 
@@ -34,7 +34,9 @@ The three modes above are a fact about **where you are standing**, and that is n
 - **Sibling-spanning** — proceed across the siblings, applying the multi-repo rules below (one group per repo, `git -C <repo> …`, groups in different repos may run in parallel). `feature-spec/` stays where it already is, inside the cwd repo, rather than moving to an umbrella; it is planning state for the change, not for any one repo. The other repos' commits carry no `feature-spec/` files.
 - **This repo only** — run the groups that live here and leave the rest for a separate run, saying plainly which groups you are not running and why.
 
-Ask with the consequence attached, the way `/propose`'s Step 6e asks: name the sibling repos you found and what each unrun group would leave undone. **Do not resolve it by picking the reading that needs no question** — the cost of guessing wrong is a half-implemented cross-repo change with no record of which half.
+Ask with the consequence attached, the way `/propose`'s Step 6e (the chain message) asks: name the sibling repos you found and what each unrun group would leave undone. **Do not resolve it by picking the reading that needs no question** — the cost of guessing wrong is a half-implemented cross-repo change with no record of which half.
+
+**Unattended (`/apply-all`) there is nobody to ask, so the reading is fixed: this repo only.** Run the groups that live here, record the change as paused with the unrun groups and their sibling repos named, and let the batch continue. Sibling-spanning is never taken unattended, because it needs a branch in each sibling that only the user can create or authorise.
 
 **Sibling repos are not on a branch you chose.** A sibling routinely sits on its default branch, and `/apply`'s Step 3 forbids creating or switching branches — the user manages branches. That rule holds, so committing group work into a sibling means **either** the user creates the branch first **or** they authorise you to create one, and you ask for that in the same message as the scope question rather than discovering it at dispatch time. Never commit onto a sibling's default branch on your own judgement.
 
@@ -44,7 +46,7 @@ Ask with the consequence attached, the way `/propose`'s Step 6e asks: name the s
 
 Always at **cwd**:
 - single-repo → inside the repo (version-controlled with it, as today).
-- multi-repo → in the umbrella folder at cwd (which may or may not itself be a git repo). It holds only the cross-repo planning artifacts (proposal / design / tasks / specs). It does **not** hold any sub-repo's code.
+- multi-repo → in the umbrella folder at cwd, which is never itself a git repo (Step 0 reaches multi-repo only when cwd is inside no repo). It holds only the cross-repo planning artifacts (proposal / design / tasks / specs). It does **not** hold any sub-repo's code.
 
 ---
 
@@ -74,8 +76,8 @@ Every task targets file paths. The **owning repo** of a task is the child repo w
 |---|---|---|
 | Phase 1 implementation | sequential single-writer on the cwd repo's current branch | sequential within each child repo (`git -C <repo> ...`); groups in *different* child repos may run in parallel, since separate repos are already isolated working trees |
 | Per-group commit + in-place squash | in the cwd repo | in the group's target child repo |
-| `tasks.md` checkbox commit (one `chore: mark phase 1 tasks complete` after the last group, not one per group) | commit in the cwd repo alongside the code | write each group's checkbox update to `tasks.md` on disk as it completes; commit them **only if the umbrella cwd is itself a git repo** — otherwise leave it uncommitted on disk. The on-disk `tasks.md` + each child repo's code commits together ARE the durable resume state; do not attempt to commit `tasks.md` into a child repo (it lives at the umbrella, not inside any repo). |
+| `tasks.md` checkbox commit (one `chore: mark phase 1 tasks complete` after the last group, not one per group) | commit in the cwd repo alongside the code | write each group's checkbox update to `tasks.md` on disk as it completes and leave it uncommitted — the umbrella is not a repo. The on-disk `tasks.md` + each child repo's code commits together ARE the durable resume state; do not attempt to commit `tasks.md` into a child repo (it lives at the umbrella, not inside any repo). |
 | Resume / reconcile (interrupted run) | read `tasks.md` from the repo; reconcile each pending task against the cwd repo's `git log` | read `tasks.md` from the umbrella cwd on disk; reconcile each pending task against the `git log` of its **owning child repo** (`git -C <repo> log`), since each group committed inside its own repo |
-| `/complete` artifact cleanup commit | commit the `feature-spec/` deletion in the cwd repo | code commits already landed per child repo during `/apply`; `/complete` deletes `feature-spec/` and commits that deletion only if cwd is itself a git repo — otherwise just `rm` (the umbrella is unversioned scratch) |
+| `/complete` artifact cleanup commit | commit the `feature-spec/` deletion in the cwd repo | code commits already landed per child repo during `/apply`; `/complete` deletes `feature-spec/` with a plain `rm` and commits nothing (the umbrella is unversioned scratch) |
 
 All other `/apply` mechanics (dependency-ordered groups, in-place squash, Phase 2/3 reviewers, retry loop) are unchanged — they just operate within whichever repo the group is bound to. No worktrees are used in either mode.

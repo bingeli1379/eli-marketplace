@@ -33,7 +33,7 @@ For perf bugs, logs are usually the wrong tool. Instead: establish a **baseline 
 
 ## When you genuinely cannot build a loop
 
-Stop and say so explicitly. List what you tried. Ask the user for: (a) access to whatever environment reproduces it, (b) a captured artifact (HAR file, log dump, core dump, screen recording with timestamps), or (c) permission to add temporary production instrumentation. Do **not** proceed to hypothesise without a loop.
+Stop and say so explicitly. List what you tried. Ask the user for: (a) access to whatever environment reproduces it, (b) a captured artifact (HAR file, log dump, core dump, screen recording with timestamps), or (c) permission to add temporary production instrumentation — dispatched under `/apply` or `/quick`, that request is a `NEEDS:` naming which of the three you need and what you tried. Do **not** proceed to hypothesise without a loop.
 
 ## Completion gate — name the command
 

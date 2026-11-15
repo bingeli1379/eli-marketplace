@@ -77,7 +77,7 @@ For each architecture field, classify confidence. The classification is determin
 | ✅ **High** | Direct evidence in the codebase / manifest / config (no inference) | Show in SCAN report. **Never ask**. |
 | ⚠️ **Medium** | Inferred from indirect signals; reasonably confident but not certain | Show in SCAN report. **Do not ask** — user edits config.yaml by hand if off. |
 | ○ **N/A** | The field's signal class is **inapplicable to this repo type** (e.g. layers on a docs-only repo) | Show as `○`. **Never ask**. Field is left empty in config.yaml. |
-| ❌ **Low** | The signal class applies but AI cannot infer at all (should exist but missing) | Show in SCAN report **and** trigger a gap-filling question (capped at 3 total). |
+| ❌ **Low** | The signal class applies but AI cannot infer at all (should exist but missing) | Show in SCAN report **and** trigger a gap-filling question (Pattern and Entry points only — at most 2). |
 
 Key principle: the only thing that triggers a question is a **signal that should exist but is missing**. A wrong guess is fixed by editing config.yaml, not by interrupting the user. A signal class that genuinely does not apply is a confident `○`, not a gap.
 

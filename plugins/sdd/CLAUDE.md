@@ -21,9 +21,11 @@ pack declares `dependencies: ["sdd"]`, so installing a pack pulls in core.
   On-demand `Skill` tool loads also work cross-plugin.
 - Adding a stack = ship a new `sdd-<stack>` pack + register it in **both** root manifests
   (`.claude-plugin/marketplace.json` and the Codex mirror `.agents/plugins/marketplace.json` —
-  `scripts/check-structure.sh` fails on the mismatch) + add a row to `references/agent-routing.md`
-  + add the role to `skills/role/SKILL.md`'s frontmatter `description` and `argument-hint`, the one
-  literal list the routing table cannot replace. Core agents and workflow skills are untouched.
+  the repo-root `scripts/check-structure.sh` fails on the mismatch) + add a row to
+  `references/agent-routing.md`, the only tag→agent list (`orchestrator.md`, `/propose` and its
+  `templates/tasks.md` point at it) + add the role to `skills/role/SKILL.md` in three places — its
+  frontmatter `description`, its `argument-hint`, and the body's *Roles* list — the literal lists
+  the routing table cannot replace. Core agents and workflow skills are untouched.
 
 ## Workflow
 
@@ -34,7 +36,7 @@ Quick: /quick <description>  (inline analysis → agent dispatch, no spec files)
 
 ## Repo Topology (single-repo vs multi-repo)
 
-The workflow auto-detects, at the start of `/propose`, `/apply`, `/quick`, and `/complete`, whether cwd is a single git repo or an umbrella folder containing several independent repos. See `references/repo-topology.md` for the detection and per-mode git rules.
+The workflow auto-detects, at the start of `/propose`, `/apply`, `/quick`, `/complete`, `/review`, `/research`, and `/setup`, whether cwd is a single git repo or an umbrella folder containing several independent repos. See `references/repo-topology.md` for the detection and per-mode git rules.
 
 - **single-repo** — cwd is inside a git repo. Original behavior: all git ops and `feature-spec/` against that one repo.
 - **multi-repo** — cwd is a folder of independent repos. `feature-spec/` (planning artifacts) lives at the umbrella cwd; each task group is bound to one child repo, and its commits run inside that repo. A cross-repo change splits into one group per repo, ordered contract-first; groups in different repos may run in parallel.
@@ -54,7 +56,7 @@ The workflow auto-detects, at the start of `/propose`, `/apply`, `/quick`, and `
 | `/research <area> [out]` | Read-only understanding pass over an area → durable findings doc (entry points, flow, recorded rationale, patterns, dependencies, boundaries, risks, open questions). Describes, never judges or proposes; writes only the findings file |
 | `/role [role]` | Become one specialist agent as an interactive persona on the session model (not the agent's configured model/effort); menu if no role given |
 | `/scope-contract` | Confirm intent as a single 現在 → 改成 list before any code or design. Standalone form of the `/propose` 6g gate; also usable before a native coding session. One message, one correction round, no artifacts |
-| `/apply <change-name>` | Implement tasks using agent team dispatch (no questions asked) |
+| `/apply <change-name>` | Implement tasks using agent team dispatch. No implementation questions — the specs decide; it stops for the user, rarely, only where going on would mean guessing something only the user owns. Those stop points live in `agents/orchestrator.md` and `skills/apply/SKILL.md`, not here |
 | `/apply-all [names...]` | Batch apply multiple changes sequentially, unattended |
 | `/complete <change-name>` | Complete change: confirm tasks done, delete artifacts, commit cleanup |
 
@@ -63,8 +65,6 @@ The workflow auto-detects, at the start of `/propose`, `/apply`, `/quick`, and `
 ```
 feature-spec/
   config.yaml                # Tool commands + architecture baseline (generated once by /setup, persists; not auto-synced)
-  specs/                     # Accumulated main specs (cleaned up after all changes complete)
-    <capability>/spec.md
   changes/
     <name>/
       proposal.md             # What & why
@@ -82,7 +82,7 @@ After `/complete`, completed changes are deleted (not archived). `config.yaml` p
 
 ### Handoff & resume
 
-`tasks.md` (with its `- [x]` checkboxes) **is** the durable handoff/state artifact — no separate state file. A `/apply` run interrupted by a rate limit, a crash, or a handoff to another person resumes from it: Step 5 reconciles `tasks.md` against git history (matching task numbers in commits), re-marks anything already committed, and continues from the first pending group. Because writes are single-writer on one branch, the branch tip + `tasks.md` fully describe progress. `/quick` is **fileless by design** — it writes no `tasks.md`, so a long `/quick` run is not resumable across sessions; if a change is large enough to need cross-session handoff or hand-off to another person, use the spec path (`/propose` → `/apply`) so the durable record exists.
+`tasks.md` (with its `- [x]` checkboxes) **is** the durable handoff/state artifact — no separate state file. A `/apply` run interrupted by a rate limit, a crash, or a handoff to another person resumes from it: `/apply` Step 5, parse tasks, reconciles `tasks.md` against git history (matching task numbers in commits), re-marks anything already committed, and continues from the first pending group. The checkboxes cover Phase 1 only; where Phase 1 started and whether Phase 2/3 finished live in marker comments at the top of `tasks.md`, defined in one place — `agents/orchestrator.md` › *Run-state markers (`/apply` only)*. Because writes are single-writer on one branch, the branch tip + `tasks.md` (checkboxes plus markers) fully describe progress. `/quick` is **fileless by design** — it writes no `tasks.md`, so a long `/quick` run is not resumable across sessions; if a change is large enough to need cross-session handoff or hand-off to another person, use the spec path (`/propose` → `/apply`) so the durable record exists.
 
 ## Agent Definitions
 
@@ -181,9 +181,9 @@ Phase 1 (sequential single-writer): Groups dispatched one at a time in dependenc
   each committing on the current branch → in-place squash into one clean commit per group.
   Writes stay single-threaded (no parallel worktrees, no merge step); reads may fan out.
   Multi-repo exception: groups in different child repos may run in parallel.
-Phase 2: Code Review + Security Review in parallel (read-only), then QA alone (it mutates to prove
-  a guard fails) (+ performance-engineer
-  if the diff touches an API/DB surface — advisory, report-only) → sequential fix agents → squash
+Phase 2: Code Review + Security Review (+ performance-engineer if the diff touches an API/DB
+  surface — advisory, report-only) in parallel (read-only), then QA alone (it mutates to prove
+  a guard fails) → sequential fix agents → squash
 Phase 3: Documentation
 ```
 

@@ -39,6 +39,15 @@ OWASP Top 10:2025, from the preloaded `owasp-security` skill, is the checklist b
 - **Validation runs at the Application-layer boundary** through the project's own mechanism (FluentValidation or its equivalent), not only `[Required]` attributes at the controller.
 - **Error responses use Problem Details**, never raw exceptions or stack traces.
 
+**Load on demand (Skill tool), each only when its signal is in the diff** — none is preloaded, because most changes carry none of these:
+- a dependency manifest or lock file changed (`package.json`, `*.csproj`, `pyproject.toml`, `requirements*.txt`, `pnpm-lock.yaml`, …) → `supply-chain-risk-auditor`
+- configuration, environment-variable reads, or a default value for a security setting (secrets, auth, CORS, TLS, debug flags) → `insecure-defaults`
+- a new or changed public API, configuration schema, or crypto call site whose misuse is the risk → `sharp-edges`
+
+Their findings take this file's *Severity Classification* and *Establish exposure* rules, whatever vocabulary the skill uses. Write no file the skill suggests beyond your own report.
+
+**`supply-chain-risk-auditor` runs on the dependencies this diff adds or re-versions, never the whole manifest** — the rest of the manifest is outside your dispatched scope. Its workflow asks the user to install `gh` when it is missing; dispatched, you install nothing and ask nothing: `gh` absent or unauthenticated → list the supply-chain check under requirement 2's not-examined items with that reason, or emit a `NEEDS:` when a finding's severity hinges on the answer.
+
 ## Severity Classification
 
 **Use `blocker` / `major` / `minor` — the three the rest of this workflow triages on.** `reviewer-depth.md` (injected into your dispatch) is the single source for that vocabulary, and the dispatcher's fix loop branches on it: `blocker` or `major` buys another review round, `minor` ends the loop once fixed. Any other word — `Critical`, `High`, a CVSS band — matches no branch.

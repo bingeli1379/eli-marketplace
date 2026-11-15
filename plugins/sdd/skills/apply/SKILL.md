@@ -1,9 +1,10 @@
 ---
 name: apply
+argument-hint: "[change-name] [dev-mode]"
 description: >
-  Implement tasks from a spec change using Agent Team dispatch.
-  Use when the user wants to start or continue implementing a change.
-  Reads spec artifacts and dispatches tasks to specialized agents.
+  Use when the user wants to start, continue, or resume implementing a proposed
+  spec change — implement this change, apply it, pick up where it stopped,
+  開始實作、繼續實作、接著做、apply 這個 change、跑 apply、中斷了繼續.
 user-invocable: true
 ---
 
@@ -82,14 +83,14 @@ Specs are the single source of truth. If specs are incomplete, suggest running `
 
    In **no-git** mode (Step 0), skip this entire step — there is no repo to commit the cleanup to.
 
-   First, check `${CLAUDE_PLUGIN_ROOT}/company-conventions.md` for pre-lint skip rules. If the current project matches a skip condition (e.g., .NET project), skip this entire step silently.
+   First, check `${CLAUDE_PLUGIN_ROOT}/company-conventions.md` for pre-lint skip rules. A matching rule drops only the matched tooling's entries from `lint_commands` (e.g. `dotnet format` in a .NET project); skip this entire step silently only when no entry remains.
 
    **Multi-repo**: there is no umbrella `feature-spec/config.yaml` (per `${CLAUDE_PLUGIN_ROOT}/references/repo-topology.md`, config is per-project only) — use the per-repo `lint_commands` already read in Step 2 for **each child repo this change touches**, and run + commit that repo's lint inside it (`git -C <repo> ...`). A touched repo with no config gets no pre-lint.
 
    Otherwise, if `lint_commands` are configured (read in Step 2):
    1. Run all lint commands **in the background** (`run_in_background: true`) to fix any pre-existing formatting issues
    2. **Do NOT wait for lint to finish** — proceed to Step 5 (parse tasks) immediately
-   3. **Before dispatching Phase 1 agents**, check if lint has completed:
+   3. **Before Step 5c (squash un-squashed per-task commits)** — Step 5's first git write, and 5d measures the branch right after it — check if lint has completed. Only Step 5's reads and 5b's `tasks.md` edit may overlap lint; a squash committing, or a baseline measured, while lint is still rewriting the tree records a state that is neither before nor after it:
       - If lint produced changes: stage **only the paths lint modified** and commit with message: `chore: pre-lint cleanup before apply`. **NEVER `git add .` or `git add -A`** — `orchestrator.md` Phase 1 step e states that rule and its reason, and it binds here too. In particular never stage anything under `feature-spec/`: Step 5b's `tasks.md` reconcile is deliberately left uncommitted at this point, waiting for the orchestrator's own Phase 1 checkbox commit, and sweeping it in here both mislabels it as lint cleanup and leaves that commit with nothing to record.
       - If lint is still running: wait for it to finish, then commit if needed
       - If no changes, skip silently
@@ -102,13 +103,13 @@ Specs are the single source of truth. If specs are incomplete, suggest running `
    - Identify task groups (## headings) and their agent mapping
    - Count total tasks, completed (`- [x]`), and pending (`- [ ]`)
    - **Count only checkboxes under a `## N.` group heading.** A `## 交付後由你執行` section (written by `/propose` → Step 7e) holds work only the user can perform — deployments they trigger, approvals they give, credentials only they hold, judgements about how something renders — as plain `- ` bullets, deliberately outside the numbering. It is never counted, never dispatched, and never marked complete by this workflow; it is carried verbatim into the final report's handoff block (Step 9). Folding it into the denominator reports a finished change as incomplete, which is what the section exists to prevent.
-   - If all tasks are complete: congratulate, suggest `/complete <name>` to extract knowledge and clean up
+   - **Every task complete — each `- [x]`, or a `- [ ]` the user skipped (`<!-- skipped: … -->`)**: read `orchestrator.md` › *Run-state markers* now and act on the state its three-way list names. Done (no marker at all, or `apply-done: phase3`) → congratulate, suggest `/complete <name>` to confirm and clean up, and stop. Unfinished (any `apply-` marker without `apply-done: phase3`) → do not close it: carry on through Steps 5–7, where the orchestrator dispatches nothing for Phase 1 and resumes at the phase that list names.
 
    **Detect and recover interrupted state** (runs every time, not just after crashes). **Multi-repo**: each group committed inside its own child repo, so run the `git log` reconcile (step b) against each pending task's **owning child repo** (`git -C <repo> log`), and read tasks.md from the umbrella cwd on disk — see `${CLAUDE_PLUGIN_ROOT}/references/repo-topology.md`. **No-git**: skip this whole recovery block (there is no history to reconcile against).
 
    a. **Stray worktrees from older runs**: Run `git worktree list`. Earlier versions of this workflow used worktrees; the current single-writer flow does not create them. If any are left over, **inspect before removing — discarding one destroys whatever is in it**: run `git -C <worktree> status --short` and `git -C <worktree> log --oneline @{u}..` on each. Clean and fully pushed → `git worktree remove` it. Anything uncommitted or unmerged → **stop and surface it to the user with what it contains**; do not decide for them. Either way the branch must be the single source of truth before continuing.
 
-   b. **Reconcile tasks.md with git history FIRST — before any squash**: For each pending task (`- [ ]`), search `git log --oneline` for its task number, matching the number as a **whole token** — the per-task commit description begins `<type>: 1.1 …`, so anchor on the number followed by a space (`1.1 `) so that `1.1` does NOT also match `1.10`, `1.11`, or `11.1`. If a matching commit exists, mark the task `- [x]` in tasks.md. Report: `"Recovered N tasks from previous interrupted run"`. This MUST run before step c: squashing (step c) strips the task-number prefixes this reconcile depends on, so reconciling after squashing would silently recover nothing and re-dispatch already-committed work. **A number alone is not proof the commit is this change's.** Task numbers restart at `1.1` in every change, so a per-task commit another change left unsquashed on this branch — one that paused mid-group — matches the same token. Before marking, read the matched commit's description against the task text: it must plausibly describe this task. When it does not, do NOT mark the task; list the commit under `疑似他 change 的 commit` in the progress display so the user can attribute it, and dispatch the task as pending.
+   b. **Reconcile tasks.md with git history FIRST — before any squash**: For each pending task (`- [ ]`), search `git log --oneline` for its task number, matching the number as a **whole token** — the per-task commit description begins `<type>[optional scope]: 1.1 …`, so anchor on the colon before the number and the space after it: `git log --oneline -E --grep='^[a-z]+(\([^)]*\))?!?: 1\.1 '`. A trailing space alone does not do it — `feat: 11.1 x` contains `1.1 `; the leading anchor is what keeps `1.1` from matching `1.10`, `1.11`, or `11.1`. If a matching commit exists, mark the task `- [x]` in tasks.md. Report: `"Recovered N tasks from previous interrupted run"`. This MUST run before step c: squashing (step c) strips the task-number prefixes this reconcile depends on, so reconciling after squashing would silently recover nothing and re-dispatch already-committed work. **A number alone is not proof the commit is this change's.** Task numbers restart at `1.1` in every change, so a per-task commit another change left unsquashed on this branch — one that paused mid-group — matches the same token. Before marking, read the matched commit's description against the task text: it must plausibly describe this task. When it does not, do NOT mark the task; list the commit under `疑似他 change 的 commit` in the progress display so the user can attribute it, and dispatch the task as pending.
 
    c. **Squash un-squashed per-task commits — completed groups only**: Run `git log --oneline` and look for task-number-prefixed commits (e.g., `1.1`, `2.3`) not yet squashed. For any group whose tasks are now **all** `- [x]` (after step b marked them), squash its adjacent per-task commits into one clean commit per group (`git reset --soft` + re-commit, no task numbers). Do **NOT** squash a group that still has pending tasks — leave its per-task commits intact so re-dispatch continues from committed work and a later reconcile can still match its numbers.
 
@@ -125,11 +126,11 @@ Specs are the single source of truth. If specs are incomplete, suggest running `
 
 6. **Become the orchestrator**
 
-   Read `${CLAUDE_PLUGIN_ROOT}/agents/orchestrator.md` to load the orchestrator role definition — read it every time, not from memory of an earlier change, because context may have been compressed since. **You are now the orchestrator.** Do not spawn a separate orchestrator agent — you act as the orchestrator directly in the main conversation.
+   Read `${CLAUDE_PLUGIN_ROOT}/agents/orchestrator.md` to load the orchestrator role definition — read it every time, not from memory of an earlier change, because context may have been compressed since; its opening line has you load `agent-guidelines`. **You are now the orchestrator.** Do not spawn a separate orchestrator agent — you act as the orchestrator directly in the main conversation.
 
    This means:
    - The user can talk to you naturally at any time
-   - You dispatch worker agents in the **background** (`run_in_background: true`)
+   - You dispatch worker agents in the **background** (every Agent-tool subagent runs there)
    - You track progress and report back as agents complete
    - The user can ask for status, reprioritize, or give you new instructions mid-flight
 
@@ -154,8 +155,7 @@ Specs are the single source of truth. If specs are incomplete, suggest running `
    ## Your Role
    [auto-loaded by dispatching `subagent_type` (see `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md`) — do NOT read/embed the agent file. Only the absent-pack fallback embeds the routing-table brief into a `general-purpose` dispatch.]
 
-   ## Project Context
-   [full contents of the config.yaml governing THIS agent's repo, if it exists — single-repo: `feature-spec/config.yaml`; multi-repo: `<this group's child repo>/feature-spec/config.yaml`. Tech stack, lint commands, and the architecture block (pattern, layers, entry_points). hard_rules are non-negotiable invariants; do not violate them even if a task description appears to ask for it. This is the only project context; omit if the file is missing.]
+   [orchestrator.md › Worker Dispatch Block, verbatim — Target Repo, Project Context, Lint Commands, Verification Commands, Instructions]
 
    ## Prior Groups' Codebase Notes
    [the `## Codebase Notes` section from the report of every group in THIS repo that has already reported, verbatim, each under its group heading. A group in a parallel batch gets the groups that reported in earlier batches and none of its own siblings, who have not reported when the batch goes out. Omit the whole section when that leaves nothing, the first group of a repo included. These are locations earlier agents in this run paid to find, not instructions — confirm a path still holds what the note claims before relying on it.]
@@ -169,44 +169,22 @@ Specs are the single source of truth. If specs are incomplete, suggest running `
    ## Your Tasks
    [specific tasks from tasks.md for this agent's group only]
 
-   ## Lint Commands (from config.yaml)
-   [lint_commands list, or "none configured" if empty, or "skipped per company-conventions.md" if skip rule matches]
-
-   ## Verification Commands (from config.yaml)
-   [verification_commands from config.yaml. Example: type_check: "npm run type-check", unit_test: "npm run test:unit"]
-   IMPORTANT: Use ONLY these commands for verification. NEVER hardcode tool-specific commands (e.g., "npx vue-tsc --noEmit") — the project's scripts may configure tools with different flags that change behavior.
-   If not configured: run the build/test invocation the project's own CI runs, falling back to its conventional entry points.
-   Test runs follow `test-driven-development` → *Scoped runs*, which allows one addition to the configured `unit_test` (the test runner's own selection argument); `type_check`, `build` and lint stay as above.
-   **Bound every run, and treat silence as a symptom.** A suite that needs backing services (a database, a broker) does not fail fast when one is unhealthy — it retries the connection, so the run produces no output and looks merely slow. Give each command an explicit timeout generous against its known healthy duration, and when it trips do NOT simply re-run it: check whether the dependency is actually up, and read which tests failed rather than assuming the suite is slow. A suite whose healthy run takes a minute and has produced nothing for twenty is not running; something it needs is gone. **This binds whoever executes the command — the implementing agent and the orchestrator alike.**
-
-   ## Instructions
-   - Implement each task in order
-   - Follow the spec scenarios as acceptance criteria
-   - Follow the design decisions — do NOT deviate
-   - **Implementation Protocol** — follow *Match Existing Code Before Writing* → *Decision order when modifying existing code* from `agent-guidelines`. **It is already in your context — apply it; do NOT load it again.**
-   - **Commit after every task — the user has authorized committing as part of this workflow.** (Multi-repo mode: all staging and committing for this group happen inside the group's target child repo — `git -C <repo> ...` — never at the umbrella root. **No-git mode** — only when Step 0 detected no git repo at all: there is nothing to commit to, so implement the code directly and skip every per-task commit; the user commits later. **Still print the `DONE:` line per task** — with no git history to verify against, it is the orchestrator's only completion signal. Everything below assumes a git repo is present.) After completing each task, you MUST:
-     1. Stage all changed files with `git add` (specify files by name)
-     2. Run all lint commands listed above (if any) to fix formatting — stage any changes they produce
-     3. Commit code + lint fixes following the `conventional-commits` skill (`skills/conventional-commits/SKILL.md`). **Read the skill for type list, description rules, and format.** The only sdd-specific addition: prefix the description with the task number — `<type>[optional scope]: <task-number> <description>` (e.g., `feat: 1.1 add UserSearch entity`, `test: 2.3 add unit tests for search service`).
+   ## Instructions (spec-driven additions)
+   - The spec scenarios are your acceptance criteria.
    - Do NOT modify `tasks.md` — the orchestrator handles checkbox updates after squashing your work.
-   - After the commit, report back: "DONE: <task-number> <task-description>"
-   - **A report carrying measured evidence, or naming a reading you took on an ambiguous requirement, goes in a file, not the reply.** Write the full report to `<the ## Change Directory path>/reports/<your dispatched name>.md`, creating `reports/` if absent, and reply with the `DONE:` lines, any `NEEDS:` / `CONFLICT:` / `BLOCKED:` signal, any `MOCKED:` line (a completed task whose external dependency you stubbed — see *Signaling Unknowns* in `agent-guidelines`), and that path. The reply size limit cuts mid-table, and what it takes is the command output and the numbers the orchestrator triages on — four implementation-agent reports on one measured run were truncated, each costing a round-trip to ask for the missing half. This changes where the report is delivered, never what it contains.
+   - **A report carrying measured evidence, or naming a reading you took on an ambiguous requirement, goes in a file, not the reply.** Write the full report to `<the ## Change Directory path>/reports/<your dispatched name>.md`, creating `reports/` if absent, opening it with a `group: <group heading>` line and a `repo: <target repo>` line, and reply with the `DONE:` lines, any `NEEDS:` / `CONFLICT:` / `BLOCKED:` signal, any `MOCKED:` line (a completed task whose external dependency you stubbed — see *Signaling Unknowns* in `agent-guidelines`), and that path. The reply size limit cuts mid-table, and what it takes is the command output and the numbers the orchestrator triages on — four implementation-agent reports on one measured run were truncated, each costing a round-trip to ask for the missing half. This changes where the report is delivered, never what it contains. You inherit the session's permission mode, so the write can be refused: then reply with the full report inline, evidence first, and say the file was not written.
    - **The report carries a `## Codebase Notes` section — where things live, not what you did.** One line each: the file and symbol that owns a concern this group touched, a convention you had to read surrounding code to establish, and every place you searched that did NOT hold what you expected. The orchestrator forwards this section verbatim to the groups dispatched after you in this repo, so each location it names spares the next agent the same search and each wrong one sends that agent to the wrong file — name only what you actually opened. The diff already records what you changed; do not restate it here. Nothing worth a line (the group touched only files the design named, with no search) → write `無` under the heading rather than dropping it, so a reader can tell an empty search from a skipped section.
-   - **Completion contract** — binding, per *Completion Contract — do NOT end your turn early* in `agent-guidelines` (already in your context): not finished until every assigned task is committed with a `DONE:` line each; the only valid early stops are `NEEDS:` / `CONFLICT:` / `BLOCKED:` (below).
-   - Do NOT narrate your actions ("Now I will...", "Let me..."). Report only structured output: task status, files changed, test results.
-   - **Signaling a genuine stop (`NEEDS` / `CONFLICT` / `BLOCKED`)** — per *Signaling Unknowns* in `agent-guidelines`. Aside from those signals, do NOT ask questions — if merely ambiguous, make a reasonable decision and flag it.
-   - **Verify after enabling tasks**: When a task enables/disables a config, rule, or flag that surfaces new errors (e.g., removing an ESLint `'off'` rule, enabling `strict` mode), you MUST run the relevant tool immediately after (e.g., `npm run lint`, `npm run type-check`) to discover the ACTUAL full violation list. Use that output — not the design estimates — as your work scope for subsequent fix tasks. Design estimates are approximations; tool output is truth.
    ```
 
-   **Verification-only groups**: If a task group contains ONLY verification commands (type-check, test:unit, lint, grep — no file modifications), the orchestrator executes them directly instead of dispatching an agent — it would waste tokens on agent setup overhead. If any verification fails, dispatch the appropriate agent type to fix the issue.
+   **Verification-only groups** run as commands, not dispatches — `orchestrator.md` › *Dispatch in Spec-Driven Mode* holds that exception.
 
    **Dispatch rules:**
-   - Phase 1 agents: use the **Agent** tool with `run_in_background: true` and `mode: "bypassPermissions"` — **no `isolation` parameter**. Each group = one agent committing directly on the current branch; dispatch groups **one at a time** in dependency order (single-writer). **Multi-repo mode**: tell the agent which child repo it owns; its work and commits happen inside that repo (`git -C <repo> ...`). A group's files are all under one repo (enforced at task-grouping time). Groups bound to *different* child repos may be dispatched in parallel; groups in the same repo stay sequential.
-   - Phase 2-3 agents: use the **Agent** tool with `run_in_background: true` and `mode: "bypassPermissions"` (work directly on the current branch).
-   - **Why `mode: "bypassPermissions"`**: Background agents cannot prompt the user for file Write/Edit permission — the permission dialog is invisible to the user, causing the agent to hang silently for minutes. All agents write only to project source files and `feature-spec/`, which is safe to auto-approve.
+   - Phase 1 agents: use the **Agent** tool — **no `isolation` parameter**. Each group = one agent committing directly on the current branch; dispatch groups **one at a time** in dependency order (single-writer). **Multi-repo mode**: the Worker Dispatch Block's `## Target Repo` names the child repo the agent owns; its work and commits happen inside that repo (`git -C <repo> ...`). A group's files are all under one repo (enforced at task-grouping time). Groups bound to *different* child repos may be dispatched in parallel; groups in the same repo stay sequential.
+   - Phase 2-3 agents: use the **Agent** tool (work directly on the current branch).
+   - **Permissions are the session's.** The Agent tool ignores a `mode` parameter: every subagent runs in the background and inherits this session's permission mode, so pass none. A worker whose report write is refused replies with the report inline (the reporting rule in the template).
    - Give each agent a descriptive `name` (e.g., `"dotnet-search-api"`, `"vue-search-page"`)
    - Dispatch implementation/fix (write) agents **sequentially** — wait for one to commit before dispatching the next. Only the strictly read-only reviewers (Phase 2's review-engineer and security-engineer) are dispatched simultaneously; qa-engineer runs alone after them, because it mutates the tree to prove a guard fails.
-   - **Enforce analytical depth for reviewer agents only**: read `${CLAUDE_PLUGIN_ROOT}/references/reviewer-depth.md` and include its block verbatim in every `review-engineer` / `security-engineer` / `qa-engineer` dispatch — Phase 2 initial run AND all fresh-review retry rounds. That file also states the two things you must settle **before** dispatching — cross-repo questions, and asserting only what you verified — which are the dispatcher's, not the reviewer's. That file also names who must NOT receive it (Phase 1 implementation agents, Phase 2 fix agents, `performance-engineer`, Phase 3 technical-writer) and why; honor that exclusion. Its requirement 4 delivers the full report as a file when the dispatch names a change directory, so **name `feature-spec/changes/<name>/` in each reviewer's prompt and read the `reviews/<agent>.md` it writes there before triaging** — the reply itself carries only the verdict, the range and the per-severity counts. Omit the directory and every reviewer falls back to the inline path, which is the one the reply size limit truncates.
+   - **Enforce analytical depth for reviewer agents only**: read `${CLAUDE_PLUGIN_ROOT}/references/reviewer-depth.md` and include its block verbatim in every `review-engineer` / `security-engineer` / `qa-engineer` dispatch — Phase 2 initial run AND all fresh-review retry rounds. That file also states the two things you must settle **before** dispatching — cross-repo questions, and asserting only what you verified — which are the dispatcher's, not the reviewer's. That file also names who must NOT receive it (Phase 1 implementation agents, Phase 2 fix agents, `performance-engineer`, Phase 3 technical-writer) and why; honor that exclusion. Naming the change directory in each reviewer's prompt and reading the `reviews/<agent>.md` it writes is `orchestrator.md` Phase 2's rule.
 
    **Handling a NEEDS return — every phase:** per `agents/orchestrator.md` → Phase 1 step b, *NEEDS*.
 
@@ -224,24 +202,13 @@ Specs are the single source of truth. If specs are incomplete, suggest running `
 
 8. **Interactive control — respond to user messages**
 
-   While agents are running in the background, you remain available in the main conversation. A status request shows the current group/phase and running agent; "pause" stops dispatching new agents (running ones finish); "skip <task>" marks it skipped and continues; "dispatch <agent> <instruction>" and "reprioritize" do what they say; any other message is an orchestrator instruction.
-
-   When a background agent completes, announce briefly:
-   ```
-   [agent-name] completed: <summary of what was done>
-   Progress: N/M tasks
-   ```
-
-   When a group's squash completes, announce the resulting commit:
-   ```
-   Group N committed: "feat(search): add search API and service layer"
-   ```
+   Per `orchestrator.md` › *Interactive control* — the commands, how a skipped task is recorded in `tasks.md`, and the announcements. "pause" ends in this skill's *On pause* report (Step 9).
 
 9. **After all phases complete, verify and report**
 
    - **Re-read `tasks.md` from disk** (not from memory) and verify all completed tasks are checked `- [x]` — the orchestrator updates checkboxes after each squash, and this is the safety net for a run where one write was lost.
    - If any completed task was missed, update it now
-   - **Verify commit history**: `git log --oneline <base-sha>..HEAD` — each commit should be a clean, single-concern conventional commit with no task numbers. The expected pattern:
+   - **Verify commit history**: `git log --oneline <BASE_SHA>..HEAD`, `BASE_SHA` read from `tasks.md`'s `apply-base` marker (`orchestrator.md` › *Run-state markers*, which also holds the fallback when it is missing; one per child repo in multi-repo) — each commit should be a clean, single-concern conventional commit with no task numbers. The expected pattern:
      ```
      feat(search): add search API and service layer       ← group 1
      feat(search): add search page and composables        ← group 2
@@ -275,7 +242,7 @@ Specs are the single source of truth. If specs are incomplete, suggest running `
    - 每個問題：發生什麼、根因、如何解決
    - 預防建議：針對未來任何人使用此 plugin 時可複用的通用做法（不要寫只適用本地環境的解法）
    - 若無問題：「乾淨執行，無問題。」
-   執行 `/complete <name>` 提取知識並清理。
+   執行 `/complete <name>` 確認並清理。
    ```
 
    **On pause:**
@@ -289,7 +256,7 @@ Specs are the single source of truth. If specs are incomplete, suggest running `
    你想怎麼處理？
    ```
 
-   **The `成本：` line prints on every run, `DEV_MODE` or not.** `<D>` is every Agent dispatch this run made, Phase 1 groups + reviewers + fix agents + technical-writer, counting each retry round's reviewers separately; `<T>` is wall-clock from the first dispatch; the diff figures come from `git diff --shortstat <base-sha>..HEAD` in the repo that carries the change (each repo on its own line in multi-repo). Together they are the only place the pipeline's cost meets the size of what it produced — a version bump landing 13 lines across 8 files once cost 10 dispatches over 46 minutes, and nothing in the report said so, so nobody could weigh it. **This reports the cost; it never trims an acceptance criterion to lower it**, and a phase skipped for it is printed with its reason (Step 7). What it mainly feeds is the size judgement one level up (`skills/propose/SKILL.md` → Step 6c, *Assess size*), where a change this shape is routed to `/quick` before the pipeline ever runs.
+   **The `成本：` line prints on every run, `DEV_MODE` or not.** `<D>` is every Agent dispatch this run made, Phase 1 groups + reviewers + fix agents + technical-writer, counting each retry round's reviewers separately; `<T>` is wall-clock from the first dispatch; the diff figures come from `git diff --shortstat <BASE_SHA>..HEAD` in the repo that carries the change (each repo on its own line in multi-repo). Together they are the only place the pipeline's cost meets the size of what it produced — a version bump landing 13 lines across 8 files once cost 10 dispatches over 46 minutes, and nothing in the report said so, so nobody could weigh it. **This reports the cost; it never trims an acceptance criterion to lower it**, and a phase skipped for it is printed with its reason (Step 7). What it mainly feeds is the size judgement one level up (`skills/propose/SKILL.md` → Step 6c, *Assess size*), where a change this shape is routed to `/quick` before the pipeline ever runs.
 
    **Retrospective gating**: when `DEV_MODE = false` (the default), do not print the `### 事後檢討` heading or its body — drop the entire block. End users get a clean report; plugin authors re-run with `dev-mode` to surface lessons learned. This applies to BOTH completion and pause outputs without exception.
 
