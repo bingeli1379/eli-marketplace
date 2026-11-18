@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.30] - 2026-11-18
+
+### Changed
+- Writing or reviewing a skill that takes in outside material and checks it against what it already holds (a new principle, a source to learn from, another team's practice) now requires comparing the matched entry in full. "Already there" counts only for what the existing entry actually says, and anything the new material adds or contradicts is handled instead of being skipped as a duplicate. `/review-skill` flags a step that stops at "skip if it already exists".
+
 ## [0.2.29] - 2026-11-15
 
 ### Fixed
