@@ -64,7 +64,7 @@ Draft the four `architecture` fields that go into `config.yaml`. Keep everything
   - **Lint-enforceable** (anything an existing ESLint / dotnet-format / Ruff / Stylelint config already enforces — naming conventions, import order, `consistent-type-imports`, etc.) → **drop**. `hard_rules` is for invariants linters cannot express (layer boundaries, allowed call directions, cross-component contracts).
   - Smell test: if the rule could become wrong after a refactor or version bump, it is historical — drop it.
 
-Everything else the old context.md used to capture (mission, domain map, glossary, cross-cutting concerns, common commands) is **out of scope**. `config.yaml` is a stable architecture floor, not a full project map — it is the only project context downstream agents get, so keep it accurate but do not try to make it exhaustive.
+Everything else the old context.md used to capture (mission, domain map, glossary, cross-cutting concerns, common commands) is **out of scope**. `config.yaml` is a stable architecture floor, not a full project map — downstream agents read it beside the project's agent-facing docs, so keep it accurate but do not try to make it exhaustive.
 
 ---
 

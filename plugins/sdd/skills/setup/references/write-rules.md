@@ -52,6 +52,6 @@ feature-spec/
   changes/             ← active changes
 
 ### Next steps
-- Review feature-spec/config.yaml — refine the architecture block; it is the only project context downstream agents get
+- Review feature-spec/config.yaml — refine the architecture block; downstream agents read it beside the project's agent-facing docs
 - Run /propose to create your first change
 ```

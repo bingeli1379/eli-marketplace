@@ -78,7 +78,7 @@ feature-spec/
         <agent>.md
 ```
 
-After `/complete`, completed changes are deleted (not archived). `config.yaml` persists across changes. The plugin does not generate or maintain `context.md` / `knowledge.md`, and it does not read the project's own docs — `config.yaml` is the single, authoritative project context that `/propose`, `/apply`, and `/quick` consume. Keep its `architecture` block accurate.
+After `/complete`, completed changes are deleted (not archived). `config.yaml` persists across changes. The plugin does not generate or maintain `context.md` / `knowledge.md`. `/propose`, `/apply`, and `/quick` read `config.yaml` together with the project's own agent-facing docs (`references/grounding.md` → *The three grounding sources*, item 2). Keep its `architecture` block accurate.
 
 ### Handoff & resume
 
@@ -157,13 +157,13 @@ holds the same trail — `proposal.md` (the chain message and what was asked), `
 
 ## Fusing an External Skill (checklist)
 
-sdd is a **thin, fixed orchestration spine + a fat, lazily-loaded knowledge periphery.** The spine (propose→apply→complete choreography, single-writer serialization, mandatory review gates, NEEDS/CONFLICT/BLOCKED signaling, `config.yaml` as sole context, core+pack split) is what sdd *is* and stays closed. The periphery (reference skills agents pull) is what sdd *knows* and is open to growth. When importing someone else's skill, run this filter before adding it.
+sdd is a **thin, fixed orchestration spine + a fat, lazily-loaded knowledge periphery.** The spine (propose→apply→complete choreography, single-writer serialization, mandatory review gates, NEEDS/CONFLICT/BLOCKED signaling, `config.yaml` plus the project's agent-facing docs as its only project context, core+pack split) is what sdd *is* and stays closed. The periphery (reference skills agents pull) is what sdd *knows* and is open to growth. When importing someone else's skill, run this filter before adding it.
 
 **Cost lives in one place: eager vs on-demand.** An eager skill (in an agent's `skills:` frontmatter) costs its full body on **every** dispatch of that agent; an on-demand skill (loaded via the Skill tool) costs zero until invoked. Token cost is governed by how many skills are eager, not by library size.
 
 1. **Spine or periphery?** Default: periphery. Touching the spine (orchestrator / apply / propose / signaling) demands the change be load-bearing for the choreography.
 2. **Eager or on-demand?** Default: **on-demand**; promote to `skills:` frontmatter only when the agent needs it on essentially every task. **Demote ⟺ a named, signal-gated prose pointer exists or you add one in the same change** — subagents are not auto-fed the skill catalogue the way the main loop is, so without a pointer (gated on a concrete signal: a file like `.gitlab-ci.yml`, a `config.yaml` value, a detected framework) demotion silently kills the skill's triggering. Eager is correct where no detection signal can reach the skill (a stack-agnostic lens like `codebase-design`); the same skill can be eager on one agent and on-demand on another.
-3. **Does it conflict with a spine principle?** Reject or rewrite anything requiring persistent prose docs (`config.yaml` is the sole context), parallel writes, environment-specific lookup tools baked in, user questions during `/apply`, or blocking the `reset --soft` squash.
+3. **Does it conflict with a spine principle?** Reject or rewrite anything requiring the plugin to generate or maintain persistent prose docs, parallel writes, environment-specific lookup tools baked in, user questions during `/apply`, or blocking the `reset --soft` squash.
 4. **Does its trigger overlap an existing skill?** Overlap → merge into the existing skill (as feedback-loop into `systematic-debugging`, horizontal-slicing into `test-driven-development`); a new skill only for a genuinely distinct trigger. The `description` is triggering-conditions-only (start with "Use when…") unless the skill is command-only (`disable-model-invocation: true`); run `scripts/check-cso.sh`.
 
 Then register it in `skills/SOURCES.yaml`: `repo: <upstream>` if synced as-is, or `repo: original` (with an inspired-by comment) if rewritten enough that a sync would clobber the customization.
