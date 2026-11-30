@@ -10,7 +10,7 @@ Skip any source that doesn't exist in the current environment.
 
 2. **Curated project context** — two parts, each optional, read per project:
    - **`feature-spec/config.yaml`**: its `architecture` block (pattern, layers, entry_points) grounds the codebase scan, and `hard_rules` are non-negotiable constraints.
-   - **The project's agent-facing docs** — docs written for coding agents: every file the project's `CLAUDE.md` or `AGENTS.md` links to, and every file in a guide directory under `.claude/` (e.g. `.claude/guides/`). Find the directory by listing it, not only by following links: a `CLAUDE.md` often names one guide of several. Read each one that governs an area the work touches. Read product, user and design docs (`docs/`, README) only when the work depends on a domain fact one of them states.
+   - **The project's agent-facing docs** — docs written for coding agents: every file the project's `CLAUDE.md` or `AGENTS.md` links to, and every file in a guide directory under `.claude/` (e.g. `.claude/guides/`). Find the directory by listing it, not only by following links: a `CLAUDE.md` often names one guide of several. Read each one that governs an area the work touches. Read product, user and design docs that neither file links to (`docs/`, README) only when the work depends on a domain fact one of them states.
 
    A doc states claims about the code, not facts. Check each claim the work relies on against the code. When the two disagree, the code wins, and the drift is stated where the work is reported. The orchestrator forwards to every agent it dispatches the paths of the docs that govern that agent's area, each with one line on what it governs; the agent reads them itself. Neither part present → the codebase scan is the grounding.
 
