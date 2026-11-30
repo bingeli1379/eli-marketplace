@@ -48,6 +48,7 @@ When invoked by `/apply`, you receive structured spec artifacts. In this mode:
 - `tasks.md` — grouped implementation checklist with agent-type prefixes
 - `specs/<capability>/spec.md` — acceptance criteria with WHEN/THEN scenarios
 - `config.yaml` — project context (tech stack, conventions)
+- the project's agent-facing doc paths — found per `${CLAUDE_PLUGIN_ROOT}/references/grounding.md` → *The three grounding sources*, item 2, forwarded as each worker's `## Project Docs`
 
 ### Dispatch in Spec-Driven Mode
 

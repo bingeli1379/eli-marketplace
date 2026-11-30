@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.27.1] - 2026-11-30
+
+### Fixed
+
+- `/review` now passes the project's agent-facing docs to its reviewers and fix agents, so a standalone review judges against the same project guides as `/apply` and `/quick`
+- A guide that `CLAUDE.md` or `AGENTS.md` links to is now always read when it covers the area being changed, even when it lives under `docs/`
+
 ## [3.27.0] - 2026-11-30
 
 ### Changed
