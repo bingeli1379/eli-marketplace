@@ -12,7 +12,7 @@ Initialize the `feature-spec/` directory in the current project. Generates exact
 
 - `feature-spec/config.yaml` — tool-runnable config (lint/verification commands) **plus** a pointer-form architecture baseline (tech stack, pattern, layers, entry points, hard rules).
 
-This skill does **not** generate or maintain prose docs, and the workflow does **not** read the project's own docs (CLAUDE.md, README, `docs/`). `config.yaml` is the single, authoritative description of the project that `/propose`, `/apply`, and `/quick` consume — what AI knows is exactly what lives there. The architecture block is a one-time snapshot — it is never auto-synced. When it drifts, the user edits it by hand or re-runs `/setup`.
+This skill does **not** generate or maintain prose docs. `/propose`, `/apply`, and `/quick` read `config.yaml` together with the project's own agent-facing docs (`${CLAUDE_PLUGIN_ROOT}/references/grounding.md` → *The three grounding sources*, item 2). The architecture block is a one-time snapshot — it is never auto-synced. When it drifts, the user edits it by hand or re-runs `/setup`.
 
 Runs in two phases: **SCAN** (analyze + confirm) then **BUILD** (write file). No arguments required.
 

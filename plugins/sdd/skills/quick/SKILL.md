@@ -32,11 +32,11 @@ Best for: bug fixes, small features, refactors, chores — tasks where full spec
 
 2. **Read project context (grounding)**
 
-   Follow `${CLAUDE_PLUGIN_ROOT}/references/grounding.md` — consult any project-knowledge skill for the working repo(s) first, then the curated `config.yaml` below, then resolve external facts with available lookup tools rather than guessing.
+   Follow `${CLAUDE_PLUGIN_ROOT}/references/grounding.md` — consult any project-knowledge skill for the working repo(s) first, then the curated `config.yaml` and the agent-facing docs below, then resolve external facts with available lookup tools rather than guessing.
 
    - **single-repo**: read `feature-spec/config.yaml` — the grounding source (tech stack, lint commands, and the `architecture` block: pattern, layers, entry_points, hard_rules). Use it to ground the Step 5 scan and forward it to every worker agent in Step 6; `hard_rules` are non-negotiable.
    - **multi-repo**: for each child repo the task touches, read `<repo>/feature-spec/config.yaml` if it exists; else scan that repo's code. Forward each repo's grounding to the agents working in it.
-   - Do not read the project's own prose docs — config.yaml is the only curated grounding this workflow trusts.
+   - Find the project's agent-facing docs per `grounding.md` → *The three grounding sources*, item 2, read the ones governing the areas the task touches, and forward their paths to the agents working in those areas.
    - **Staleness check (cheap, non-blocking)**: for each config read, test that its `architecture.layers` / `entry_points` paths still resolve; if some do not, warn once (`⚠ config.yaml may be stale — N paths missing`) and proceed with what resolves. Never auto-edit or block.
    - `config.yaml` is optional — if a repo has none, skip silently and rely on the codebase scan
 
@@ -141,7 +141,7 @@ Best for: bug fixes, small features, refactors, chores — tasks where full spec
    ## Your Role
    [auto-loaded by dispatching `subagent_type` (see `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md`) — do NOT read/embed the agent file. Only the absent-pack fallback embeds the routing-table brief into a `general-purpose` dispatch.]
 
-   [orchestrator.md › Worker Dispatch Block, verbatim — Target Repo, Project Context, Lint Commands, Verification Commands, Instructions; its fallback-only line carries the checklist loads a `general-purpose` stand-in needs]
+   [orchestrator.md › Worker Dispatch Block, verbatim — Target Repo, Project Context, Project Docs, Lint Commands, Verification Commands, Instructions; its fallback-only line carries the checklist loads a `general-purpose` stand-in needs]
 
    ## Design Decisions
    [from your inline analysis in step 5]

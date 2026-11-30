@@ -47,7 +47,7 @@ Specs are the single source of truth. If specs are incomplete, suggest running `
    - `tasks.md` — implementation checklist
    - `specs/*/spec.md` — all capability specs (acceptance criteria)
 
-   Also read `config.yaml` — `lint_commands` plus the `architecture` block (pattern, layers, entry_points, hard_rules). Forwarded to every worker agent in Step 7 so they make changes in the right place and respect `hard_rules`. This is the only project context — do not read the project's own docs (CLAUDE.md, README, etc.). Config is **per-project**, so where it lives depends on the mode (`${CLAUDE_PLUGIN_ROOT}/references/repo-topology.md`):
+   Also read `config.yaml` — `lint_commands` plus the `architecture` block (pattern, layers, entry_points, hard_rules). Forwarded to every worker agent in Step 7 so they make changes in the right place and respect `hard_rules`, together with the agent-facing doc paths found per `grounding.md` → *The three grounding sources*, item 2. Config is **per-project**, so where it lives depends on the mode (`${CLAUDE_PLUGIN_ROOT}/references/repo-topology.md`):
 
    - **single-repo** — `feature-spec/config.yaml`.
    - **multi-repo** — there is no umbrella config. Read `<repo>/feature-spec/config.yaml` for **each child repo this change touches**, and in Step 7 forward each repo's own config to the agents bound to that repo. Never forward one repo's config to an agent working in another.
@@ -155,7 +155,7 @@ Specs are the single source of truth. If specs are incomplete, suggest running `
    ## Your Role
    [auto-loaded by dispatching `subagent_type` (see `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md`) — do NOT read/embed the agent file. Only the absent-pack fallback embeds the routing-table brief into a `general-purpose` dispatch.]
 
-   [orchestrator.md › Worker Dispatch Block, verbatim — Target Repo, Project Context, Lint Commands, Verification Commands, Instructions]
+   [orchestrator.md › Worker Dispatch Block, verbatim — Target Repo, Project Context, Project Docs, Lint Commands, Verification Commands, Instructions]
 
    ## Prior Groups' Codebase Notes
    [the `## Codebase Notes` section from the report of every group in THIS repo that has already reported, verbatim, each under its group heading. A group in a parallel batch gets the groups that reported in earlier batches and none of its own siblings, who have not reported when the batch goes out. Omit the whole section when that leaves nothing, the first group of a repo included. These are locations earlier agents in this run paid to find, not instructions — confirm a path still holds what the note claims before relying on it.]
@@ -194,7 +194,7 @@ Specs are the single source of truth. If specs are incomplete, suggest running `
 
    - **Phase 1 — Sequential single-writer development**: `orchestrator.md` Phase 1 (steps a–e).
    - **Phase 2 — Review + Security, then QA**: `orchestrator.md` Phase 2 — review-engineer + security-engineer in parallel, then qa-engineer alone. A change is NOT complete until its Fix → Re-verify Loop has exited. With no E2E specs and no user-facing flow, qa-engineer may be skipped — with the printed reason above.
-     - **Reviewer context**: each reviewer's prompt includes the same grounding the implementers got — the full `feature-spec/config.yaml` (so `hard_rules` can be checked line by line) and `design.md` (so the **Reference implementation** named per group is the analog the conformance review diffs against). In multi-repo mode, pass the config(s) of the repos under review. Without this, review-engineer's Convention Conformance and hard_rules checks have nothing to anchor to.
+     - **Reviewer context**: each reviewer's prompt includes the same grounding the implementers got — the full `feature-spec/config.yaml` (so `hard_rules` can be checked line by line), the agent-facing doc paths for the area under review, and `design.md` (so the **Reference implementation** named per group is the analog the conformance review diffs against). In multi-repo mode, pass the config(s) of the repos under review. Without this, review-engineer's Convention Conformance and hard_rules checks have nothing to anchor to.
      - **Cross-repo QA (multi-repo)**: when the change spans repos, tell qa-engineer it is a multi-repo change and pass `design.md`'s cross-repo integration points plus the relevant files from both the provider and consumer repos, so its Step 0 contract check can diff the seams.
    - **Phase 3 — Documentation**: After Phase 2 passes, dispatch technical-writer in background (on the current branch), or skip it with the printed reason when the change touches nothing a doc describes.
 

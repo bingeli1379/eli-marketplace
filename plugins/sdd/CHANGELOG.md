@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.27.0] - 2026-11-30
+
+### Changed
+
+- Ground every change on the project's agent-facing docs as well as `config.yaml`: the files `CLAUDE.md` / `AGENTS.md` link to, plus guide directories under `.claude/`, are found and passed by path to each implementer and reviewer
+- Treat those docs as claims about the code: where a doc and the code disagree, agents follow the code and report the drift
+- Read always-read / never-read path lists from `AGENTS.md` / `CLAUDE.md` or the forwarded docs instead of `config.yaml`
+
 ## [3.26.1] - 2026-11-15
 
 ### Fixed

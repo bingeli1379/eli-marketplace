@@ -240,7 +240,10 @@ The part of every implementation and fix agent's prompt that `/apply` and `/quic
 [the repo this agent works in — single-repo: the cwd repo; multi-repo: the child repo this group is bound to, by path and name, since the agent's cwd does NOT reveal which child repo it owns. Before implementing, invoke any available project-knowledge skill for that repo to ground yourself in its responsibility, dependencies and conventions; skip this if none is available.]
 
 ## Project Context
-[full contents of the config.yaml governing THIS agent's repo, if it exists — single-repo: `feature-spec/config.yaml`; multi-repo: `<this agent's child repo>/feature-spec/config.yaml` (there is no umbrella config). Tech stack, lint commands, and the architecture block (pattern, layers, entry_points). hard_rules are non-negotiable invariants; do not violate them even if a task description appears to ask for it. This is the only project context; omit the section if the file is missing.]
+[full contents of the config.yaml governing THIS agent's repo, if it exists — single-repo: `feature-spec/config.yaml`; multi-repo: `<this agent's child repo>/feature-spec/config.yaml` (there is no umbrella config). Tech stack, lint commands, and the architecture block (pattern, layers, entry_points). hard_rules are non-negotiable invariants; do not violate them even if a task description appears to ask for it. Omit the section if the file is missing.]
+
+## Project Docs
+[paths of the project's agent-facing docs that govern this agent's area, each with one line on what it governs, found per `${CLAUDE_PLUGIN_ROOT}/references/grounding.md` → *The three grounding sources*, item 2. Read each before writing code in its area. A doc states claims about the code: when it disagrees with the code, follow the code and report the drift in your result. Write "none found" when the project has none for this area.]
 
 ## Lint Commands (from config.yaml)
 [lint_commands list, or "none configured" if empty, with the entries a `company-conventions.md` skip rule matches dropped, or "skipped per company-conventions.md" when that drops them all]
