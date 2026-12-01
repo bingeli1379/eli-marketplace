@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.27.2] - 2026-12-01
+
+### Fixed
+
+- `/setup` no longer writes a `config.yaml` header claiming it is the only project context the workflow reads; the comments now say it is read beside the project's agent-facing docs, that `hard_rules` must never be broken, and that stale paths trigger a warning
+
 ## [3.27.1] - 2026-11-30
 
 ### Fixed
