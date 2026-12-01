@@ -1,5 +1,10 @@
 # Changelog
 
+## [4.4.2] - 2026-12-01
+
+### Fixed
+- `/commit` keeps the Conventional Commits type prefix (`feat:`, `fix:`) even in a repo whose earlier commits have none. The recent history still decides scope, casing and ticket references.
+
 ## [4.4.1] - 2026-11-15
 
 ### Fixed
