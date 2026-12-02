@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.28.1] - 2026-12-02
+
+### Fixed
+
+- When you hand over a sample of the output you want (a report, a PDF, a screenshot, a mockup), `/propose` now treats it as the spec: what the sample shows is the default, and it only suggests doing something different where the sample cannot work in your system, saying why.
+- Tasks and handoff steps that ask someone to check how a generated document looks now say to check output from the environment that actually ships it, since fonts and locale on a developer machine can make a document look fine there and break once deployed.
+
 ## [3.28.0] - 2026-12-02
 
 ### Added
