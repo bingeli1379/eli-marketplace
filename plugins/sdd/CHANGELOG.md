@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.28.0] - 2026-12-02
+
+### Added
+
+- Several changes can now run at once in one repo. `/apply`, `/apply-all` and `/quick` pick where to work before their first commit: on the default branch, or in a checkout where another change's `/apply` already ran, they open a new worktree from the local default branch under `.claude/worktrees/`, on a `<type>/<change>` branch, and switch the session into it. On your own branch they stay put.
+- Re-running `/apply` for a change that already has a worktree goes back into it and resumes there instead of starting a second copy.
+- A spec that git does not track (for example a globally ignored `feature-spec/`) is moved into the new worktree, so the original checkout keeps no stale copy that would later run again. `/apply`, `/apply-all` and `/complete` look in the repo's other worktrees before saying a change is missing, and tell you where to rerun.
+
+### Removed
+
+- `/apply` no longer cleans up leftover worktrees at the start of a run. It would now delete the worktrees the workflow creates itself; worktrees and branches are never removed or merged for you.
+
 ## [3.27.2] - 2026-12-01
 
 ### Fixed
