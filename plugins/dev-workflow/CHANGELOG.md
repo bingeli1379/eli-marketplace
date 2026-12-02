@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.4.3] - 2026-12-02
+
+### Fixed
+
+- `/write-pr` warns when the base branch has commits your branch lacks: the PR's CI tests your branch merged into the base, so it tells you to test that merge or to say in Verification that only the branch was tested.
+- `/write-pr` opens a PR only when the remote branch holds the commit the description was written from, instead of opening one that shows older commits.
+
 ## [4.4.2] - 2026-12-01
 
 ### Fixed

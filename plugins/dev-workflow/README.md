@@ -37,6 +37,7 @@ Writes the title and description for a pull request or merge request from the br
 - Body sections: Why, What changed, Scope (always, including what it leaves out), Tradeoffs, Blast radius, Verification
 - Verification lists only runs that happened; a check that was not run is written `not run`
 - Shows the text and stops; it opens the PR or MR only when you ask, with the tool that matches the `origin` remote (`gh`, `glab`, or an MCP for that forge), and never pushes
+- Opens it only when the remote branch holds the commit the text describes; when the base has moved past the branch, Verification says whether the runs covered the merge CI will build
 
 ### `/sharpen` — Sharpen a Task
 
