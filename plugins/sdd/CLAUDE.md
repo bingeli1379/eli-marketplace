@@ -42,6 +42,8 @@ The workflow auto-detects, at the start of `/propose`, `/apply`, `/quick`, `/com
 - **multi-repo** — cwd is a folder of independent repos. `feature-spec/` (planning artifacts) lives at the umbrella cwd; each task group is bound to one child repo, and its commits run inside that repo. A cross-repo change splits into one group per repo, ordered contract-first; groups in different repos may run in parallel.
 - **no-git** — cwd is not a repo and has no child repos. Everything runs, but the git-dependent steps (per-task commits, squash, resume-by-reconcile, cleanup commit) are skipped and the user commits later.
 
+In single-repo mode `/apply`, `/apply-all` and `/quick` then choose the run's workspace — stay, enter this change's worktree, or create one from the default branch — per `references/run-workspace.md`, the single home of that rule. A worktree holds a whole run; inside a run, Phase 1 stays single-writer on one branch.
+
 `config.yaml` is always a per-project, optional artifact living inside a repo (`<repo>/feature-spec/config.yaml`). `/setup` is per-project — run it inside a repo. Where a touched repo has no config, the workflow scans its code instead.
 
 ## Skills (User-Invocable)

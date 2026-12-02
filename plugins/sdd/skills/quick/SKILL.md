@@ -40,11 +40,10 @@ Best for: bug fixes, small features, refactors, chores — tasks where full spec
    - **Staleness check (cheap, non-blocking)**: for each config read, test that its `architecture.layers` / `entry_points` paths still resolve; if some do not, warn once (`⚠ config.yaml may be stale — N paths missing`) and proceed with what resolves. Never auto-edit or block.
    - `config.yaml` is optional — if a repo has none, skip silently and rely on the codebase scan
 
-3. **Confirm current branch**
+3. **Choose the workspace**
 
-   Use the current branch as-is. Do NOT create or switch branches.
-   Announce: "Branch: **<current-branch>**"
-   **Multi-repo**: there is no single branch — announce the current branch of each child repo the task will touch (`git -C <repo> branch --show-current`). All commits for a repo's tasks land on that repo's current branch.
+   **single-repo**: read `${CLAUDE_PLUGIN_ROOT}/references/run-workspace.md` now and run it; `/quick` has no change, so its stay / enter / create decision turns on the default branch and an occupied checkout alone, and a created branch is named from the task description. It ends with this session on the branch every later step commits to, before Step 4's pre-lint commit.
+   **Multi-repo**: there is no single branch, and no workspace is created — announce the current branch of each child repo the task will touch (`git -C <repo> branch --show-current`). All commits for a repo's tasks land on that repo's current branch.
 
 4. **Pre-lint and commit (clean slate — runs in background)**
 

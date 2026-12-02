@@ -25,11 +25,13 @@ This skill does **not** extract knowledge or maintain docs. Capturing what was l
 
 1. **Select change(s) to complete**
 
+   **A change absent here may live only in its own worktree**: `/apply` moves an untracked spec into the worktree it creates (`references/run-workspace.md`), and completing it deletes its directory and commits on that worktree's branch, so it is completed from there. When a named change is absent from `feature-spec/changes/`, or batch mode finds no directory here, check this repo's other worktrees (`git worktree list --porcelain`) for it; found → name each with its worktree path and stop: rerun `/complete` from a session started there.
+
    **If a name is provided:** Use that single change. Go to step 2.
 
    **If no name is provided (batch mode):**
    - List all directories under `feature-spec/changes/` (excluding `archive/` if it exists)
-   - If none exist, report error: "No active changes found."
+   - If none exist, and no other worktree holds one (above), report error: "No active changes found."
    - For each change, read its `tasks.md` and count `- [ ]` vs `- [x]` under `## N.` group headings only — the `## 交付後由你執行` section is never counted, the same rule as `/apply` Step 5, Parse tasks
    - Collect changes where **all tasks are complete**: `tasks.md` exists, has at least one task, zero `- [ ]` remain, and its `/apply` run-state markers — the `<!-- apply-… -->` lines at the top of `tasks.md`, defined in `agents/orchestrator.md` › *Run-state markers (`/apply` only)* — say the run finished:
      - **`<!-- apply-done: phase3 -->` present** → finished; it qualifies.
