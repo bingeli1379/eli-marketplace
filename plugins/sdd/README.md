@@ -86,6 +86,14 @@ Automatically validates and fixes all artifacts before completion.
 /apply add-user-search
 ```
 
+Before anything is committed, `/apply`, `/apply-all` and `/quick` pick where the run works (single-repo only):
+
+- On the default branch, or in a checkout where another change's `/apply` already ran → a new worktree from the local default branch, under `.claude/worktrees/`, on `<type>/<change>`. The change's spec is carried over if that branch lacks it: copied and committed when git tracks it, moved when it is untracked (e.g. a global `feature-spec/` ignore), so the source checkout keeps no stale copy.
+- A change that already has a worktree or a `<type>/<change>` branch → that one, so an interrupted run resumes where it was.
+- Your own branch → stays put.
+
+So several changes can run at once in one repo, one session per worktree. Worktrees and branches are never removed or merged by the workflow; that stays yours. Rules: `references/run-workspace.md`.
+
 The orchestrator dispatches agents through a 3-phase pipeline:
 
 ```

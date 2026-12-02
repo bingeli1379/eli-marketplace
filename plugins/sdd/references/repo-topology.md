@@ -38,7 +38,7 @@ Ask with the consequence attached, the way `/propose`'s Step 6e (the chain messa
 
 **Unattended (`/apply-all`) there is nobody to ask, so the reading is fixed: this repo only.** Run the groups that live here, record the change as paused with the unrun groups and their sibling repos named, and let the batch continue. Sibling-spanning is never taken unattended, because it needs a branch in each sibling that only the user can create or authorise.
 
-**Sibling repos are not on a branch you chose.** A sibling routinely sits on its default branch, and `/apply`'s Step 3 forbids creating or switching branches — the user manages branches. That rule holds, so committing group work into a sibling means **either** the user creates the branch first **or** they authorise you to create one, and you ask for that in the same message as the scope question rather than discovering it at dispatch time. Never commit onto a sibling's default branch on your own judgement.
+**Sibling repos are not on a branch you chose.** A sibling routinely sits on its default branch, and `/apply`'s Step 3 chooses a workspace for the cwd repo only (`references/run-workspace.md`) — it never creates or switches a branch in a sibling. So committing group work into a sibling means **either** the user creates the branch first **or** they authorise you to create one, and you ask for that in the same message as the scope question rather than discovering it at dispatch time. Never commit onto a sibling's default branch on your own judgement.
 
 ---
 
@@ -74,10 +74,10 @@ Every task targets file paths. The **owning repo** of a task is the child repo w
 
 | Operation | single-repo | multi-repo |
 |---|---|---|
-| Phase 1 implementation | sequential single-writer on the cwd repo's current branch | sequential within each child repo (`git -C <repo> ...`); groups in *different* child repos may run in parallel, since separate repos are already isolated working trees |
+| Phase 1 implementation | sequential single-writer on the branch `references/run-workspace.md` chose | sequential within each child repo (`git -C <repo> ...`); groups in *different* child repos may run in parallel, since separate repos are already isolated working trees |
 | Per-group commit + in-place squash | in the cwd repo | in the group's target child repo |
 | `tasks.md` checkbox commit (one `chore: mark phase 1 tasks complete` after the last group, not one per group) | commit in the cwd repo alongside the code | write each group's checkbox update to `tasks.md` on disk as it completes and leave it uncommitted — the umbrella is not a repo. The on-disk `tasks.md` + each child repo's code commits together ARE the durable resume state; do not attempt to commit `tasks.md` into a child repo (it lives at the umbrella, not inside any repo). |
 | Resume / reconcile (interrupted run) | read `tasks.md` from the repo; reconcile each pending task against the cwd repo's `git log` | read `tasks.md` from the umbrella cwd on disk; reconcile each pending task against the `git log` of its **owning child repo** (`git -C <repo> log`), since each group committed inside its own repo |
 | `/complete` artifact cleanup commit | commit the `feature-spec/` deletion in the cwd repo | code commits already landed per child repo during `/apply`; `/complete` deletes `feature-spec/` with a plain `rm` and commits nothing (the umbrella is unversioned scratch) |
 
-All other `/apply` mechanics (dependency-ordered groups, in-place squash, Phase 2/3 reviewers, retry loop) are unchanged — they just operate within whichever repo the group is bound to. No worktrees are used in either mode.
+All other `/apply` mechanics (dependency-ordered groups, in-place squash, Phase 2/3 reviewers, retry loop) are unchanged — they just operate within whichever repo the group is bound to. No worktree is used inside a run in either mode; single-repo may move the whole run into one before it starts (`references/run-workspace.md`).
