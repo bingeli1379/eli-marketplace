@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.8] - 2026-12-03
+
+### Fixed
+- The prompt engineering skill no longer recommends "Let's think step by step" or asking the model to explain its reasoning in the reply for models that already reason before answering. On current Claude models that kind of prompt can be refused; the skill points to effort settings and summarized thinking instead.
+
+### Changed
+- Python skills are updated to their latest upstream guidance.
+
 ## [1.1.7] - 2026-11-15
 
 ### Fixed
