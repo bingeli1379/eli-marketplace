@@ -217,8 +217,11 @@ done < <(grep -rHoE --exclude-dir=.baselines '[Ss]tep[0-9]+' plugins/*/skills 2>
 # pointer added there is lost and the warning would never clear.
 for p in plugins/*/; do
   # all three spellings count as a mention: a bare `name.md`, a path-shaped `references/name.md`,
-  # and a based one `${CLAUDE_SKILL_DIR}/references/name.md` — the form the authoring rules ask for
-  mentioned=$(grep -rhoE '`[A-Za-z0-9._/${}-]+\.md`' "$p" 2>/dev/null | tr -d '`' | sed -E 's|.*/||' | sort -u)
+  # and a based one `${CLAUDE_SKILL_DIR}/references/name.md` — the form the authoring rules ask for.
+  # A markdown link target `](references/name.md)` counts too: forked upstream bodies point that way.
+  mentioned=$( { grep -rhoE '`[A-Za-z0-9._/${}-]+\.md`' "$p" 2>/dev/null | tr -d '`'
+                 grep -rhoE '\]\([A-Za-z0-9._/${}-]+\.md\)' "$p" 2>/dev/null | sed -E 's|^\]\(||; s|\)$||'
+               } | sed -E 's|.*/||' | sort -u)
   mentioned_set=$'\n'"$mentioned"$'\n'
   for r in "$p"skills/*/references/*.md; do
     [[ -f "$r" ]] || continue
