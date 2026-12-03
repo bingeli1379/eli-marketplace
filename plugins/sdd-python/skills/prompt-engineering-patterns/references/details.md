@@ -21,7 +21,7 @@ async def analyze_sentiment(text: str) -> SentimentAnalysis:
     client = Anthropic()
 
     message = client.messages.create(
-        model="claude-sonnet-5",
+        model="claude-sonnet-5-5",
         max_tokens=500,
         messages=[{
             "role": "user",
@@ -43,6 +43,8 @@ Respond with JSON matching this schema:
 ```
 
 ### Pattern 2: Chain-of-Thought with Self-Verification
+
+For models without built-in reasoning only; see `SKILL.md` → *2. Chain-of-Thought Prompting* before using it on a reasoning model.
 
 ```python
 from langchain_core.prompts import ChatPromptTemplate
@@ -324,7 +326,7 @@ client = Anthropic()
 
 # Use prompt caching for repeated system prompts
 response = client.messages.create(
-    model="claude-sonnet-5",
+    model="claude-sonnet-5-5",
     max_tokens=1000,
     system=[
         {

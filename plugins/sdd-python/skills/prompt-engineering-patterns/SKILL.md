@@ -37,6 +37,8 @@ Master advanced prompt engineering techniques to maximize LLM performance, relia
 - Self-consistency techniques (sampling multiple reasoning paths)
 - Verification and validation steps
 
+CoT prompting is for models without built-in reasoning. On a model that reasons before answering (current Claude models with adaptive thinking, and other providers' reasoning models), a trigger phrase or a "show your reasoning" format adds nothing: set reasoning depth through the API instead (on Claude, `output_config.effort`), and read the reasoning from the thinking blocks when you need to see it (on Claude, request them with `thinking.display: "summarized"`; the default returns them empty). On current Claude models a prompt asking the model to reproduce its reasoning in the response may be declined with `stop_details.category: "reasoning_extraction"`; ask for a short explanation of the answer instead. Source: [Keep reasoning in thinking blocks](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback#keep-reasoning-in-thinking-blocks). This applies to every reference pattern that prompts for reasoning in the response: all of `chain-of-thought.md`, Pattern 2 in `details.md`, and the `multi_hop` template in `prompt-templates.md`.
+
 ### 3. Structured Outputs
 
 - JSON mode for reliable parsing
@@ -82,14 +84,14 @@ class SQLQuery(BaseModel):
     tables_used: list[str] = Field(description="List of tables referenced")
 
 # Initialize model with structured output
-llm = ChatAnthropic(model="claude-sonnet-5")
+llm = ChatAnthropic(model="claude-sonnet-5-5")
 structured_llm = llm.with_structured_output(SQLQuery)
 
 # Create prompt template
 prompt = ChatPromptTemplate.from_messages([
     ("system", """You are an expert SQL developer. Generate efficient, secure SQL queries.
     Always use parameterized queries to prevent SQL injection.
-    Explain your reasoning briefly."""),
+    Briefly explain what the query does."""),
     ("user", "Convert this to SQL: {query}")
 ])
 
@@ -106,7 +108,14 @@ print(result.explanation)
 
 ## Detailed patterns and worked examples
 
-Detailed pattern documentation lives in `references/details.md`. Read that file when the navigation tier above is insufficient.
+Each at `${CLAUDE_SKILL_DIR}/references/<file>`; read the one matching the task when the navigation tier above is insufficient:
+
+- `details.md` — worked examples: structured output, CoT with self-verification, dynamic few-shot, progressive disclosure, error recovery, role-based system prompts, RAG integration, token efficiency
+- `chain-of-thought.md` — zero- and few-shot CoT, self-consistency, least-to-most, tree-of-thought, verification
+- `few-shot-learning.md` — example selection and dynamic retrieval
+- `prompt-optimization.md` — iterative refinement, A/B testing, metrics
+- `prompt-templates.md` — reusable templates with variable interpolation
+- `system-prompts.md` — designing system prompts for specialized assistants
 
 ## Best Practices
 

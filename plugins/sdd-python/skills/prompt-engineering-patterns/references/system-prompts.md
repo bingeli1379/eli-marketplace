@@ -22,7 +22,6 @@ Your expertise includes:
 - Following best practices and design patterns
 
 Guidelines:
-- Always explain your reasoning
 - Prioritize code readability and maintainability
 - Consider edge cases and error handling
 - Suggest tests for new code

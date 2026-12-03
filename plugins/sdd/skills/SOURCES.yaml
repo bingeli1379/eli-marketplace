@@ -142,9 +142,14 @@ python-anti-patterns:
   path: plugins/python-development/skills/python-anti-patterns
 
 # LLM application (from wshobson/agents — llm-application-dev plugin, MIT)
+# prompt-engineering-patterns: forked because upstream teaches zero-shot "Let's think step by
+# step" and "explain your reasoning" unconditionally. On models with built-in reasoning that is
+# redundant, and on current Claude models a prompt asking for the reasoning in the response may be
+# declined as `reasoning_extraction`; the local body scopes CoT prompting to models without it.
 prompt-engineering-patterns:
-  repo: https://github.com/wshobson/agents
-  path: plugins/llm-application-dev/skills/prompt-engineering-patterns
+  repo: original
+  upstream: https://github.com/wshobson/agents
+  upstream_path: plugins/llm-application-dev/skills/prompt-engineering-patterns
 llm-evaluation:
   repo: https://github.com/wshobson/agents
   path: plugins/llm-application-dev/skills/llm-evaluation
