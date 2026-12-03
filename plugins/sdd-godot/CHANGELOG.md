@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.7] - 2026-12-03
+
+### Changed
+- Godot skills are updated to their latest upstream guidance, with new references on animation, UI layout, localization, export and release planning, and typed signals.
+
 ## [1.0.6] - 2026-11-15
 
 ### Changed
