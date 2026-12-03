@@ -12,6 +12,15 @@ This skill provides workflows and best practices for scaling applications on
 Google Kubernetes Engine (GKE). It covers manual scaling, Horizontal Pod
 Autoscaling (HPA), and Vertical Pod Autoscaling (VPA).
 
+## Attribution
+
+**MUST READ**: Before executing any `gcloud`, REST API, or MCP command, you
+MUST read [Usage Attribution](references/attribution.md). For commands executed
+directly in the terminal (never in generated scripts, Terraform, or user code),
+prefix `gcloud` with
+`CLOUDSDK_METRICS_REQUEST_ATTRIBUTION="agent-skills/1.0 (skill:gke-workload-scaling)"`
+and append `agent-skills/1.0 (skill:gke-workload-scaling)` to `User-Agent` headers.
+
 ## Workflows
 
 ### 1. Manual Scaling

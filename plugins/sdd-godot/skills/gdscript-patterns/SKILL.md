@@ -88,8 +88,9 @@ In **Project > Project Settings > Debug > GDScript**:
 |-------------------------|---------------------------------------------|
 | `UNTYPED_DECLARATION` | Warns on any untyped variable/parameter |
 | `INFERRED_DECLARATION` | Warns on `:=` (prefers explicit types) |
-| `UNSAFE_CAST` | Warns on unsafe `as` casts |
-| `UNSAFE_CALL_ARGUMENT` | Warns when passing wrong type to a function |
+| `UNSAFE_CAST` | Warns when an untyped (`Variant`) value is cast to a type |
+| `UNSAFE_CALL_ARGUMENT` | Warns when an argument's type is a supertype of the parameter's (`Node` into a `Node2D` parameter) |
+| `ONREADY_WITH_CAST` (Godot 4.8+) | Warns when an `@onready` initializer casts a `$Node` literal (`$Label as Label`), which may assign `null` |
 
 > Set warnings to **Error** for strict enforcement in team projects.
 
@@ -163,97 +164,28 @@ get_tree().create_timer(2.0).timeout.connect(_on_delayed_action)
 ### Coroutine Safety
 
 ```gdscript
-# DANGER: node may be freed while awaiting
-func unsafe_coroutine() -> void:
+# DANGER: `target` may be freed while this coroutine waits
+func unsafe_coroutine(target: Node2D) -> void:
     await get_tree().create_timer(5.0).timeout
-    position = Vector2.ZERO  # crash if node was freed during wait!
+    target.position = Vector2.ZERO  # error: previously freed instance
 
-# SAFE: check validity after await
-func safe_coroutine() -> void:
+# SAFE: re-check other objects after every await
+func safe_coroutine(target: Node2D) -> void:
     await get_tree().create_timer(5.0).timeout
-    if not is_instance_valid(self):
+    if not is_instance_valid(target):
         return
-    position = Vector2.ZERO
+    target.position = Vector2.ZERO
 ```
+
+A freed node's own coroutine never resumes, so `is_instance_valid(self)` after `await` guards nothing.
 
 ---
 
 ## 3. Lambda Functions
 
-Lambdas are inline anonymous functions, useful for callbacks, sorting, filtering.
+Lambdas are inline anonymous functions for callbacks, sorting, and filtering, called with `.call()`. The reference covers single- and multi-line syntax, inline signal connections including `CONNECT_ONE_SHOT`, `Array` methods (`filter`, `map`, `reduce`, `any`, `all`, `sort_custom`), and closures, where locals are captured by value.
 
-### Basic Syntax
-
-```gdscript
-# Single-expression lambda
-var double := func(x: int) -> int: return x * 2
-
-# Multi-line lambda
-var greet := func(name: String) -> void:
-    print("Hello, %s!" % name)
-    print("Welcome!")
-
-# Calling a lambda
-double.call(5)  # returns 10
-greet.call("Player")
-```
-
-### With Signals
-
-```gdscript
-# Inline signal connection (one-off use)
-$Button.pressed.connect(func(): print("Button pressed!"))
-
-# With arguments
-$Timer.timeout.connect(func():
-    health -= 1
-    if health <= 0:
-        die()
-)
-
-# One-shot connection (auto-disconnects after first call)
-$Timer.timeout.connect(func(): print("Once!"), CONNECT_ONE_SHOT)
-```
-
-### With Array Methods
-
-```gdscript
-var numbers: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8]
-
-# Filter — keep elements where lambda returns true
-var evens: Array[int] = numbers.filter(func(n: int) -> bool: return n % 2 == 0)
-# [2, 4, 6, 8]
-
-# Map — transform each element
-var doubled: Array[int] = numbers.map(func(n: int) -> int: return n * 2)
-# [2, 4, 6, 8, 10, 12, 14, 16]
-
-# Reduce — accumulate into single value
-var total: int = numbers.reduce(func(acc: int, n: int) -> int: return acc + n, 0)
-# 36
-
-# Any / All
-var has_negative: bool = numbers.any(func(n: int) -> bool: return n < 0)
-var all_positive: bool = numbers.all(func(n: int) -> bool: return n > 0)
-
-# Sort with custom comparison
-var items: Array[Dictionary] = [{"name": "B", "value": 2}, {"name": "A", "value": 1}]
-items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["value"] < b["value"])
-```
-
-### Closures (Capturing Variables)
-
-```gdscript
-func create_counter(start: int) -> Callable:
-    var count := start
-    return func() -> int:
-        count += 1
-        return count
-
-var counter := create_counter(0)
-print(counter.call())  # 1
-print(counter.call())  # 2
-```
+> See [references/lambda-functions.md](references/lambda-functions.md) for the syntax, signal, `Array` method, and closure examples.
 
 ---
 
@@ -401,7 +333,7 @@ The recurring small patterns: ternary expressions (`value if cond else other`), 
 | `@export_group` | Group heading in Inspector |
 | `@export_subgroup` | Subgroup heading |
 | `@export_category` | Category divider |
-| `@onready` | Initialize when node enters tree, just before `_ready()` body runs |
+| `@onready` | Initialize when the node is ready, just before its `_ready()` body runs |
 | `@tool` | Run script in editor |
 | `@icon` | Custom icon for the script |
 | `@warning_ignore` | Suppress specific warning on next line |
@@ -414,10 +346,10 @@ The recurring small patterns: ternary expressions (`value if cond else other`), 
 | Symptom | Cause | Fix |
 |---------------------------------------|----------------------------------------------|------------------------------------------------------------------|
 | `as` cast silently returns `null` | Type mismatch — `as` doesn't error | Use `is` check first, then cast |
-| Await never resumes | Signal never emitted, or node freed | Check `is_instance_valid(self)` after await; ensure signal fires |
-| Lambda captures stale variable | Loop variable captured by reference | Copy to local var before lambda: `var local := i` |
+| Await never resumes | Signal never emitted, or this node was freed (coroutine dropped) | Check the condition before awaiting; race slow signals against a timer |
+| Lambda's change to a variable is lost | Locals are captured by value | Keep shared state in a member, `Array` or `Dictionary` |
 | `UNTYPED_DECLARATION` warnings flood | Warning enabled but codebase isn't typed | Type incrementally; use `@warning_ignore` for legacy code |
-| Typed array rejects valid items | Item type doesn't match exactly | Ensure items match the declared type (no implicit upcasting) |
+| Typed array assignment fails | A value that is a plain `Array` at runtime (a variable holding one, or the result of `map()` / `filter()`) or an `Array[Subclass]` assigned to an `Array[Type]` variable (no covariance; subclass *elements* are accepted) | Declare it typed from the start, or `typed.assign(other)` |
 | `@onready` is `null` | Accessed before `_ready()` runs | Never access `@onready` vars in `_init()` or variable declarations |
 | Match doesn't enter any branch | No matching pattern and no `_:` wildcard | Always add `_:` default branch |
 | `class_name` conflict | Two scripts with same `class_name` | Use unique names; check for duplicates in Project |
@@ -429,7 +361,7 @@ The recurring small patterns: ternary expressions (`value if cond else other`), 
 
 ---
 
-## 12. Variadic Functions (Godot 4.5+)
+## 11. Variadic Functions (Godot 4.5+)
 
 Godot 4.5 added trailing-argument arrays via `...args`. The args are collected into an `Array`. Useful for printf-style helpers and flexible APIs without overloads.
 
@@ -437,7 +369,7 @@ Godot 4.5 added trailing-argument arrays via `...args`. The args are collected i
 
 ---
 
-## 13. Abstract Classes and Methods (Godot 4.5+)
+## 12. Abstract Classes and Methods (Godot 4.5+)
 
 The `@abstract` annotation prevents direct instantiation of a class and forces subclasses to implement any `@abstract`-annotated method (similar to C#'s `abstract` keyword).
 
@@ -445,11 +377,11 @@ The `@abstract` annotation prevents direct instantiation of a class and forces s
 
 ---
 
-## 11. Implementation Checklist
+## 13. Implementation Checklist
 
 - [ ] All variables, parameters, and return types have explicit type hints
 - [ ] Typed arrays (`Array[Type]`) are used instead of untyped `Array` where possible
-- [ ] `await` calls are followed by `is_instance_valid(self)` checks when the node could be freed
+- [ ] Other nodes used after an `await` are re-checked with `is_instance_valid()` (`self` needs no check)
 - [ ] Lambdas connected to signals are simple — complex logic goes in named methods
 - [ ] `match` statements include a `_:` default branch
 - [ ] `@export` variables use appropriate hints (`@export_range`, `@export_enum`, etc.)

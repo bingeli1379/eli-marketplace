@@ -7,7 +7,7 @@ Reference for `skills/hud-system/SKILL.md` — floating damage-number scene with
 ---
 ## 4. Damage Numbers
 
-Damage numbers are short-lived `Label` nodes that float upward and fade out. Spawn one per damage event; release it after the tween completes. For high-frequency damage (e.g. rapid-fire weapons) a simple manual pool avoids per-hit allocation.
+Damage numbers are short-lived `Label` nodes that float upward and fade out. Spawn one per damage event and hide it after the tween completes, so the pool below can reuse it (call `queue_free()` instead only when you instantiate one per hit without a pool). For high-frequency damage (e.g. rapid-fire weapons) a simple manual pool avoids per-hit allocation.
 
 ### GDScript — DamageNumber scene (single instance)
 
@@ -27,6 +27,9 @@ extends Label
 @export var normal_color: Color   = Color(1.0, 1.0, 1.0)
 
 
+var _tween: Tween
+
+
 func show_damage(amount: int, is_critical: bool = false) -> void:
     text           = str(amount) if not is_critical else "!" + str(amount)
     modulate.a     = 1.0
@@ -36,7 +39,11 @@ func show_damage(amount: int, is_critical: bool = false) -> void:
 
 
 func _play_animation() -> void:
+    # A recycled label may still be running its previous tween, which would hide it early.
+    if _tween and _tween.is_valid():
+        _tween.kill()
     var tween := create_tween()
+    _tween = tween
     tween.set_parallel(true)
 
     # Rise upward
@@ -49,7 +56,7 @@ func _play_animation() -> void:
         .set_delay(lifetime * 0.5) \
         .set_ease(Tween.EASE_IN)
 
-    tween.finished.connect(queue_free)
+    tween.finished.connect(hide)  # pooled: hide, never free — the spawner keeps reusing this node
 ```
 
 ### C# — DamageNumber scene (single instance)
@@ -65,6 +72,8 @@ public partial class DamageNumber : Label
     [Export] public Color CriticalColor { get; set; } = new(1.0f, 0.3f, 0.1f);
     [Export] public Color NormalColor { get; set; } = new(1.0f, 1.0f, 1.0f);
 
+    private Tween _tween;
+
     public void ShowDamage(int amount, bool isCritical = false)
     {
         Text = isCritical ? $"!{amount}" : amount.ToString();
@@ -76,7 +85,11 @@ public partial class DamageNumber : Label
 
     private void PlayAnimation()
     {
+        // A recycled label may still be running its previous tween, which would hide it early.
+        if (_tween != null && _tween.IsValid())
+            _tween.Kill();
         var tween = CreateTween();
+        _tween = tween;
         tween.SetParallel(true);
 
         // Rise upward
@@ -89,7 +102,7 @@ public partial class DamageNumber : Label
             .SetDelay(Lifetime * 0.5f)
             .SetEase(Tween.EaseType.In);
 
-        tween.Finished += QueueFree;
+        tween.Finished += Hide; // pooled: hide, never free — the spawner keeps reusing this node
     }
 }
 ```
@@ -188,7 +201,7 @@ EventBus.damage_dealt.connect(func(pos: Vector2, amount: int, crit: bool) -> voi
 
 ```csharp
 // In the HUD root or the DamageNumberSpawner's _Ready:
-EventBus.Instance.DamageDealt += (Vector2 pos, int amount, bool crit) =>
+GetNode<EventBus>("/root/EventBus").DamageDealt += (Vector2 pos, int amount, bool crit) =>
 {
     GetNode<DamageNumberSpawner>("DamageNumbersLayer/DamageNumberSpawner")
         .Spawn(pos, amount, crit);

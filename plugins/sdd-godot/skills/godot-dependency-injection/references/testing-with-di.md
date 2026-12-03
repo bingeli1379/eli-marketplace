@@ -12,12 +12,19 @@ Injectable dependencies make tests trivial: swap the real service for a stub or 
 ### GDScript (using GUT)
 
 ```gdscript
-# stub_audio.gd — a lightweight stand-in for AudioManager
+# stub_audio.gd — a lightweight stand-in for the AudioManager autoload.
+# It must extend AudioService (the script that declares class_name AudioService,
+# registered as autoload "AudioManager") to fit the typed `@export var audio: AudioService`;
+# a plain Node is rejected. The class_name cannot be AudioManager: that hides the autoload.
 class_name StubAudio
-extends Node
+extends AudioService
 
 var last_sfx: String = ""
 var play_count: int = 0
+
+func _ready() -> void:
+    pass  # skip loading the real sfx library
+
 
 func play_sfx(key: String) -> void:
     last_sfx = key
@@ -63,19 +70,22 @@ func test_died_signal_emitted_at_zero_health() -> void:
 
 ### C# (using GdUnit4)
 
-GdUnit4 supports C# since v4.4. Note: GdUnit4 signal assertions use `AssertSignal` rather than GUT's `watch_signals` / `assert_signal_emitted`. If a node emits a Godot signal from a C# `async Task` method, GDScript callers cannot `await` that task directly — emit a Godot signal at completion and `await` the signal instead.
+The GdUnit4 *plugin* supports C# since v4.4 (the plugin's version, not Godot's). Pin `gdUnit4.api` 4.3.x on Godot 4.3; 5.x needs Godot 4.4+, and these suites create nodes, so on 5.x mark them `[RequireGodotRuntime]`. Note: GdUnit4 signal assertions use `AssertSignal` rather than GUT's `watch_signals` / `assert_signal_emitted`. If a node emits a Godot signal from a C# `async Task` method, GDScript callers cannot `await` that task directly — emit a Godot signal at completion and `await` the signal instead.
 
 ```csharp
 using GdUnit4;
 using static GdUnit4.Assertions;
 
-// StubAudio.cs — a lightweight stand-in for AudioManager
-public partial class StubAudio : Node
+// StubAudio.cs — a lightweight stand-in for the AudioManager autoload.
+// It must be an AudioService to fit the typed Audio property, so PlaySfx is virtual there.
+public partial class StubAudio : AudioService
 {
     public string LastSfx { get; private set; } = "";
     public int PlayCount { get; private set; } = 0;
 
-    public void PlaySfx(string key)
+    public override void _Ready() { }   // skip loading the real sfx library
+
+    public override void PlaySfx(string key)
     {
         LastSfx = key;
         PlayCount++;
@@ -84,6 +94,7 @@ public partial class StubAudio : Node
 ```
 
 ```csharp
+using System.Threading.Tasks;
 using GdUnit4;
 using static GdUnit4.Assertions;
 
@@ -122,13 +133,13 @@ public partial class HealthComponentTest
     }
 
     [TestCase]
-    public void TakeDamage_AtZeroHealth_EmitsDiedSignal()
+    public async Task TakeDamage_AtZeroHealth_EmitsDiedSignal()
     {
-        var signalAssert = AssertSignal(_health).IsEmitted(nameof(HealthComponent.SignalName.Died));
+        AssertSignal(_health).StartMonitoring();
 
         _health.TakeDamage(100);
 
-        signalAssert.WithTimeout(100);
+        await AssertSignal(_health).IsEmitted(HealthComponent.SignalName.Died).WithTimeout(100);
     }
 }
 ```
