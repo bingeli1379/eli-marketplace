@@ -15,7 +15,7 @@ Audit prompt files — a skill, an agent, an output style, or the references and
 
 ---
 
-**Input**: target files as arguments, or auto-detect via git. One flag, **`--report-only`**: surface every finding, touch no file.
+**Input**: target files as arguments, or auto-detect via git. One flag, **`--report-only`**: surface every finding, change no audited file.
 
 **Two finding vocabularies, deliberately not merged** — they carry different fix policies:
 - Text-pass findings: **SAFE / RISKY / BROKEN / NOTE**. RISKY and BROKEN are fixed without asking, looping to ALL SAFE; NOTEs never.
@@ -37,7 +37,7 @@ Audit prompt files — a skill, an agent, an output style, or the references and
 
    **Per-lens scoping**: Lens A applies to files describing a multi-step procedure that mutates state — ordering, git ops, file writes, dispatch, resume, a dependency graph; a pure knowledge skill skips Lens A only. Lens B applies to every target and the repo around it.
 
-   **Batching**: when the set is larger than one pass carries, order by blast radius — files other files read come first — and take a batch at a time; each batch runs steps 2 through 7 in full (with `--report-only` it still fixes nothing), then continue into the next unless stopped. While files are pending, the header carries `第 K 批` and how many are untouched, and `### 沒審到` lists them as `待審（下一批）` — that list is the resume input, since the run stores progress nowhere else. **A set one run cannot finish is declared before the first batch**, worked highest-blast-radius first, and stopped at a batch boundary with every remaining file listed; a run that pushes on until context runs out leaves no `待審` list and reads as full coverage.
+   **Batching**: when the set is larger than one pass carries, order by blast radius — files other files read come first — and take a batch at a time. Each batch runs steps 2 through 7 in full (with `--report-only` it still fixes nothing), except that step 6, produce the audit report, runs once, after the last batch, over every batch's findings. **Go from one batch straight into the next in the same turn: a batch boundary is a checkpoint, never an exit, and the run is done only when no in-scope file is left.** A run this long can outlast its own context, and a compacted context drops earlier findings without a trace, so at each batch boundary append that batch's findings and fixes, in step 6's line shapes, to a run file in the session's scratch or temp directory, outside the audited repo — not an audited file, so `--report-only` writes it too — and build step 6's report from that file. Before the first batch, say the set's size and the run file's path in the conversation, so a run that is cut off is legible as one and a compacted context still knows where its findings are. Only a real interruption — the user stops it, or a limit the run cannot work past — ends it early; it then reports what the run file holds, with every untouched file in `### 沒審到` as `待審（被中斷）`, which is the resume input. Judging the set too large and leaving the rest for a next batch is not an interruption. Observed: runs stopped after their first batch and handed the remaining files back as `待審（下一批）` while nothing had cut them off.
 
    **Deterministic backstop — run each available check before any prose pass**, and name in the report whichever did not run and why:
    - **`claude plugin validate <plugin-root>`** when the target is in a plugin and the `claude` CLI is reachable. The only check that catches a **frontmatter block that is not valid YAML** (usual cause: an unquoted `description:` containing a colon followed by a space — YAML reads it as a new key, `name` and `description` are silently dropped, and the skill never triggers). It reports one such failure per plugin; re-run after each fix. Skip for a non-plugin target and record the skip.
@@ -74,7 +74,7 @@ Audit prompt files — a skill, an agent, an output style, or the references and
 
 ````
    ## 審查報告
-   <N> 檔（in-scope <M>）· <總數> 個問題，修掉 <X>（其中 <D> 個是抉擇）· **<Y> 個要你回答** · <第 K 批、還有 R 檔待審 — 只有分批時才寫> · <本輪改動造成 | 既有缺陷被翻出來 | 前一輪的修改帶出來的>
+   <N> 檔（in-scope <M>）· <總數> 個問題，修掉 <X>（其中 <D> 個是抉擇）· **<Y> 個要你回答** · <被中斷、還有 R 檔待審 — 只有被中斷時才寫> · <本輪改動造成 | 既有缺陷被翻出來 | 前一輪的修改帶出來的>
 
    ### 各檔
    | 檔 | 問題 | 已修 | 待回答 |
@@ -106,7 +106,7 @@ Audit prompt files — a skill, an agent, an output style, or the references and
    - `### 要你回答` — `無` when empty, **and it usually is**. The first finding section because it is the only one that costs the reader work. Admissible only for a fact that lives outside every file you can read — whether the user wants the capability at all, a business or product constraint they hold. "Two valid designs" is `### 我做的抉擇`, decided and applied; a finding parked here that one more file would have resolved is the failure this section exists to prevent.
    - `### 我做的抉擇` — `無` when empty. Every judgement call you resolved: what you picked, what you rejected, one line of why. Above `### 已修` because a call they might overrule outranks a fix they will accept. Each is listed here and nowhere else, and still counts inside `已修 <X>` — `<D>` is a subset of `<X>`.
    - `### 各檔` — a table of the files with findings, `⚠️` rows (still need the reader) first, then `✅` (everything fixed); the glyph prefixes the path inside the file cell, **two glyphs only**, an em dash for a zero count. Close with one sentence counting the clean files and naming the consulted files that produced none.
-   - `### 沒審到` — admissible only as a limit of the method, never of effort: Lens B's grep blind spot (two untouched files duplicating each other), a criterion the missing diff makes N/A, a body the repo does not own (an upstream-synced skill), an unavailable deterministic check, an excluded role (a CHANGELOG, an archived report), and a PLAUSIBLE finding with what blocked its verification. **An in-scope file you did not audit is not admissible** — its only line here is `待審（下一批）`.
+   - `### 沒審到` — admissible only as a limit of the method, never of effort: Lens B's grep blind spot (two untouched files duplicating each other), a criterion the missing diff makes N/A, a body the repo does not own (an upstream-synced skill), an unavailable deterministic check, an excluded role (a CHANGELOG, an archived report), and a PLAUSIBLE finding with what blocked its verification. **An in-scope file you did not audit is not admissible** — its only line here is `待審（被中斷）`, on a run that was actually cut off.
 
    **Under `--report-only` the same skeleton carries the unfixed work, since a caller (`/improve-skill`) reads it as its work list**: `### 已修（<X>）` becomes `### 待修（<n>）`, each line the defect, the fix it needs, and its severity; `### 我做的抉擇` holds the call you would make, worded as a recommendation, not as applied; the header reads `修掉 0（report-only）` with no `<D>` count, since nothing was applied for it to be a subset of, and `### 各檔` rows are all `⚠️`. With no slot for an unfixed finding, a report-only run invents its own heading (observed). **Invoked by a caller, the report goes back to that caller and the caller's flow resumes** — it is not the end of the turn.
 
