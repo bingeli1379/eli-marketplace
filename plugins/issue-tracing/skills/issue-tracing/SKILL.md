@@ -368,5 +368,5 @@ The URL's filter (or alert condition) **is the user's scope and intent** — you
 - **Same-name service across clusters is the default, not the exception.** A service may run in multiple tiers (RKE / GKE / VM / multi-region) at once. Anchor on prod config (hostname / DNS / IP from the caller's source) before touching metrics — see `references/infra-metrics.md`.
 - **Project → repo mapping is per-user.** Resolve from the known root (working dir / add-dir / the environment's local-repo convention). Never hardcode paths in this skill and never persist them to memory.
 - **Honor user-mentioned excluded indices.** Exclude patterns the user says to skip; include them only if explicitly asked.
-- **Output language order is fixed**: Traditional Chinese first (full), English second (super-short two lines). No language headings. Order: Root Cause → Impact → How to Resolve → Unknowns.
+- **Output language order is fixed**: Traditional Chinese first (full), English second (super-short two lines). No language headings. Section order is the one `references/report.md` sets, including its benign-noise variant's own order.
 - **Warning level**: include only when the originating signal is warning-level or the user asks. Always count warning separately from error/fatal.
