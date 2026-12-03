@@ -8,6 +8,8 @@
 #   `update-skills.sh --drift` can still report what upstream changed since the fork
 #   (read-only) and `--snapshot` can reset the baseline in skills/.baselines/<skill>.md.
 #   Omit both when the upstream is gone for good — there is nothing left to track.
+# filename:               — the upstream file to sync or diff when it is not SKILL.md (a
+#   differently cased skill.md, or a reference file / README a skill was folded into).
 
 # Vue / Frontend (from vuejs-ai/skills — Vue best-practices by core team)
 vue-best-practices:
@@ -63,10 +65,13 @@ unocss:
 vitepress:
   repo: https://github.com/antfu/skills
   path: skills/vitepress
-# turborepo: original because upstream removed the skill from antfu/skills (2026-12); the local
-# copy is kept as-is.
+# turborepo: from Vercel's own repo after antfu/skills dropped it (2026-12). It carries no docs
+# of its own; it points the model at the docs bundled in the installed `turbo` package, which
+# match the project's version. Only turbo 2.11.5 and later bundle them; vue-engineer carries the
+# fallback for older installs.
 turborepo:
-  repo: original
+  repo: https://github.com/vercel/turborepo
+  path: skills/turborepo
 
 # VueUse (from vueuse/skills — official org)
 vueuse-functions:
@@ -85,10 +90,13 @@ tailwindcss:
   path: cli/kits/tailwindcss/skills/tailwindcss
 
 # .NET
-# clean-architecture: original because upstream folded it into the architecture-advisor skill
-# as a reference file (2026-12), no longer a skill; the local copy is kept as-is.
+# clean-architecture: original because upstream folded the skill into its architecture-advisor
+# skill as a reference file (2026-12). The local body is kept; drift tracks that reference file.
 clean-architecture:
   repo: original
+  upstream: https://github.com/codewithmukesh/dotnet-claude-kit
+  upstream_path: skills/architecture-advisor/references
+  filename: clean-architecture.md
 ef-core:
   repo: https://github.com/codewithmukesh/dotnet-claude-kit
   path: skills/ef-core
@@ -99,10 +107,13 @@ minimal-api:
   repo: original
   upstream: https://github.com/codewithmukesh/dotnet-claude-kit
   upstream_path: skills/minimal-api
-# ddd: original because upstream folded it into the architecture-advisor skill as a reference
-# file (2026-12), no longer a skill; the local copy is kept as-is.
+# ddd: original because upstream folded the skill into its architecture-advisor skill as a
+# reference file (2026-12). The local body is kept; drift tracks that reference file.
 ddd:
   repo: original
+  upstream: https://github.com/codewithmukesh/dotnet-claude-kit
+  upstream_path: skills/architecture-advisor/references
+  filename: ddd.md
 # error-handling: forked because upstream points at its own modular-slices skill, which is not
 # bundled here; the local body names it as upstream-only instead of linking a missing file.
 error-handling:
@@ -239,10 +250,14 @@ gke-workload-scaling:
 differential-review:
   repo: https://github.com/trailofbits/skills
   path: plugins/differential-review/skills/differential-review
-# insecure-defaults: original because upstream plugins/insecure-defaults no longer ships a
-# SKILL.md (2026-12); the local copy is kept as-is.
+# insecure-defaults: original because upstream turned it into a command-driven plugin with no
+# SKILL.md (2026-12). The local body is kept; drift tracks the plugin README, whose category
+# table is where upstream adds a new class of insecure default.
 insecure-defaults:
   repo: original
+  upstream: https://github.com/trailofbits/skills
+  upstream_path: plugins/insecure-defaults
+  filename: README.md
 sharp-edges:
   repo: https://github.com/trailofbits/skills
   path: plugins/sharp-edges/skills/sharp-edges
