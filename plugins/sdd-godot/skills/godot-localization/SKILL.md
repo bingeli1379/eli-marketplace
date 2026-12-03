@@ -52,8 +52,8 @@ ITEM_COLLECTED,%s collected!,%s sebráno!,%s gesammelt!,%sを入手！
 Save as `translations.csv` in your project. Godot auto-detects the format on import.
 
 **Import settings** (Import dock):
-- **Delimiter**: Comma (default) or Tab
-- **Translations** section: enable/disable individual locales
+- **Delimiter**: Comma (default), Semicolon, or Tab
+- **Compress**: on by default — stores an `OptimizedTranslation`, skipped for files that use `?context`/`?plural` (§10)
 
 ### PO Format (Gettext)
 
@@ -163,14 +163,15 @@ var collected_text: String = tr("ITEM_COLLECTED") % item_name
 # Pluralization (Godot 4.x)
 var count := 5
 var msg: String = tr_n("ONE_ENEMY", "MANY_ENEMIES", count)
-# Requires PO files with plural forms
+# Needs plural forms in the translation: PO, or CSV `?plural` rows on Godot 4.6+ (§10)
 ```
 
 ### C#
 
 ```csharp
 string labelText = Tr("MENU_START");
-string healthText = string.Format(Tr("PLAYER_HEALTH"), currentHealth);
+// string.Format ignores GDScript-style %d — substitute it yourself.
+string healthText = Tr("PLAYER_HEALTH").Replace("%d", currentHealth.ToString());
 
 // Pluralization
 string msg = TrN("ONE_ENEMY", "MANY_ENEMIES", count);
@@ -218,6 +219,8 @@ public void SetLanguage(string localeCode)
 string current = TranslationServer.GetLocale();
 ```
 
+> **Godot 4.8+:** `OS.get_preferred_locales()` (C#: `OS.GetPreferredLocales()`) returns the user's locales in order of preference, each in the form `language_Script_COUNTRY_VARIANT@extra`. For a first-run default, walk it and take the first entry that matches a locale you ship (`TranslationServer.compare_locales()` scores a match), rather than trusting `OS.get_locale()` alone.
+
 ### Language Selection Menu
 
 ```gdscript
@@ -255,125 +258,17 @@ func _on_language_selected(index: int) -> void:
 
 ## 5. Right-to-Left (RTL) Support
 
-For Arabic, Hebrew, Persian, and other RTL languages.
+Arabic, Hebrew, and Persian need `layout_direction` on Controls (`LOCALE` auto-follows the current locale), `structured_text_type` so URLs and paths do not fully reverse, and a font covering the script — Godot's default font does not. Re-apply layout direction whenever the locale changes. `TranslationServer` has **no signals** — override `_notification` and watch for `Node.NOTIFICATION_TRANSLATION_CHANGED` (`MainLoop` has a constant of the same name). Since you never subscribe, there is no handler to disconnect.
 
-### Enabling RTL
-
-```gdscript
-# On any Control node
-control.layout_direction = Control.LAYOUT_DIRECTION_RTL
-
-# Or set globally in Project Settings:
-# Internationalization → Rendering → Text Direction → RTL
-```
-
-### Per-Control Settings
-
-| Property | Purpose |
-|----------|---------|
-| `layout_direction` | `LTR`, `RTL`, `LOCALE` (auto from current locale), `INHERITED` |
-| `text_direction` | On Label/RichTextLabel: override text direction |
-| `structured_text_type` | Handles special structures (URLs, paths, email) that shouldn't fully reverse |
-
-### RichTextLabel BBCode for Mixed Direction
-
-```gdscript
-# Force LTR for a number or URL inside RTL text
-rich_text.text = "النتيجة: [ltr]100/200[/ltr]"
-```
-
-### C# parity
-
-```csharp
-// LocaleAwarePanel.cs — flip layout direction on locale change.
-using Godot;
-
-public partial class LocaleAwarePanel : Control
-{
-    public override void _Ready()
-    {
-        ApplyLayoutForLocale();
-        TranslationServer.Singleton.LocaleChanged += ApplyLayoutForLocale;
-    }
-
-    public override void _ExitTree()
-    {
-        // TranslationServer outlives every scene — without this, each panel
-        // leaks a delegate reference for the process lifetime.
-        TranslationServer.Singleton.LocaleChanged -= ApplyLayoutForLocale;
-    }
-
-    private void ApplyLayoutForLocale()
-    {
-        string locale = TranslationServer.Singleton.GetLocale();
-        bool isRtl = TextServerManager.GetPrimaryInterface().IsLocaleRightToLeft(locale);
-        LayoutDirection = isRtl
-            ? Control.LayoutDirectionEnum.Rtl
-            : Control.LayoutDirectionEnum.Ltr;
-    }
-}
-
-// RichTextLabel mixed-direction — same BBCode as GDScript, assigned in C#.
-public partial class ScoreLabel : RichTextLabel
-{
-    public void SetArabicScore(int score, int max)
-    {
-        BbcodeEnabled = true;
-        Text = $"النتيجة: [ltr]{score}/{max}[/ltr]";
-    }
-}
-```
-
-### Font Requirements
-
-RTL scripts need fonts covering the relevant Unicode ranges — Godot's default font doesn't cover Arabic/Hebrew. Import Noto Sans Arabic (or similar) and assign via Theme.
+Full recipes, per-control property table, BBCode for mixed direction, and the C# `LocaleAwarePanel`: [references/rtl-support.md](references/rtl-support.md)
 
 ---
 
 ## 6. Locale-Aware Formatting
 
-### Numbers
+GDScript has no locale-aware digit grouping or date formatting — `"%d" % 1234567` is always `1234567`, so you group digits by hand (`TextServer.format_number()` only converts the digits to the locale's numeral system). C# does have it: look up a `CultureInfo` from `TranslationServer.GetLocale()` (swap `_` for `-`) and use `ToString("N"/"C"/"d", culture)`.
 
-```gdscript
-# Locale-appropriate number formatting
-var formatted: String = "%d" % 1234567
-# Always outputs "1234567" — GDScript doesn't locale-format numbers
-
-# Locale-aware formatting helper:
-func format_number(value: int) -> String:
-    var s := str(value)
-    var result := ""
-    var count := 0
-    for i in range(s.length() - 1, -1, -1):
-        if count > 0 and count % 3 == 0:
-            result = "," + result  # or "." for European locales
-        result = s[i] + result
-        count += 1
-    return result
-```
-
-### Dates and Times
-
-Godot has no built-in locale-aware date formatting — use `Time.get_datetime_dict_from_system()` and format manually per locale.
-
-### C#
-
-```csharp
-using Godot;
-using System.Globalization;
-
-public partial class LocaleFormatter : Node
-{
-    public string FormatNumber(double value)
-    {
-        var culture = CultureInfo.GetCultureInfo(TranslationServer.GetLocale().Replace("_", "-"));
-        return value.ToString("N", culture);
-    }
-
-    // FormatCurrency/FormatDate follow the same pattern: same culture lookup with
-    // ToString("C", culture) / ToString("d", culture).
-}
-```
+Both helpers in full: [references/locale-formatting.md](references/locale-formatting.md)
 
 ---
 
@@ -414,39 +309,25 @@ ITEM_SWORD_DESC          # Inventory item description
 |---------|-------|-----|
 | Translation key shows instead of text | Translation file not registered in Project Settings | Add to Project Settings → Localization → Translations |
 | Text doesn't update on locale switch | Using string literals instead of `tr()` | Wrap all user-facing strings in `tr()` |
-| Label shows key after scene change | Translation resource not loaded yet | Register translations in Project Settings (not at runtime) |
+| Label shows key after scene change | Translation added at runtime by code that has not run yet in this scene | Register translations in Project Settings (not at runtime) |
 | RTL text renders LTR | `layout_direction` not set | Set to `RTL` or `LOCALE` on root Control |
 | Font doesn't display characters | Missing Unicode range in font | Import a font covering the target script (Noto Sans recommended) |
-| Pluralization doesn't work with CSV | CSV doesn't support plural forms | Use PO format for languages with complex plural rules |
+| Pluralization doesn't work with CSV | Before Godot 4.6 CSV has no plural forms; on 4.6+ the `?plural` column or continuation rows are missing | On 4.6+ add a `?plural` column (§10); before 4.6 use PO |
 | `%s` in translation shows literal `%s` | Using `tr()` result as key instead of formatting it | Use `tr("KEY") % value`, not `tr("KEY" % value)` |
 
 ---
 
 ## 9. Editor Locale Preview (Godot 4.5+)
 
-Godot 4.5 adds a live locale preview to the editor — see how your UI looks in any configured locale (translated text, RTL layout, font changes) without running the game.
+Godot 4.5 adds a **Preview Translation** submenu to the 2D editor's **View** menu: the editor viewport re-renders in any loaded locale, so you catch overflow from longer translations and verify RTL layout without entering Play mode. Editor-only — it does not affect exported builds.
 
-### How to Use
-
-1. Open **Project → Project Settings → Internationalization**.
-2. Find the **Preview Language** dropdown.
-3. Select a locale from the list of registered translations (e.g., `ja`, `cs`, `ar`).
-4. The editor viewport updates immediately to reflect the selected locale.
-
-### Benefits
-
-- Spot layout issues from longer translated text without entering Play mode.
-- Verify RTL layout direction for Arabic, Hebrew, and Persian.
-- Confirm Control nodes with text properties use `tr()` keys (untranslated keys show as-is in non-English preview).
-- Faster translation QA — iterate directly in the editor.
-
-> Reset to the default locale via the blank or `en` entry in the **Preview Language** dropdown. The preview is editor-only and doesn't affect exported builds.
+Steps and QA benefits: [references/editor-preview.md](references/editor-preview.md)
 
 ---
 
 ## 10. CSV Plural and Context Support (Godot 4.6+)
 
-Godot 4.6 extends CSV translation with three optional header columns — `?context`, `?plural`, `?pluralrule` — bringing context disambiguation and simple one/other plurals (previously PO-only) to CSV. Languages with 3+ plural forms (Russian, Polish, Arabic) still need PO format with full `msgstr[n]` plural arrays.
+Godot 4.6 extends CSV translation with two optional header columns — `?context` and `?plural` — plus an optional `?pluralrule` row, bringing context disambiguation and plurals (previously PO-only) to CSV. Extra plural forms go on continuation rows with an empty key, so languages with 3+ forms (Russian, Polish, Arabic) work too. Automatic Control translation skips these rows — call `tr()` / `tr_n()` yourself.
 
 Column reference, example CSV, and `tr()` / `tr_n()` usage (GDScript + C#): [references/csv-plural-context.md](references/csv-plural-context.md).
 
@@ -463,7 +344,7 @@ Column reference, example CSV, and `tr()` / `tr_n()` usage (GDScript + C#): [ref
 - [ ] Format strings (`%s`, `%d`) are applied AFTER `tr()`, not before
 - [ ] Translation keys follow a consistent naming convention
 - [ ] UI layout adapts to longer/shorter text in different languages (no hardcoded widths)
-- [ ] PO format is used for languages with complex plural rules
-- [ ] Editor Locale Preview (Internationalization → Preview Language) used for translation QA instead of test runs (Godot 4.5+)
+- [ ] Plural forms are provided for every target language — PO, or CSV `?plural` rows on Godot 4.6+
+- [ ] Editor Locale Preview (2D editor View → Preview Translation) used for translation QA instead of test runs (Godot 4.5+)
 - [ ] CSV `?context` column used when the same key has different meanings in different UI contexts (Godot 4.6+)
-- [ ] CSV `?plural` / `?pluralrule` columns used for simple one/other plurals; PO format used for 3+ plural forms (Godot 4.6+)
+- [ ] CSV plurals use a `?plural` column with one continuation row per extra plural form (`?pluralrule` row only to override a locale's rule) (Godot 4.6+)

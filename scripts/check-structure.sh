@@ -123,7 +123,7 @@ fi
 # use `references/x` / `templates/x`; plugin-level reads need ${CLAUDE_PLUGIN_ROOT}/skills/...
 while IFS= read -r hit; do
   warn "possible wrong-base bundled read: $hit"
-done < <(grep -rnE '(Read|Load|Open) [^`]{0,40}`skills/' plugins/*/skills plugins/*/agents 2>/dev/null | grep -v 'CLAUDE_PLUGIN_ROOT')
+done < <(grep -rnE --exclude-dir=.baselines '(Read|Load|Open) [^`]{0,40}`skills/' plugins/*/skills plugins/*/agents 2>/dev/null | grep -v 'CLAUDE_PLUGIN_ROOT')
 
 # ---- 7. reference integrity (dangling .md mentions, step citations, orphan files) ----
 # The regression class that keeps recurring: a reference file gets renamed, or a skill's
@@ -138,6 +138,8 @@ done < <(grep -rnE '(Read|Load|Open) [^`]{0,40}`skills/' plugins/*/skills plugin
 # Batched on purpose: one grep per assertion over the whole tree, not one per file. The
 # per-file version spawned ~3000 greps and took 15s+ — slow enough that the check starts
 # getting skipped, which costs more than it finds. (No associative arrays: macOS ships bash 3.2.)
+# skills/.baselines/ holds upstream bodies verbatim (update-skills.sh --snapshot): their paths
+# point into the upstream repo and are never edited here, so every recursive scan excludes it.
 
 skill_dir_of() {  # the skills/<name> dir owning a file, whether it is SKILL.md or a reference
   # parameter expansion, not dirname/basename: those are external processes, and at ~2000 calls
@@ -174,7 +176,7 @@ while IFS= read -r line; do
   [[ -z "$line" ]] && continue
   f="${line%%:*}"; md="${line#*:}"; md="${md##*/}"
   resolves "$(skill_dir_of "$f")" "$md" || err "dangling reference path '$md' in $f"
-done < <(grep -rHoE '(references|templates|agents)/[A-Za-z0-9._-]+\.md' plugins/*/skills 2>/dev/null | sort -u)
+done < <(grep -rHoE --exclude-dir=.baselines '(references|templates|agents)/[A-Za-z0-9._-]+\.md' plugins/*/skills 2>/dev/null | sort -u)
 
 # The set of upstream-mirrored skills (SOURCES.yaml `repo:` is a URL), shared by 7b and 7d.
 # Membership is tested with bash pattern matching, NOT `grep <<<` — a herestring plus a grep
@@ -207,7 +209,7 @@ while IFS= read -r line; do
   nsteps=$(grep -cE '^[0-9]+\. \*\*' "$sdir/SKILL.md")
   (( nsteps > 0 && n > nsteps )) \
     && err "glued citation 'step$n' in $f, but $sdir has only $nsteps steps"
-done < <(grep -rHoE '[Ss]tep[0-9]+' plugins/*/skills 2>/dev/null | sort -u)
+done < <(grep -rHoE --exclude-dir=.baselines '[Ss]tep[0-9]+' plugins/*/skills 2>/dev/null | sort -u)
 
 # 7d. a skill-level reference file nobody in the plugin points at (WARN). One pass per plugin
 # collecting every .md name it mentions, then a set lookup. Upstream-mirrored skills are
@@ -215,8 +217,11 @@ done < <(grep -rHoE '[Ss]tep[0-9]+' plugins/*/skills 2>/dev/null | sort -u)
 # pointer added there is lost and the warning would never clear.
 for p in plugins/*/; do
   # all three spellings count as a mention: a bare `name.md`, a path-shaped `references/name.md`,
-  # and a based one `${CLAUDE_SKILL_DIR}/references/name.md` — the form the authoring rules ask for
-  mentioned=$(grep -rhoE '`[A-Za-z0-9._/${}-]+\.md`' "$p" 2>/dev/null | tr -d '`' | sed -E 's|.*/||' | sort -u)
+  # and a based one `${CLAUDE_SKILL_DIR}/references/name.md` — the form the authoring rules ask for.
+  # A markdown link target `](references/name.md)` counts too: forked upstream bodies point that way.
+  mentioned=$( { grep -rhoE '`[A-Za-z0-9._/${}-]+\.md`' "$p" 2>/dev/null | tr -d '`'
+                 grep -rhoE '\]\([A-Za-z0-9._/${}-]+\.md\)' "$p" 2>/dev/null | sed -E 's|^\]\(||; s|\)$||'
+               } | sed -E 's|.*/||' | sort -u)
   mentioned_set=$'\n'"$mentioned"$'\n'
   for r in "$p"skills/*/references/*.md; do
     [[ -f "$r" ]] || continue

@@ -21,6 +21,8 @@ Choose the right serialization strategy for your data type. All examples target 
 | Resource .tres    | Editor-integrated data          | Yes      | Yes            | **NOT secure — never load untrusted files** |
 | Resource .res     | Fast binary data                | No       | Yes            | **NOT secure — never load untrusted files** |
 
+When you recommend a strategy, name the one you rejected and the factor that decided it — "JSON, not Resource files, because saves are user-writable and loading a Resource can run code". A format picked without a named alternative cannot be overruled.
+
 > **Security warning:** Loading `.tres` or `.res` files executes arbitrary GDScript embedded in the resource. Never load Resource files from untrusted sources (user-uploaded files, downloaded mods). Use ConfigFile or JSON for user-generated save data.
 
 ---
@@ -45,7 +47,7 @@ Choose the right serialization strategy for your data type. All examples target 
 
 ## 4. Save Architecture Pattern
 
-For larger games, attach a `SaveableComponent` to each persistent node. Each component declares `save_callable` and `load_callable`. The save manager iterates components by ID, calls each one's save callable, builds a master Dictionary.
+For larger games, attach a `SaveableComponent` to each persistent node. Each component holds a stable `save_id` and two callables, `serialize` and `deserialize`, and joins the `saveable` group. The save manager walks that group, calls each `serialize`, and builds a master Dictionary keyed by `save_id`.
 
 > See [references/save-architecture.md](references/save-architecture.md) for the full `SaveableComponent` + save-manager implementation.
 

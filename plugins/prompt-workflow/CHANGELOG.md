@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.31] - 2026-12-03
+
+### Fixed
+- `/review-skill` reviews the whole set in one run, however many files it has, and gives one report at the end instead of stopping after the first batch and handing the rest back. Progress is written to a file as it goes, so a long run does not lose findings, and only a run you actually stop lists the files it never reached.
+
 ## [0.2.30] - 2026-11-18
 
 ### Changed

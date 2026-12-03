@@ -23,7 +23,7 @@ Four collision-object types (the last three extend `PhysicsBody2D`/`3D`):
 | `RigidBody2D/3D` | Physics engine | Crates, projectiles, debris, ragdolls |
 | `CharacterBody2D/3D` | Code | Players, enemies, NPCs (see **player-controller**) |
 
-Every collision object needs at least one `CollisionShape2D`/`3D` (or `CollisionPolygon2D`/`3D`) child. **Jolt Physics is the default 3D engine since 4.4** (non-experimental from 4.6) — see Section 8. 2D always uses GodotPhysics.
+Every collision object needs at least one `CollisionShape2D`/`3D` (or `CollisionPolygon2D`/`3D`) child. **Jolt Physics is built in since 4.4 (experimental, opt-in) and is the default 3D engine for projects created in 4.6+** — see Section 8; existing projects keep GodotPhysics until switched. 2D always uses GodotPhysics.
 
 > **Critical rule:** NEVER scale collision shapes or physics bodies via `scale`. Use the shape's own size parameters (radius, extents, height) — scaling breaks collision accuracy.
 
@@ -73,7 +73,7 @@ Use `_integrate_forces(state)` instead of `_physics_process()` to read/modify a 
 
 ## 4. Area2D/3D
 
-Areas detect overlaps and override physics properties within their bounds. They do NOT produce collision responses — bodies pass through them. Connect `body_entered` / `body_exited` for body overlaps; use `area_entered` / `area_exited` for Area-to-Area (hitbox vs hurtbox — see **component-system**). Areas can also override gravity (zero-G zones, point gravity / black holes), `linear_damp` / `angular_damp` (water, slow-mo), and redirect audio to a specific `AudioBus`. When multiple areas overlap, `priority` decides order; pick a `space_override` mode (`COMBINE`, `REPLACE`, `COMBINE_REPLACE`, `REPLACE_COMBINE`).
+Areas detect overlaps and override physics properties within their bounds. They do NOT produce collision responses — bodies pass through them. An area reports a body only when `monitoring` is on and its `collision_mask` includes the body's `collision_layer` — a mismatch is the usual reason `body_entered` never fires, so name both settings even when the defaults (layer 1, mask 1) happen to match. Connect `body_entered` / `body_exited` for body overlaps; use `area_entered` / `area_exited` for Area-to-Area (hitbox vs hurtbox — see **component-system**). Areas can also override gravity (zero-G zones, point gravity / black holes), `linear_damp` / `angular_damp` (water, slow-mo), and redirect audio to a specific `AudioBus`. When multiple areas overlap, `priority` decides order; pick a `space_override` mode (`COMBINE`, `REPLACE`, `COMBINE_REPLACE`, `REPLACE_COMBINE`).
 
 > See [references/area-recipes.md](references/area-recipes.md) for the GDScript + C# overlap-detection canonical example, the space-override mode reference table, and zero-G + point-gravity recipes.
 
@@ -89,39 +89,13 @@ Areas detect overlaps and override physics properties within their bounds. They 
 | `Circle` / `Sphere` | Balls, projectiles, simple characters, trigger zones |
 | `Capsule` (2D & 3D) | Characters — rounded, slides over edges |
 | `Segment2D` / — | Thin walls, laser beams |
-| `SeparationRay2D` / — | Character ground snapping |
-| `WorldBoundary2D` / — | Infinite floor/wall/ceiling |
-| — / `Cylinder3D` | Pillars, barrels (Jolt only — unstable on GodotPhysics) |
+| `SeparationRay2D` / `3D` | Character ground snapping |
+| `WorldBoundary2D` / `3D` | Infinite floor/wall/ceiling |
+| — / `Cylinder3D` | Pillars, barrels (known bugs on GodotPhysics — prefer Jolt) |
 
-### Convex vs Concave
+Prefer primitives for dynamic bodies. `ConvexPolygonShape` is fast but cannot express holes or inward curves; `ConcavePolygonShape` is accurate for level geometry but is **StaticBody-only** and the slowest. Never translate, rotate, or scale a CollisionShape node — an untransformed shape unlocks a broad-phase optimization. Godot 4.7+ adds `one_way_collision_direction` for sideways one-way platforms.
 
-| Type | Usable with | Cost | Notes |
-|---|---|---|---|
-| Primitive | All bodies | Cheapest | Always prefer for dynamic bodies |
-| `ConvexPolygonShape` | All bodies | Fast | No holes or inward curves |
-| `ConcavePolygonShape` | **StaticBody only** | Slowest | Accurate for level geometry; no volume |
-
-**Generate shapes:** for 3D, `MeshInstance3D` → **Mesh** menu → Create Single Convex / Multiple Convex (V-HACD) / Trimesh (ConcavePolygonShape). For 2D, `Sprite2D` → **Sprite2D** menu → Create CollisionPolygon2D Sibling (adjust Simplification / Shrink / Grow).
-
-### Performance Rules
-
-Favor primitives for dynamic bodies; minimize shape count per body (each costs narrow-phase checks); never translate/rotate/scale CollisionShape nodes (see §1) — a non-transformed shape enables broad-phase optimization; concave shapes only on StaticBodies (O(n) triangle checks); multiple shapes on one body don't collide with each other (expected, not a bug); shapes must be direct children — indirect children are ignored.
-
-### One-Way Collision Direction (Godot 4.7+)
-
-`CollisionShape2D.one_way_collision_direction: Vector2` (default `Vector2(0, 1)`) sets a custom pass-through direction for 2D one-way platforms. `PhysicsServer2D.body_set_shape_as_one_way_collision()` gains a matching optional `direction: Vector2 = Vector2(0, 1)` parameter.
-
-```gdscript
-var shape: CollisionShape2D = $CollisionShape2D
-shape.one_way_collision = true
-shape.one_way_collision_direction = Vector2(1, 0)  # Sideways one-way wall (default: Vector2(0, 1))
-```
-
-```csharp
-var shape = GetNode<CollisionShape2D>("CollisionShape2D");
-shape.OneWayCollision = true;
-shape.OneWayCollisionDirection = new Vector2(1, 0); // Sideways one-way wall (default: Vector2(0, 1))
-```
+Convex/concave cost table, shape-generation menus, the full performance rules, and the 4.7+ one-way direction API (GDScript + C#): [references/collision-shapes.md](references/collision-shapes.md)
 
 ---
 
@@ -142,29 +116,15 @@ Name layers in **Project Settings → Layer Names → 2D Physics** (or 3D Physic
 
 ## 7. Raycasting and Physics Queries
 
-### RayCast2D/3D Nodes (Simple Per-Frame Rays)
+Two ways to cast: a `RayCast2D`/`RayCast3D` child node (casts every physics frame; read `is_colliding()`, `get_collider()`, `get_collision_point()`, `get_collision_normal()`), or an on-demand `intersect_ray(PhysicsRayQueryParameters2D/3D.create(from, to))` on `direct_space_state` (`query.exclude = [get_rid()]` to skip self). **Query inside `_physics_process()`** — the space is locked during the physics step. `PhysicsDirectSpaceState` also offers `intersect_point`, `intersect_shape`, `cast_motion`, `collide_shape`, `get_rest_info`. **Godot 4.8+:** each has an allocation-free `*_into` variant filling a reusable result object ([recipe](references/raycasting-recipes.md#allocation-free-queries-godot-48)); `RigidBody2D/3D.get_velocity_at_position()` gives a point's velocity.
 
-Add a `RayCast2D` / `RayCast3D` as a child node — it casts every physics frame automatically. Read with `is_colliding()` and `get_collider()` / `get_collision_point()` / `get_collision_normal()`.
-
-> See [references/raycasting-recipes.md](references/raycasting-recipes.md) for the GDScript + C# RayCast node example.
-
-### Code-Based Raycasting (PhysicsDirectSpaceState)
-
-For on-demand queries, access the space state via `get_world_2d().direct_space_state` (or `get_world_3d()`) and call `intersect_ray(query)` with `PhysicsRayQueryParameters2D/3D.create(from, to)`. Set `query.exclude = [get_rid()]` to skip self, `query.collision_mask` to filter layers. **Only safe inside `_physics_process()`** — the physics space is locked during rendering.
-
-> See [references/raycasting-recipes.md](references/raycasting-recipes.md) for the full GDScript + C# code-based raycast example with self-exclusion and mask filtering, plus the 3D mouse-picking recipe.
-
-### Ray Result, Other Queries, 3D Mouse Picking
-
-The `intersect_ray` result dictionary contains `position`, `normal`, `collider`, `collider_id`, `rid`, `shape`. `PhysicsDirectSpaceState` also supports `intersect_point` (overlapping shapes at a point), `intersect_shape` (area query), `cast_motion` (shape sweep), `collide_shape` (contact points), `get_rest_info` (resting collision info). For 3D mouse picking, `Camera3D.project_ray_origin(screen_pos)` + `project_ray_normal(screen_pos)` builds the ray.
-
-> See [references/raycasting-recipes.md](references/raycasting-recipes.md) for the full mouse-picking recipe (GDScript + C#).
+> See [references/raycasting-recipes.md](references/raycasting-recipes.md) for the RayCast node and code-based raycast examples (GDScript + C#), the `intersect_ray` result keys, `query.exclude` / `collision_mask` filtering, and 3D mouse picking.
 
 ---
 
 ## 8. Jolt Physics
 
-Jolt is a built-in alternative physics engine, the **default for new 3D projects** since Godot 4.4. **(Godot 4.6+)** Jolt is no longer marked experimental and is the confirmed stable default for all new 3D projects.
+Jolt is a built-in alternative physics engine, available since Godot 4.4 as an experimental opt-in. **(Godot 4.6+)** Jolt is no longer marked experimental and is the default for newly created 3D projects; projects upgraded from earlier versions keep `DEFAULT` (GodotPhysics3D) until changed.
 
 ### Enabling Jolt
 
@@ -172,7 +132,7 @@ Jolt is a built-in alternative physics engine, the **default for new 3D projects
 
 ### Why & Differences
 
-**Wins:** better stacking stability, reliable `CylinderShape3D`, better `SoftBody3D`, optional thread-safe mode, active-edge detection (fixes ghost collisions).
+**Wins:** better stacking stability, `CylinderShape3D` without GodotPhysics' known cylinder bugs, better `SoftBody3D`, active-edge detection (reduces ghost collisions).
 
 > See [references/jolt-differences.md](references/jolt-differences.md) for the behavioral differences from GodotPhysics (stabilization, collision margins, single-body joints, `face_index`, unsupported joint properties).
 
@@ -182,7 +142,7 @@ Jolt is a built-in alternative physics engine, the **default for new 3D projects
 
 ## 9. Physics Interpolation
 
-Smooths visual motion between physics ticks, eliminating "staircase" jitter when tick rate ≠ frame rate. Enable in **Project Settings → Physics → Common → Physics Interpolation**. **Godot 4.5+** restructured the 3D interpolation pipeline (`RenderingServer` → `SceneTree`) for more accurate results in nested transforms — no API change, automatic improvement on upgrade.
+Smooths visual motion between physics ticks, eliminating "staircase" jitter when tick rate ≠ frame rate. Enable in **Project Settings → Physics → Common → Physics Interpolation** (4.3 interpolates 2D only; 3D from 4.4). **Godot 4.5+** restructured the 3D interpolation pipeline (`RenderingServer` → `SceneTree`) for more accurate results in nested transforms — no API change, automatic improvement on upgrade.
 
 ### Core Rules
 
@@ -194,7 +154,7 @@ Smooths visual motion between physics ticks, eliminating "staircase" jitter when
 
 ### Camera Interpolation
 
-Cameras need special handling under physics interpolation. Make the camera independent (or `top_level = true`), update it in `_process()` (not `_physics_process()`), and read the target's smooth position with `get_global_transform_interpolated()`.
+Cameras need special handling under physics interpolation. Make the camera independent (or `top_level = true`), update it in `_process()` (not `_physics_process()`), and read the target's smooth position with `Node3D.get_global_transform_interpolated()` (4.4+).
 
 > See [references/interpolation-camera.md](references/interpolation-camera.md) for the full smooth-follow Camera3D recipe (GDScript + C#).
 
@@ -220,7 +180,7 @@ Godot 4.5+ adds `apply_central_impulse()` / `apply_central_force()` for `RigidBo
 
 ---
 
-## 13. Troubleshooting Physics Issues
+## 12. Troubleshooting Physics Issues
 
 Symptom → causes & fixes quick table covering tunneling, wobbly stacks, scaled shapes, tile collision bumps, unstable cylinders, the physics spiral of death, and float-precision issues far from origin.
 
@@ -228,7 +188,7 @@ Symptom → causes & fixes quick table covering tunneling, wobbly stacks, scaled
 
 ---
 
-## 14. Implementation Checklist
+## 13. Implementation Checklist
 
 - [ ] Dynamic bodies use primitive collision shapes; concave shapes only on StaticBodies
 - [ ] Collision layers named in Project Settings; layer/mask set correctly per body

@@ -8,6 +8,8 @@
 #   `update-skills.sh --drift` can still report what upstream changed since the fork
 #   (read-only) and `--snapshot` can reset the baseline in skills/.baselines/<skill>.md.
 #   Omit both when the upstream is gone for good — there is nothing left to track.
+# filename:               — the upstream file to sync or diff when it is not SKILL.md (a
+#   differently cased skill.md, or a reference file / README a skill was folded into).
 
 # Vue / Frontend (from vuejs-ai/skills — Vue best-practices by core team)
 vue-best-practices:
@@ -63,8 +65,12 @@ unocss:
 vitepress:
   repo: https://github.com/antfu/skills
   path: skills/vitepress
+# turborepo: from Vercel's own repo after antfu/skills dropped it (2026-12). It carries no docs
+# of its own; it points the model at the docs bundled in the installed `turbo` package, which
+# match the project's version. Only turbo 2.11.5 and later bundle them; vue-engineer carries the
+# fallback for older installs.
 turborepo:
-  repo: https://github.com/antfu/skills
+  repo: https://github.com/vercel/turborepo
   path: skills/turborepo
 
 # VueUse (from vueuse/skills — official org)
@@ -84,21 +90,36 @@ tailwindcss:
   path: cli/kits/tailwindcss/skills/tailwindcss
 
 # .NET
+# clean-architecture: original because upstream folded the skill into its architecture-advisor
+# skill as a reference file (2026-12). The local body is kept; drift tracks that reference file.
 clean-architecture:
-  repo: https://github.com/codewithmukesh/dotnet-claude-kit
-  path: skills/clean-architecture
+  repo: original
+  upstream: https://github.com/codewithmukesh/dotnet-claude-kit
+  upstream_path: skills/architecture-advisor/references
+  filename: clean-architecture.md
 ef-core:
   repo: https://github.com/codewithmukesh/dotnet-claude-kit
   path: skills/ef-core
+# minimal-api: forked because upstream points at its own modular-slices, openapi and
+# architecture-advisor skills, which are not bundled here; the local body names them as
+# upstream-only instead of linking a missing file.
 minimal-api:
-  repo: https://github.com/codewithmukesh/dotnet-claude-kit
-  path: skills/minimal-api
+  repo: original
+  upstream: https://github.com/codewithmukesh/dotnet-claude-kit
+  upstream_path: skills/minimal-api
+# ddd: original because upstream folded the skill into its architecture-advisor skill as a
+# reference file (2026-12). The local body is kept; drift tracks that reference file.
 ddd:
-  repo: https://github.com/codewithmukesh/dotnet-claude-kit
-  path: skills/ddd
+  repo: original
+  upstream: https://github.com/codewithmukesh/dotnet-claude-kit
+  upstream_path: skills/architecture-advisor/references
+  filename: ddd.md
+# error-handling: forked because upstream points at its own modular-slices skill, which is not
+# bundled here; the local body names it as upstream-only instead of linking a missing file.
 error-handling:
-  repo: https://github.com/codewithmukesh/dotnet-claude-kit
-  path: skills/error-handling
+  repo: original
+  upstream: https://github.com/codewithmukesh/dotnet-claude-kit
+  upstream_path: skills/error-handling
 caching:
   repo: https://github.com/codewithmukesh/dotnet-claude-kit
   path: skills/caching
@@ -142,9 +163,14 @@ python-anti-patterns:
   path: plugins/python-development/skills/python-anti-patterns
 
 # LLM application (from wshobson/agents — llm-application-dev plugin, MIT)
+# prompt-engineering-patterns: forked because upstream teaches zero-shot "Let's think step by
+# step" and "explain your reasoning" unconditionally. On models with built-in reasoning that is
+# redundant, and on current Claude models a prompt asking for the reasoning in the response may be
+# declined as `reasoning_extraction`; the local body scopes CoT prompting to models without it.
 prompt-engineering-patterns:
-  repo: https://github.com/wshobson/agents
-  path: plugins/llm-application-dev/skills/prompt-engineering-patterns
+  repo: original
+  upstream: https://github.com/wshobson/agents
+  upstream_path: plugins/llm-application-dev/skills/prompt-engineering-patterns
 llm-evaluation:
   repo: https://github.com/wshobson/agents
   path: plugins/llm-application-dev/skills/llm-evaluation
@@ -173,7 +199,7 @@ database-schema-design:
 # description narrows the trigger so it does not compete with sql-query-optimization.
 postgres-pro:
   repo: https://github.com/jeffallan/claude-skills
-  path: skills/postgres-pro
+  path: plugin/skills/postgres-pro
 
 # sqlserver-diagnostics: the DMV query set from vince-winkintel/sql-server-skills (MIT, bundled
 # LICENSE kept). `original` because we did NOT adopt it as-is — the upstream skill's index
@@ -197,36 +223,41 @@ mongodb-query-optimizer:
 # DevOps
 devops-engineer:
   repo: https://github.com/Jeffallan/claude-skills
-  path: skills/devops-engineer
+  path: plugin/skills/devops-engineer
 kubernetes-specialist:
   repo: https://github.com/Jeffallan/claude-skills
-  path: skills/kubernetes-specialist
+  path: plugin/skills/kubernetes-specialist
 gitlab-glab:
   repo: https://github.com/henricook/claude-glab-skill
   path: .
 
 # GKE / Workloads (from google/skills — Google's official Agent Skills repo).
-# Only the workload-level skills an application developer reaches for; the plugin's other 26
+# Only the workload-level skills an application developer reaches for; the other GKE skills
 # cover cluster provisioning, networking, upgrades, multi-tenancy and AI/TPU inference, which
-# are platform-team surfaces. Paths point INTO the google-cloud-gke plugin: the repo also keeps
-# a byte-identical copy under skills/cloud/, and the plugin is the tree Google is developing.
+# are platform-team surfaces. Paths point at skills/cloud/: Google dropped the google-cloud-gke
+# plugin (2026-12), and that tree is now the only copy.
 gke-workload-troubleshooting:
   repo: https://github.com/google/skills
-  path: plugins/cloud/google-cloud-gke/skills/gke-workload-troubleshooting
+  path: skills/cloud/gke-workload-troubleshooting
 gke-reliability:
   repo: https://github.com/google/skills
-  path: plugins/cloud/google-cloud-gke/skills/gke-reliability
+  path: skills/cloud/gke-reliability
 gke-workload-scaling:
   repo: https://github.com/google/skills
-  path: plugins/cloud/google-cloud-gke/skills/gke-workload-scaling
+  path: skills/cloud/gke-workload-scaling
 
 # Security
 differential-review:
   repo: https://github.com/trailofbits/skills
   path: plugins/differential-review/skills/differential-review
+# insecure-defaults: original because upstream turned it into a command-driven plugin with no
+# SKILL.md (2026-12). The local body is kept; drift tracks the plugin README, whose category
+# table is where upstream adds a new class of insecure default.
 insecure-defaults:
-  repo: https://github.com/trailofbits/skills
-  path: plugins/insecure-defaults/skills/insecure-defaults
+  repo: original
+  upstream: https://github.com/trailofbits/skills
+  upstream_path: plugins/insecure-defaults
+  filename: README.md
 sharp-edges:
   repo: https://github.com/trailofbits/skills
   path: plugins/sharp-edges/skills/sharp-edges
@@ -255,14 +286,19 @@ accessibility:
 performance:
   repo: https://github.com/addyosmani/web-quality-skills
   path: skills/performance
+# core-web-vitals: forked because upstream reads its sibling performance skill by a relative
+# path, which does not resolve across plugins (performance lives in sdd core, this skill in
+# sdd-vue); the local body loads that skill by name.
 core-web-vitals:
-  repo: https://github.com/addyosmani/web-quality-skills
-  path: skills/core-web-vitals
+  repo: original
+  upstream: https://github.com/addyosmani/web-quality-skills
+  upstream_path: skills/core-web-vitals
 
 # Workflow
+# conventional-commits: original because the upstream repo Jamie-BitFlight/claude_skills no
+# longer exists (2026-12); the local copy is kept as-is.
 conventional-commits:
-  repo: https://github.com/Jamie-BitFlight/claude_skills
-  path: plugins/conventional-commits/skills/conventional-commits
+  repo: original
 
 # Canvas / 2D Game
 pixi-js:

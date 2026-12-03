@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.15.2] - 2026-12-03
+
+### Fixed
+- Reports name things by what they actually are (the service, the log line, the query) instead of labels made up during the investigation, so someone who did not follow the investigation can read them.
+- The benign-noise report keeps its own section order instead of being forced into the full incident layout.
+
 ## [1.15.1] - 2026-11-15
 
 ### Fixed

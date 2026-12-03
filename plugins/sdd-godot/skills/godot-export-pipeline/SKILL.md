@@ -8,7 +8,7 @@ user-invocable: false
 
 All examples target Godot 4.3+ with no deprecated APIs. GDScript is shown first, C# follows where applicable.
 
-> **Related skills:** **godot-testing** for CI/CD test integration, **godot-optimization** for pre-export performance checks, **responsive-ui** for platform-specific resolution settings, **mobile-development** for Android/iOS export specifics.
+> **Related skills:** **godot-testing** for CI/CD test integration, **godot-optimization** for pre-export performance checks, **responsive-ui** for platform-specific resolution settings, **mobile-development** for Android/iOS export specifics, **web-export** for browser builds and hosting.
 
 ---
 
@@ -24,7 +24,7 @@ Required one-time setup per platform:
 
 ### export_presets.cfg
 
-Godot writes `export_presets.cfg` to the project root. Commit this file — it is safe and contains no secrets. Secrets (codesigning passwords, keystore passwords) must **never** be committed; use environment variables instead.
+Godot writes `export_presets.cfg` to the project root. Commit this file: options marked secret (keystore and codesign paths and passwords, the encryption key) go to `.godot/export_credentials.cfg` instead, which must **never** be committed. In CI, supply them via env vars such as `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD`.
 
 Example preset structure (Windows release):
 
@@ -55,8 +55,6 @@ texture_format/s3tc_bptc=true
 texture_format/etc2_astc=false
 binary_format/architecture="x86_64"
 codesign/enable=false
-codesign/identity=""
-codesign/password=""
 codesign/timestamp=true
 codesign/timestamp_server_url=""
 codesign/digest_algorithm=1
@@ -84,9 +82,9 @@ ssh_remote_deploy/run_script="#!/usr/bin/env bash\nexport DISPLAY=:0\n\"{temp_di
 ssh_remote_deploy/cleanup_script="#!/usr/bin/env bash\nkill $(pgrep -x -f \"{temp_dir}/{exe_name} {cmd_args}\")\nrm -rf \"{temp_dir}\""
 ```
 
-> Godot regenerates `export_presets.cfg` on every editor save. Do not hand-edit it while the editor is open.
+> The editor rewrites `export_presets.cfg` whenever a preset changes. Do not hand-edit it while the editor is open.
 
-> ⚠️ **Changed in Godot 4.7:** The "runnable" flag moved out of export presets — `runnable=` (shown in the example above for 4.3–4.6) is no longer a per-preset property in `export_presets.cfg`; the editor now tracks which preset is runnable separately. Don't be surprised when the line disappears from the file after saving in a 4.7 editor. See [GH-114930](https://github.com/godotengine/godot/pull/114930).
+> ⚠️ **Changed in Godot 4.7:** The "runnable" flag moved out of export presets — `runnable=` (shown in the example above for 4.3–4.6) is no longer a per-preset property in `export_presets.cfg`; a 4.7 editor writes a top-level `[runnable_presets]` section (platform name → preset name) in the same file, and still reads the legacy key. Don't be surprised when the line disappears from the file after saving in a 4.7 editor. See [GH-114930](https://github.com/godotengine/godot/pull/114930).
 
 > **Godot 4.7+:** Sparse PCK exports (patch packs) support encrypting the file index, complementing the existing `encrypt_pck` / `encrypt_directory` preset options. ([GH-113920](https://github.com/godotengine/godot/pull/113920))
 
@@ -97,11 +95,13 @@ ssh_remote_deploy/cleanup_script="#!/usr/bin/env bash\nkill $(pgrep -x -f \"{tem
 | Platform  | Key Setting / Consideration                                                                                                                      |
 |-----------|--------------------------------------------------------------------------------------------------------------------------------------------------|
 | **Windows** | Set `application/icon` (.ico file). Codesigning requires a `.pfx` certificate; set `codesign/enable=true` and supply `codesign/identity` + `codesign/password` via env vars. Without codesigning, Windows SmartScreen will warn users. |
-| **Linux**   | No codesigning required. After export, run `chmod +x MyGame.x86_64` on the binary. Ship as a tarball or AppImage for distribution. |
-| **macOS**   | Requires notarization for Gatekeeper to allow launch without warning. Set `codesign/enable=true` and `notarization/enable=true`. Provide the `codesign/identity` (Apple Developer ID). The `Info.plist` entries (bundle ID, version, display name, privacy usage descriptions) are set under `application/*` options in the preset. Notarization is done post-export via `xcrun notarytool`. |
-| **Web**     | Requires `SharedArrayBuffer` for multi-threading — the web server must send `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` headers. Disable threads (`rendering/threads/thread_model=0`) if hosting on a server you cannot configure. Exported output is a `.html` + `.js` + `.wasm` + `.pck` bundle. |
+| **Linux**   | No codesigning required. The binary is written executable (0755); re-run `chmod +x` if an upload or archive step drops the bit. Ship as a tarball or AppImage for distribution. |
+| **macOS**   | Requires notarization for Gatekeeper to allow launch without warning. Set `codesign/codesign` (rcodesign, or Xcode codesign on a Mac) and `notarization/notarization` (rcodesign or Xcode notarytool); the export submits for notarization. `Info.plist` entries are `application/*` (bundle ID, version) and `privacy/*` (usage descriptions). |
+| **Web**     | Compatibility renderer only, and no C#. The preset's `variant/thread_support` is off by default (Godot 4.3+), so the build runs on any static host; a threaded build needs `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` headers. Exported output is a `.html` + `.js` + `.wasm` + `.pck` bundle. Details: **web-export**. |
 | **Android** | Requires a keystore for release signing. Set `keystore/release` to the `.keystore` path and supply `keystore/release_user` + `keystore/release_password` via env vars. Declare permissions in the preset under `permissions/*`. Set `package/unique_name` to a reverse-DNS string (e.g., `com.studio.mygame`). |
-| **iOS**     | Requires a valid Apple provisioning profile (`.mobileprovision`). Set `application/bundle_identifier`, `codesign/identity`, and `application/provisioning_profile`. Distribution builds require an App Store distribution certificate. |
+| **iOS**     | Requires a valid Apple provisioning profile (`.mobileprovision`). Set `application/bundle_identifier`, `application/code_sign_identity_release`, and `application/provisioning_profile_uuid_release`. Distribution builds require an App Store distribution certificate. |
+
+> **Godot 4.8+:** Windows, Linux and macOS presets gain `debug/export_debug_symbols`, which ships a `.debugsymbols` file (`.dSYM` on macOS) beside the executable; it needs a same-named symbols file next to the export template. Android gains `gradle_build/minification` (R8, release builds).
 
 ---
 
@@ -159,7 +159,7 @@ packer.Flush();
 | `--export-release "Preset Name" path` | Export using release template |
 | `--export-debug "Preset Name" path` | Export using debug template |
 | `--export-pack "Preset Name" path` | Export .pck resource pack only |
-| `--quit-after N` | Quit after N milliseconds (rarely needed for export) |
+| `--quit-after N` | Quit after N main-loop iterations (rarely needed for export) |
 
 > The preset name in the CLI flag must match `name=` in `export_presets.cfg` exactly, including capitalisation and spaces.
 
@@ -175,66 +175,9 @@ See [references/ci-cd-github-actions.md](references/ci-cd-github-actions.md) for
 
 ## 5. Versioning
 
-### Reading the Version at Runtime
+Set the version in `application/config/version` and read it at runtime with `ProjectSettings.get_setting()`. To inject a version from git at export time, run a `--script` tool (a script extending `SceneTree`) that calls `git describe --tags --always --dirty` through `OS.execute()` before the export step. Tags follow Semantic Versioning (`v1.2.3`).
 
-Store the version string in **Project → Project Settings → Application → Config → Version**. Then read it anywhere:
-
-```gdscript
-# version_label.gd
-extends Label
-
-func _ready() -> void:
-    text = "v" + ProjectSettings.get_setting("application/config/version", "dev")
-```
-
-```csharp
-// VersionLabel.cs
-using Godot;
-
-public partial class VersionLabel : Label
-{
-    public override void _Ready()
-    {
-        Text = "v" + ProjectSettings.GetSetting("application/config/version", "dev").AsString();
-    }
-}
-```
-
-### Auto-Versioning from Git Tags
-
-Tag your release commit, then inject the version at export time. The CI workflow above does this via `sed`, but you can also run a pre-export GDScript tool (EditorScript) if you prefer to keep it in-engine:
-
-```gdscript
-# tools/inject_version.gd  — run with: godot --headless --script tools/inject_version.gd
-@tool
-extends EditorScript
-
-func _run() -> void:
-    var git_output: Array = []
-    var exit_code := OS.execute("git", ["describe", "--tags", "--always", "--dirty"], git_output)
-    if exit_code != 0:
-        push_error("inject_version: git describe failed")
-        return
-
-    var version: String = (git_output[0] as String).strip_edges()
-    ProjectSettings.set_setting("application/config/version", version)
-    var err := ProjectSettings.save()
-    if err != OK:
-        push_error("inject_version: failed to save project.godot — error %d" % err)
-    else:
-        print("inject_version: set version to '%s'" % version)
-```
-
-Run it as part of a CI step before the export step:
-
-```bash
-godot --headless --script tools/inject_version.gd
-godot --headless --export-release "Windows Desktop" build/windows/MyGame.exe
-```
-
-### Version Tag Convention
-
-Use [Semantic Versioning](https://semver.org/) tags: `v1.2.3`. `git describe` then produces `v1.2.3-4-gabcdef` for commits after a tag, giving you fully traceable builds.
+> See [references/versioning.md](references/versioning.md) for the runtime version label, the `inject_version.gd` tool, and the tag convention.
 
 ---
 
@@ -244,32 +187,32 @@ Use [Semantic Versioning](https://semver.org/) tags: `v1.2.3`. `git describe` th
 
 **Steam** requires three pieces: the Steamworks SDK (non-redistributable, keep out of public repos), the [GodotSteam](https://godotsteam.com/) addon for engine bindings, and depot configurations driven by `steamcmd +run_app_build app_build.vdf`. Steam integration is outside the export pipeline itself.
 
-See [references/distribution-itch-steam.md](references/distribution-itch-steam.md) for full butler install instructions, channel naming table, the `deploy-itch` GitHub Actions job, and the Steam component breakdown.
+See [references/distribution-itch-steam.md](references/distribution-itch-steam.md) for full butler install instructions, channel naming table, the `deploy-itch` GitHub Actions job, and the Steam component breakdown. For the release side — the 21-day app-fee wait, the two-week Coming Soon minimum, review times, store asset sizes, demo and Next Fest deadlines, and discount rules — see [references/steam-release-planning.md](references/steam-release-planning.md).
 
 ---
 
 ## 7. Shader Baker (Godot 4.5+)
 
-Godot 4.5 introduces the **Shader Baker**, an export-time tool that pre-compiles shaders for the target platform. Without it, shaders compile at runtime on first use, causing visible hitches when new materials are first rendered in-game. The Shader Baker eliminates this stutter by doing the work at export time.
+Godot 4.5 introduces the **Shader Baker**, an export-time tool that pre-compiles shaders for the target platform. It mainly shortens first-launch load time, most on Direct3D 12 and Metal where shader conversion is slow. It does not remove pipeline-compilation stutter, which still needs pipeline precompilation.
 
 ### Enabling
 
-In **Project → Export**, open a preset and locate the **Shader Baker** section. Enable it and configure target backends (Vulkan, D3D12, Metal, GLES3) as needed.
+In **Project → Export**, open a preset and locate the **Shader Baker** section. Tick **Enabled** (`shader_baker/enabled`, off by default). There is no backend picker: it bakes for the target platform's `rendering/rendering_device/driver` setting, on the Forward+ and Mobile renderers only.
 
-> The Shader Baker increases export build time but has no effect on game download size or runtime memory. The pre-compiled cache is embedded in the `.pck` file.
+> The Shader Baker makes exports slightly slower and the PCK a few megabytes larger. The baked shaders are embedded in the `.pck` file.
 
 ### Impact by Platform
 
 | Platform | Backend | Benefit |
 |----------|---------|---------|
-| macOS / Apple Silicon | Metal | Up to 20x load time reduction on complex shader graphs |
-| Windows | D3D12 | Eliminates D3D12 pipeline state compilation stalls |
-| Mobile (Android/iOS) | GLES3 | Faster first-render on mid-range hardware |
-| Linux / Windows | Vulkan | Moderate improvement; Vulkan caches vary by driver |
+| macOS / iOS | Metal | Largest gain — skips the slow SPIR-V → Metal shader conversion at first load |
+| Windows | D3D12 | Large gain — skips SPIR-V → DXIL conversion; pipeline creation still happens at runtime |
+| Android (Mobile renderer) | Vulkan | Shorter first load; no effect on the Compatibility (GLES3) renderer |
+| Linux / Windows | Vulkan | Smaller improvement — Vulkan consumes SPIR-V directly |
 
 ### CI Workflow Note
 
-The Shader Baker runs automatically when exporting via the editor GUI or CLI (`--export-release`). No extra steps are needed in CI — it is controlled by the preset configuration, not a separate CLI flag.
+The Shader Baker runs automatically when exporting via the editor GUI or CLI (`--export-release`). It is controlled by the preset, not a separate CLI flag. Caveat: the editor can only bake for drivers its own OS supports — a Linux runner bakes Vulkan only, so D3D12 presets need a Windows runner and Metal presets a macOS runner.
 
 ```bash
 # Shader Baker runs as part of normal export (no extra flag needed).
@@ -280,27 +223,9 @@ godot --headless --export-release "Windows Desktop" build/windows/MyGame.exe
 
 ## 8. Windows Export — Native Resource Editing (Godot 4.5+)
 
-Before Godot 4.5, modifying `.exe` metadata (version info, icon, copyright, company name) on Windows required the external `rcedit` tool. Godot 4.5 handles all of this natively at export time — no `rcedit` download or configuration needed.
+Godot 4.5+ writes `.exe` metadata (version, icon, copyright, company) natively from the preset's `application/*` fields — no external `rcedit` download, so drop any CI `rcedit` step. Earlier versions need `rcedit`.
 
-### What is Edited Natively
-
-| Export Preset Field | Effect on .exe |
-|---------------------|---------------|
-| `application/file_version` | File version shown in Properties → Details |
-| `application/product_version` | Product version |
-| `application/company_name` | Company name |
-| `application/product_name` | Product name |
-| `application/file_description` | Description |
-| `application/copyright` | Legal copyright |
-| `application/icon` | `.ico` file embedded as the executable icon |
-
-### Setup
-
-1. Open **Project → Export** → Windows Desktop preset.
-2. Fill in the `application/*` fields under **Application** in the preset options.
-3. Export normally — Godot writes the metadata into the `.exe` directly.
-
-> **Removing rcedit from CI:** If your project previously downloaded `rcedit` in CI and called it as a post-export step, you can remove that step. The fields in the export preset replace it entirely for Godot 4.5+.
+> See [references/windows-resource-editing.md](references/windows-resource-editing.md) for the field table, icon formats and setup.
 
 ---
 
@@ -311,14 +236,15 @@ Before Godot 4.5, modifying `.exe` metadata (version info, icon, copyright, comp
 - [ ] Secrets (keystore passwords, codesign passwords, API keys) stored in env vars or CI secrets, never in the file
 - [ ] Each preset has a unique `name=` that matches the CLI `--export-release` argument exactly
 - [ ] Output directories created before the export command runs (`mkdir -p`)
-- [ ] Linux binary marked executable after export (`chmod +x`)
+- [ ] Linux binary still executable after packaging (`chmod +x` if the bit was lost)
 - [ ] `application/config/version` in project.godot is populated at export time from a git tag
-- [ ] Web export: hosting server sends `COOP` + `COEP` headers if threads are enabled
+- [ ] Web export: thread support left off, or the host sends `COOP` + `COEP` headers (see **web-export**)
 - [ ] Android release preset uses a signed keystore, not the debug keystore
 - [ ] macOS builds intended for distribution are codesigned and notarized
 - [ ] Artifacts are uploaded per-platform in CI so individual platform builds can be downloaded
 - [ ] itch.io channels follow the naming convention (windows, linux, macos, web, android)
 - [ ] Butler API key stored as a CI secret, not hardcoded
 - [ ] Steam depot configs are kept out of public repositories
-- [ ] Shader Baker enabled in export presets for macOS, D3D12, and mobile targets (Godot 4.5+)
+- [ ] Steam launch date checked against the fixed lead times (21-day fee wait, two-week Coming Soon, 7-business-day reviews)
+- [ ] Shader Baker enabled for D3D12 and Metal targets (Forward+/Mobile only), exported from a Windows / macOS host respectively (Godot 4.5+)
 - [ ] Windows `.exe` metadata (version, icon, company name) set in the export preset — rcedit no longer required (Godot 4.5+)

@@ -427,6 +427,7 @@ Context: {context}
 Question: {question}
 Answer:""",
 
+    # For models without built-in reasoning only; see SKILL.md → 2. Chain-of-Thought Prompting
     'multi_hop': """Answer the question by reasoning across multiple facts.
 
 Facts: {facts}

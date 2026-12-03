@@ -43,7 +43,7 @@ public partial class Player : CharacterBody3D
     public void TakeDamage(int amount)
     {
         _health -= amount;
-        GetNode<AudioManager>("/root/AudioManager").PlaySfx("hurt");        // hard dependency
+        GetNode<AudioService>("/root/AudioManager").PlaySfx("hurt");        // hard dependency
         GetNode<UIManager>("/root/UIManager").UpdateHealthBar(_health);     // hard dependency
         if (_health <= 0)
             GetNode<GameState>("/root/GameState").RecordDeath();            // hard dependency
@@ -55,7 +55,7 @@ public partial class Enemy : CharacterBody3D
 {
     public void Attack()
     {
-        GetNode<AudioManager>("/root/AudioManager").PlaySfx("attack");      // same dependency again
+        GetNode<AudioService>("/root/AudioManager").PlaySfx("attack");      // same dependency again
     }
 }
 ```
@@ -83,9 +83,9 @@ public partial class Enemy : CharacterBody3D
 
 ## 3. Autoloads as Singletons
 
-Register a script in **Project Settings → Autoload** for global access (`AudioManager.play_sfx(...)`, `GameState.score = 100`). Best for cross-cutting concerns: audio, save state, event bus, settings. Resist autoloading domain-specific systems (those should be scene-injected).
+Register a script in **Project Settings → Globals → Autoload** for global access (`AudioManager.play_sfx(...)`, `GameState.score = 100`). Best for cross-cutting concerns: audio, save state, event bus, settings. Resist autoloading domain-specific systems (those should be scene-injected).
 
-> See [references/autoloads.md](references/autoloads.md) for the full AudioManager example (SFX + crossfade music) in GDScript + C#.
+> See [references/autoloads.md](references/autoloads.md) for the full AudioManager example (SFX + crossfade music) in GDScript + C#. The script's `class_name` (`AudioService`) must differ from the autoload name (`AudioManager`), or Godot reports `hides an autoload singleton`; type injected references as `AudioService`.
 
 ---
 
@@ -99,7 +99,7 @@ Expose collaborator nodes as `@export var health_component: HealthComponent`, th
 
 ## 5. Service Locator Pattern
 
-A central registry autoload mapping `String` keys to service instances. Services register themselves at `_ready()`, deregister at `_exit_tree()`, consumers call `ServiceLocator.get(name)`. Useful when you want flexible runtime swap of implementations (testing, mods, A/B variants).
+A central registry autoload mapping `String` keys to service instances. Services register themselves at `_ready()`, deregister at `_exit_tree()`, consumers call `ServiceLocator.get_service(name)`. Useful when you want flexible runtime swap of implementations (testing, mods, A/B variants).
 
 > See [references/service-locator.md](references/service-locator.md) for the full Service Locator (GDScript + C#) with typed helper methods.
 
@@ -244,7 +244,7 @@ Does a parent scene own both the consumer and the dependency?
 ```gdscript
 # BAD — crashes if the @export was never set in the editor
 func take_damage(amount: int) -> void:
-    audio.play_sfx("hurt")   # NullReferenceError if audio was not wired
+    audio.play_sfx("hurt")   # "Nonexistent function 'play_sfx' in base 'Nil'" if audio was not wired
 
 # GOOD — guard or assert clearly
 func take_damage(amount: int) -> void:

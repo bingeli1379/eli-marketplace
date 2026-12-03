@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.1.5] - 2026-12-03
+
+### Changed
+- DevOps, Docker, Kubernetes and GKE skills are updated to their latest upstream guidance, including new GitLab CI and container publishing references.
+
 ## [1.1.4] - 2026-11-15
 
 ### Fixed

@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.28.2] - 2026-12-03
+
+### Fixed
+
+- Research findings documents name code by its own symbols and paths, not by labels made up while scanning.
+- An implementing agent that runs the full test suite no longer tries to fix a test that was already failing before its change; it names that test in its report instead.
+- The performance review loads the Core Web Vitals guidance by name, so it no longer follows a link that leads nowhere when the Vue pack is installed separately.
+- The Clean Architecture and DDD skills trigger on what you are doing rather than on a recommendation from a tool that is not part of this plugin.
+
+### Changed
+
+- Bundled skills are updated to their latest upstream versions, including the security review skills and the web performance skill.
+- Skills whose upstream source was removed or moved keep working from the local copy, and the ones that still have an upstream home are checked against it for future changes.
+
 ## [3.28.1] - 2026-12-02
 
 ### Fixed

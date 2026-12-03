@@ -1,12 +1,10 @@
 ---
 name: clean-architecture
 description: >
-  Clean Architecture for .NET applications. Covers the 4-project layout (Domain,
-  Application, Infrastructure, Api), dependency inversion, use case handlers,
-  domain entities with behavior, and infrastructure as a plugin.
-  Load this skill when building a project with Clean Architecture, discussing
-  layered architecture, dependency inversion, use cases, or when the
-  architecture-advisor recommends Clean Architecture.
+  Use when building or discussing a .NET project with Clean Architecture or a
+  layered architecture — the 4-project layout (Domain, Application,
+  Infrastructure, Api), dependency inversion, use case handlers, domain entities
+  with behavior, infrastructure as a plugin.
 user-invocable: false
 ---
 

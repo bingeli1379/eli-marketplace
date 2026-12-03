@@ -1,12 +1,10 @@
 ---
 name: ddd
 description: >
-  Domain-Driven Design tactical patterns for .NET applications. Covers aggregates,
-  aggregate roots, value objects, domain events, domain services, strongly-typed IDs,
-  and repository patterns for aggregate persistence.
-  Load this skill when implementing DDD, working with aggregates, value objects,
-  domain events, bounded contexts, or when the architecture-advisor recommends
-  DDD + Clean Architecture. Pair with the clean-architecture skill.
+  Use when implementing Domain-Driven Design in .NET — aggregates, aggregate roots,
+  value objects, domain events, domain services, strongly-typed IDs, bounded
+  contexts, repositories for aggregate persistence, or DDD on top of Clean
+  Architecture.
 user-invocable: false
 ---
 

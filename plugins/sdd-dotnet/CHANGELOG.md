@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.5] - 2026-12-03
+
+### Fixed
+- The .NET skills no longer send the agent looking for companion skills and architecture decisions from their source project that are not bundled here; the agent follows your repo's own structure instead.
+
+### Changed
+- ASP.NET skills are updated to their latest upstream guidance, including new references for EF Core 10, API versioning and HttpClient resilience.
+
 ## [1.2.4] - 2026-11-15
 
 ### Fixed

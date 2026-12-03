@@ -55,6 +55,8 @@ func load_all_items(dir_path: String) -> Array[ItemData]:
     dir.list_dir_begin()
     var file_name := dir.get_next()
     while file_name != "":
+        # Exported builds list text resources as "name.tres.remap"; load() follows the remap.
+        file_name = file_name.trim_suffix(".remap")
         if not dir.current_is_dir() and (file_name.ends_with(".tres") or file_name.ends_with(".res")):
             var res := load(dir_path.path_join(file_name))
             if res is ItemData:
@@ -102,6 +104,8 @@ public static class ItemDatabaseLoader
         string fileName = dir.GetNext();
         while (fileName != string.Empty)
         {
+            // Exported builds list text resources as "name.tres.remap"; Load() follows the remap.
+            fileName = fileName.TrimSuffix(".remap");
             if (!dir.CurrentIsDir() && (fileName.EndsWith(".tres") || fileName.EndsWith(".res")))
             {
                 var res = ResourceLoader.Load(dirPath.PathJoin(fileName));
@@ -114,6 +118,8 @@ public static class ItemDatabaseLoader
     }
 }
 ```
+
+**Godot 4.4+:** `ResourceLoader.list_directory(path)` (C#: `ResourceLoader.ListDirectory(path)`) returns the original file names with the `.remap`, `.import` and `.uid` suffixes already stripped and sub-directories ending in `/`, so the manual `.remap` handling above is only needed on 4.3.
 
 > Use `Godot.Collections.Array<T>` (not `System.Collections.Generic.List<T>`) for `[Export]` — only the Godot collection is editor-serializable.
 

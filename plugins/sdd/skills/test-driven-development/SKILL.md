@@ -37,7 +37,7 @@ Just enough to pass this test: no extra parameters, options, or generality the t
 
 ### Verify GREEN — watch it pass
 
-Same command. The new test passes, the other tests still pass, the output is clean of errors and warnings. The test fails → fix the code, not the test. Another test fails → fix it now, before the next cycle.
+Same command. The new test passes, the other tests still pass, the output is clean of errors and warnings. The test fails → fix the code, not the test. Another test fails → fix it now, before the next cycle; one your change did not cause (it fails without your diff too) is not yours to fix, and goes in your report by name.
 
 ### REFACTOR — after green only
 

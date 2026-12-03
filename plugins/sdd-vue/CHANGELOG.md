@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.3] - 2026-12-03
+
+### Fixed
+- The Core Web Vitals skill loads the performance skill by name instead of following a link that does not resolve between plugins.
+
+### Changed
+- Vue, Nuxt, Vite, VitePress, Vitest, Pinia, pnpm, UnoCSS and VueUse skills are updated to their latest upstream guidance.
+- The Turborepo skill now comes from Vercel and reads the documentation bundled with your installed `turbo` (2.11.5 and later), so it always matches your version. On older versions the agent looks the docs up instead.
+
 ## [1.1.2] - 2026-11-15
 
 ### Added

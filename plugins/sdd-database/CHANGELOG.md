@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.1.7] - 2026-12-03
+
+### Changed
+- MongoDB and PostgreSQL skills are updated to their latest upstream guidance.
+
 ## [1.1.6] - 2026-11-15
 
 ### Fixed

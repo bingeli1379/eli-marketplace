@@ -9,7 +9,7 @@ Reference for `skills/dependency-injection/SKILL.md` — exposing dependencies a
 
 The most Godot-idiomatic DI pattern. Declare a dependency as `@export` and wire it in the editor Inspector — or assign it from a parent in code. The node never needs to know *where* its dependency lives in the tree.
 
-This is preferred over `get_node("../../SomeNode")` hard-coded paths, which break silently when the scene tree is reorganised.
+This is preferred over `get_node("../../SomeNode")` hard-coded paths, which fail at runtime with `Node not found` when the scene tree is reorganised.
 
 ### GDScript
 
@@ -18,7 +18,7 @@ This is preferred over `get_node("../../SomeNode")` hard-coded paths, which brea
 class_name HealthComponent
 extends Node
 
-@export var audio: AudioManager          ## Set in the Inspector or by parent
+@export var audio: AudioService          ## Set in the Inspector or by parent
 @export var max_health: int = 100
 
 var current_health: int
@@ -59,7 +59,7 @@ using Godot;
 /// </summary>
 public partial class HealthComponent : Node
 {
-    [Export] public AudioManager Audio { get; set; }   // Set in Inspector or by parent
+    [Export] public AudioService Audio { get; set; }   // Set in Inspector or by parent
     [Export] public int MaxHealth { get; set; } = 100;
 
     [Signal] public delegate void HealthChangedEventHandler(int current, int maximum);

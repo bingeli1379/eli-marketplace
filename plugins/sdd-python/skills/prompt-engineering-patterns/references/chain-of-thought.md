@@ -4,6 +4,8 @@
 
 Chain-of-Thought (CoT) prompting elicits step-by-step reasoning from LLMs, dramatically improving performance on complex reasoning, math, and logic tasks.
 
+Every technique below targets models without built-in reasoning. Before using one, read `SKILL.md` → *2. Chain-of-Thought Prompting*: on a reasoning model the trigger phrase is redundant, and on current Claude models asking for the reasoning in the response may be refused.
+
 ## Core Techniques
 
 ### Zero-Shot CoT

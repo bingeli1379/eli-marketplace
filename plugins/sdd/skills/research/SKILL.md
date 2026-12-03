@@ -123,6 +123,8 @@ Read-only understanding pass over an area of the codebase, producing a **researc
 
    Keep it scannable: tables and chains over prose, one line per item unless a step genuinely needs tracing.
 
+   Write for a reader who saw none of the scan. Name things by the code's own symbols and paths, or by what they are; a label you coined while scanning (a nickname for a group of files, a shorthand for a flow) means nothing to them and goes.
+
 6. **Report and stop**
 
    Show the output path, a 3–5 line summary, and the count of risks and open questions. Then **stop** — do NOT offer to implement anything, and do NOT start a `/propose`. If the findings suggest work, say which command fits (`/propose` for a durable spec, `/quick` for small work, `/sdd:review` for a verdict) and let the user choose.

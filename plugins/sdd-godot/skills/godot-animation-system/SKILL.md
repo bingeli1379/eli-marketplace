@@ -102,6 +102,8 @@ public partial class Character : CharacterBody2D
 
 > Calling `play()` with the same animation name while it's already playing does nothing (no restart). This is safe to call every frame.
 
+> **Godot 4.8+:** `Animation.INTERPOLATION_MAKIMA` (and `INTERPOLATION_MAKIMA_ANGLE`, shortest-path rotation) is a smooth interpolation like cubic that overshoots less and stays flat across three or more equal adjacent keys; it reads two keys per side, so it costs slightly more. Set it with `track_set_interpolation_type()`. `AnimationPlayer.clear_cache_on_stop` (default `true`) can be set to `false` to keep the track cache when animations start and stop often.
+
 ### Playback Control
 
 ```gdscript
@@ -122,7 +124,7 @@ _animPlayer.Queue("idle");
 _animPlayer.Stop();
 _animPlayer.Pause();
 _animPlayer.Play();
-_animPlayer.SpeedScale = 2.0;
+_animPlayer.SpeedScale = 2.0f;
 _animPlayer.Seek(0.5);
 ```
 
@@ -182,17 +184,9 @@ Two approaches for 2D character animation: `AnimatedSprite2D` (quick, frames-onl
 
 ### Ping-Pong Playback (Godot 4.7+)
 
-`SpriteFrames` gains a `LoopMode` enum — `LOOP_NONE = 0`, `LOOP_LINEAR = 1`, `LOOP_PINGPONG = 2` — set per animation with `set_animation_loop_mode(anim, loop_mode)` and read back with `get_animation_loop_mode(anim)`. The old bool `set_animation_loop()` / `get_animation_loop()` are deprecated. Ping-pong alternates direction each time the animation reaches the end or start, and works with both `AnimatedSprite2D` and `AnimatedSprite3D`.
+`SpriteFrames` replaces the bool `set_animation_loop()` (deprecated) with `set_animation_loop_mode(anim, SpriteFrames.LOOP_PINGPONG)` (also `LOOP_NONE`, `LOOP_LINEAR`); works with `AnimatedSprite2D` and `AnimatedSprite3D`.
 
-```gdscript
-var frames: SpriteFrames = $AnimatedSprite2D.sprite_frames
-frames.set_animation_loop_mode(&"sway", SpriteFrames.LOOP_PINGPONG)
-```
-
-```csharp
-var frames = GetNode<AnimatedSprite2D>("AnimatedSprite2D").SpriteFrames;
-frames.SetAnimationLoopMode("sway", SpriteFrames.LoopMode.Pingpong);
-```
+> See [references/sprite-animation.md](references/sprite-animation.md#ping-pong-playback-godot-47) for the GDScript + C# snippet.
 
 ---
 
@@ -218,39 +212,17 @@ The canonical pattern: cache `AnimationNodeStateMachinePlayback` from `anim_tree
 
 ### Blend Trees — BlendSpace1D / BlendSpace2D
 
-For continuous blending (walk↔run on a speed parameter; 4/8-directional movement on a 2D vector). Set the root to **AnimationNodeBlendTree**, add a **BlendSpace1D** or **BlendSpace2D**, place animations at compass positions (e.g., walk @ 0.0, run @ 1.0; idle_down @ (0,1), idle_right @ (1,0)). Drive the blend each frame:
+For continuous blending (walk↔run on speed, 4/8-directional movement on a 2D vector), set the root to **AnimationNodeBlendTree**, add a **BlendSpace1D** or **BlendSpace2D**, and set `anim_tree["parameters/BlendSpace2D/blend_position"]` from gameplay code every frame.
 
-```gdscript
-# 1D — speed blend
-var blend_amount := inverse_lerp(walk_speed, run_speed, velocity.length())
-anim_tree["parameters/BlendSpace1D/blend_position"] = blend_amount
-
-# 2D — direction blend
-anim_tree["parameters/BlendSpace2D/blend_position"] = input_dir
-```
-
-```csharp
-_animTree.Set("parameters/BlendSpace1D/blend_position", blendAmount);
-_animTree.Set("parameters/BlendSpace2D/blend_position", inputDir);
-```
+> See [references/blend-spaces.md](references/blend-spaces.md) for blend point placement and the GDScript + C# code that drives a 1D speed blend and a 2D direction blend.
 
 ### Named Blend Points (Godot 4.7+)
 
-`AnimationNodeBlendSpace1D/2D.add_blend_point()` gains an optional `name: StringName = &""` parameter, and blend point names/indices can be set and displayed in the editor. Passing a name explicitly is recommended (empty names will be deprecated); look points up with `find_blend_point_by_name()`.
+`add_blend_point()` gains an optional `name` parameter (pass one: empty names will be deprecated); look points up with `find_blend_point_by_name()`.
 
-```gdscript
-blend_space.add_blend_point(walk_node, 0.0, -1, &"walk")
-blend_space.add_blend_point(run_node, 1.0, -1, &"run")
-var run_index := blend_space.find_blend_point_by_name(&"run")
-```
+> See [references/blend-spaces.md](references/blend-spaces.md#named-blend-points-godot-47) for the GDScript + C# snippet.
 
-```csharp
-blendSpace.AddBlendPoint(walkNode, 0.0f, -1, "walk");
-blendSpace.AddBlendPoint(runNode, 1.0f, -1, "run");
-int runIndex = blendSpace.FindBlendPointByName("run");
-```
-
-> ⚠️ **Changed in Godot 4.7:** `AnimationNodeBlendSpace1D/2D` replace the bool `sync` property (now deprecated) with a `sync_mode` `SyncMode` enum: `SYNC_MODE_NONE = 0` (default — inactive animations are frozen), `SYNC_MODE_INDEPENDENT = 1` (the old `sync = true` behavior), `SYNC_MODE_CYCLIC_MUTABLE = 2` (cycle length computed dynamically from blend weights), `SYNC_MODE_CYCLIC_CONSTANT = 3` (one cycle per `cyclic_length` seconds — must be > 0). If an AnimationTree that blended correctly in 4.6 stops transitioning correctly, set `sync_mode` on each blend space. See the [4.7 migration guide](https://docs.godotengine.org/en/latest/tutorials/migrating/upgrading_to_godot_4.7.html).
+> ⚠️ **Changed in Godot 4.7:** the bool `sync` on `AnimationNodeBlendSpace1D/2D` is deprecated, replaced by the `sync_mode` property (C#: `SyncMode`), which takes an enum: `SYNC_MODE_NONE` (default — inactive animations frozen), `SYNC_MODE_INDEPENDENT` (the old `sync = true`), `SYNC_MODE_CYCLIC_MUTABLE`, `SYNC_MODE_CYCLIC_CONSTANT`. If a tree that blended correctly in 4.6 stops transitioning correctly, set `sync_mode` on each blend space. Full enum semantics: [references/blend-spaces.md](references/blend-spaces.md#sync-mode-godot-47).
 
 ---
 
@@ -262,23 +234,25 @@ Procedurally rotates a bone to look at a world-space target. Ideal for head trac
 
 > See [references/skeleton-modifiers.md](references/skeleton-modifiers.md) for the full GDScript and C# example with angle limits and influence blending.
 
-> ⚠️ **Changed in Godot 4.7:** `LookAtModifier3D.relative` now defaults to `false` (was `true`) — the rotation is applied relative to the rest pose by default instead of the current pose. Set `relative = true` to restore the 4.6 behavior. See the [4.7 migration guide](https://docs.godotengine.org/en/latest/tutorials/migrating/upgrading_to_godot_4.7.html).
+> ⚠️ **Changed in Godot 4.7:** `LookAtModifier3D.relative` defaults to `false` (rotation relative to the rest pose); only 4.6.0 used `true`. Set `relative = true` to restore it — details in [references/skeleton-modifiers.md](references/skeleton-modifiers.md).
 
 ### BoneConstraint3D (Godot 4.5+)
 
-`AimModifier3D`, `CopyTransformModifier3D`, and `ConvertTransformModifier3D` operate **bone-relative** rather than world-space — use them when the aim/source target is itself a bone on the same skeleton (mirroring, secondary rig binding, bone-to-bone aiming).
+`AimModifier3D`, `CopyTransformModifier3D`, and `ConvertTransformModifier3D` take their reference from **another bone** on the same skeleton (mirroring, secondary rig binding, bone-to-bone aiming); from Godot 4.6 the reference can also be a `Node3D` (`REFERENCE_TYPE_NODE`).
 
 > See [references/bone-constraints.md](references/bone-constraints.md) for the full deep dive — modifier table, scene structure, GDScript and C# examples for AimModifier3D and CopyTransformModifier3D.
 
 ### SpringBoneSimulator3D (Godot 4.4+)
 
-Simulates spring physics on bones — hair, capes, tails, antennas bounce and sway procedurally. Add as child of `Skeleton3D`, configure spring chains (root bone, end bone, stiffness, damping, gravity, drag) in the Inspector.
+Simulates spring physics on bones — hair, capes, tails, antennas bounce and sway procedurally. Add as child of `Skeleton3D`, configure spring chains (root bone, end bone, radius, stiffness, drag, gravity) in the Inspector.
 
 > See [references/skeleton-modifiers.md](references/skeleton-modifiers.md) for property reference table and recommended starting values per use-case (hair, antennas, capes).
 
 ### Animation Markers (Godot 4.4+)
 
-Markers define named points/regions within an animation clip — use them for subregion loops, section-based playback, and audio-synced events without splitting clips. Right-click the timeline → **Add Marker** → name it (e.g., `hit_frame`, `loop_start`). Read `anim_player.current_animation_position` and compare to marker times in code, or feed markers to AudioStreamInteractive for sync.
+Named points/regions inside a clip (timeline → **Insert Marker...**) for subregion loops and frame-exact events without splitting clips; play a region with `play_section_with_markers()`.
+
+> See [references/animation-markers.md](references/animation-markers.md) for the workflow and GDScript + C# code.
 
 ### Animation Retargeting (Godot 4.3+)
 
@@ -290,13 +264,13 @@ Godot 4.3 retargets animations from one skeleton to another during `.glb`/`.gltf
 
 ## 7. IKModifier3D — Solver Comparison (Godot 4.6+)
 
-Godot 4.6 adds `IKModifier3D`, a base class for skeletal IK solvers, with eight subclasses covering the most common algorithms. These are `SkeletonModifier3D` children of `Skeleton3D` and work alongside other modifiers (e.g., `LookAtModifier3D`).
+Godot 4.6 adds `IKModifier3D`, a base class for skeletal IK solvers, with five ready-to-use solvers: `TwoBoneIK3D`, `CCDIK3D`, `FABRIK3D`, `JacobianIK3D` and `SplineIK3D`. These are `SkeletonModifier3D` children of `Skeleton3D` and work alongside other modifiers (e.g., `LookAtModifier3D`).
 
-Pick the cheapest solver that fits the chain: `TwoBoneIK3D` for exactly-two-bone limbs (the common humanoid case), `CCDIK3D` for short non-2-bone chains, `FABRIK3D` for longer or variable-length chains, and `JacobianIK3D` only when rig accuracy matters more than CPU cost.
+Pick by chain: `TwoBoneIK3D` for exactly-two-bone limbs (needs a pole node), `FABRIK3D` for simple chains without joint limits, `CCDIK3D` when joints have limits, `SplineIK3D` to follow a `Path3D`, and `JacobianIK3D` for smooth organic motion with slower tracking.
 
 > See [references/ik-solver-comparison.md](references/ik-solver-comparison.md) for the full solver comparison table and selection guidance.
 
-> See [references/ik-recipes.md](references/ik-recipes.md) for the full GDScript and C# recipes — two-bone arm reach with influence blending (CCDIK3D), foot placement on uneven terrain (FABRIK3D + raycast), and basic FABRIK arm IK setup.
+> See [references/ik-recipes.md](references/ik-recipes.md) for the full GDScript and C# recipes — arm reach with influence blending (CCDIK3D), foot placement on uneven terrain (FABRIK3D + raycast), and basic FABRIK arm IK setup.
 
 ---
 
@@ -331,4 +305,4 @@ Quick symptom → cause → fix table covering animation snapping instead of ble
 - [ ] Hair, capes, and tails use `SpringBoneSimulator3D` instead of custom physics scripts (Godot 4.4+)
 - [ ] Shared animation libraries use retargeting with `SkeletonProfileHumanoid` (Godot 4.3+)
 - [ ] Bone-to-bone aim/copy constraints use `AimModifier3D` / `CopyTransformModifier3D` instead of manual bone transform code (Godot 4.5+)
-- [ ] Arm/leg IK uses `IKModifier3D` subclasses (`TwoBoneIK3D` for two-bone limbs, `FABRIK3D` for longer chains) rather than custom IK scripts (Godot 4.6+)
+- [ ] Arm/leg IK uses `IKModifier3D` subclasses (`TwoBoneIK3D` with a pole node for two-bone limbs, `FABRIK3D` or `CCDIK3D` for longer chains) rather than custom IK scripts (Godot 4.6+)
