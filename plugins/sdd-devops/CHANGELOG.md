@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.2.0] - 2026-12-04
+
+### Changed
+- The DevOps engineer is found by sdd from its name and keeps taking `(DevOps)` tasks.
+
 ## [1.1.5] - 2026-12-03
 
 ### Changed
