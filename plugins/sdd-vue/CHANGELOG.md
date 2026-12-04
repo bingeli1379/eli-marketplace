@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.2.0] - 2026-12-04
+
+### Changed
+- The Vue engineer takes both `(Frontend)` tasks and `(Backend)` tasks for Nuxt `server/api/` routes, and is found by sdd from its name.
+
 ## [1.1.3] - 2026-12-03
 
 ### Fixed
