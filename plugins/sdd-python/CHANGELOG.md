@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.2.0] - 2026-12-04
+
+### Changed
+- The Python engineer takes `(Backend)` tasks instead of its own `(Python)` tag, and is found by sdd from its name; sdd picks it over another backend pack wherever the code is Python.
+
 ## [1.1.8] - 2026-12-03
 
 ### Fixed
