@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.3.0] - 2026-12-04
+
+### Changed
+- The .NET engineer takes `(Backend)` tasks, including pages the server renders itself such as WebForms, and is found by sdd from its name; in a project that also has another backend pack, sdd picks it for the C# code.
+
 ## [1.2.5] - 2026-12-03
 
 ### Fixed
