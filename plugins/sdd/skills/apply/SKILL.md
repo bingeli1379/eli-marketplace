@@ -150,7 +150,7 @@ Specs are the single source of truth. If specs are incomplete, suggest running `
    [absolute path of `feature-spec/changes/<change-name>/` — where this agent writes its report, per the reporting rule below]
 
    ## Your Role
-   [auto-loaded by dispatching `subagent_type` (see `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md`) — do NOT read/embed the agent file. Only the absent-pack fallback embeds the routing-table brief into a `general-purpose` dispatch.]
+   [auto-loaded by dispatching `subagent_type` (see `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md`) — do NOT read/embed the agent file. Only the absent-pack fallback embeds the tag's fallback brief into a `general-purpose` dispatch.]
 
    [orchestrator.md › Worker Dispatch Block, verbatim — Target Repo, Project Context, Project Docs, Lint Commands, Verification Commands, Instructions]
 
@@ -232,6 +232,8 @@ Specs are the single source of truth. If specs are incomplete, suggest running `
    [每一條：模糊處在哪、選了哪一種讀法、為什麼、寫在哪份 `reports/<agent>.md`]
    ### 未解決的 review 項目  ← print only when a finding stayed `unanchored` through every fix round (orchestrator.md › Fix → Re-verify Loop); omit otherwise
    [每一條：原 finding、哪個 reviewer、為什麼定位不到 — 可能仍是真的缺陷]
+   ### 派工對象             ← print only when a tag more than one installed pack declares was picked, or a tag fell back to a general-purpose agent (`agent-routing.md` › *Stack packs*, *Dispatch protocol* step 3); omit otherwise
+   [每一條：tag → 派給哪個 pack 或 fallback、為什麼挑它]
    ### 略過的階段           ← print only when a phase or reviewer was skipped (Step 7); omit otherwise
    [每一條：略過哪個 phase / reviewer、為什麼]
    ### 事後檢討            ← include this entire section ONLY when DEV_MODE = true; omit silently otherwise

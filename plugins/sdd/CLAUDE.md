@@ -12,20 +12,21 @@ and the universal skills. Every **implementation specialist** ships as an option
 pack declares `dependencies: ["sdd"]`, so installing a pack pulls in core.
 
 - **Dispatch** uses namespaced `subagent_type` (`sdd-vue:vue-engineer`). The Agent
-  registry is session-global, so core dispatches pack agents fine. Resolution and
-  the **absent-pack fallback** (dispatch `general-purpose` + brief + core skills,
-  notify the user) live in `references/agent-routing.md` — the single source of truth.
+  registry is session-global, so core dispatches pack agents fine. Packs are found by
+  **name**, not listed: any installed `sdd-<stack>` shipping `<stack>-engineer`, from any
+  marketplace or `--plugin-dir`, takes the task tag its description opens with. Discovery, the
+  core roles, the known tags, tag conflicts and the **absent-pack fallback** (`general-purpose`
+  with the tag's brief + core skills, notify the user) live in `references/agent-routing.md` — the single source of truth.
 - **Cross-plugin skill loading** is verified: a pack agent eager-loads core skills
   (`agent-guidelines`, `engineering-checklist`, `test-driven-development`, …) by
   **bare name** in its `skills:` frontmatter — no duplication, no namespacing needed.
   On-demand `Skill` tool loads also work cross-plugin.
-- Adding a stack = ship a new `sdd-<stack>` pack + register it in **both** root manifests
+- Adding a stack = ship a new `sdd-<stack>` pack whose agent is `agents/<stack>-engineer.md`
+  and whose description opens with its `(Tag)`; core needs no edit (README › *Building your own
+  stack pack*). A pack in this marketplace also adds its tag to *Known tags* and is registered in **both** root manifests
   (`.claude-plugin/marketplace.json` and the Codex mirror `.agents/plugins/marketplace.json` —
-  the repo-root `scripts/check-structure.sh` fails on the mismatch) + add a row to
-  `references/agent-routing.md`, the only tag→agent list (`orchestrator.md`, `/propose` and its
-  `templates/tasks.md` point at it) + add the role to `skills/role/SKILL.md` in three places — its
-  frontmatter `description`, its `argument-hint`, and the body's *Roles* list — the literal lists
-  the routing table cannot replace. Core agents and workflow skills are untouched.
+  the repo-root `scripts/check-structure.sh` fails on the mismatch, and on a pack whose agent
+  breaks the naming contract).
 
 ## Workflow
 
@@ -100,7 +101,7 @@ dispatches by `subagent_type` and the harness auto-loads the definition. See
 | `review-engineer` | core | Code quality — architecture compliance, patterns, performance |
 | `security-engineer` | core | Security — OWASP, injection, auth, dependency risks |
 | `performance-engineer` | core | Performance — cross-stack (FE Core Web Vitals/bundle, BE API/SP/query), static data-scale capacity review |
-| `qa-engineer` | core | QA — Playwright E2E acceptance testing, spec scenario verification |
+| `qa-engineer` | core | QA — E2E acceptance testing (Playwright for web, the engine's scene runner for Godot), spec scenario verification |
 | `technical-writer` | core | Documentation — API docs, changelogs, README, ADRs |
 | `vue-engineer` | `sdd-vue` | Frontend — Vue ecosystem (Nuxt SSR, Vue 3 Vite SPA, Vue 2, single-spa), Atomic Design, Composable Pattern |
 | `dotnet-engineer` | `sdd-dotnet` | Backend — ASP.NET (modern .NET Core + legacy .NET Framework), Clean/Layered Architecture, EF Core + Dapper |
@@ -197,6 +198,6 @@ These are the **default** house standards for greenfield code. When a project's 
 - **Backend**: ASP.NET Core .NET 8–10, Clean/Layered Architecture, EF Core + Dapper, Polly, Redis, C# 12–13
 - **Game (Godot)**: Godot 4.x, GDScript with static typing (C# when the repo is a .NET project), scene/node composition + loose coupling ("call down, signal up"), data-driven via `Resource`, gdUnit4 tests, gdtoolkit format/lint
 - **Unit Tests**: Written by frontend/backend agents themselves (TDD), new code 100% coverage
-- **E2E Tests**: Written by QA agent with Playwright, verifies all spec WHEN/THEN scenarios
+- **E2E Tests**: Written by QA agent (Playwright for web, the engine's scene runner for Godot), verifies all spec WHEN/THEN scenarios
 - **Language**: Traditional Chinese communication, English code and comments
 - **Commits**: Each group = one reviewable commit. Final messages follow `conventional-commits` skill (`skills/conventional-commits/SKILL.md`) rules (no task numbers, no attribution blocks)

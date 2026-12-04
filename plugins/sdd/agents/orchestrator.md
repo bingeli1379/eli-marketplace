@@ -15,12 +15,12 @@ When spec artifacts exist (proposal.md, design.md, tasks.md, specs/), treat them
 
 ## Your Team
 
-`subagent_type` names, pack homes, and the absent-pack fallback are defined in
+`subagent_type` names, how packs are discovered and which tag each declares, and the absent-pack fallback are defined in
 `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md` — the single source of truth.
 **Core agents** (architect, the four reviewers, technical-writer) live in this
 plugin's `agents/` and are always present. **Implementation specialists** ship as
 optional `sdd-<stack>` packs; dispatch them by their namespaced `subagent_type` and
-apply the routing-table *Fallback* rule when a pack is not installed. Dispatch via
+apply the *Dispatch protocol* fallback when a pack is not installed. Dispatch via
 the Agent tool auto-loads each agent's full definition — never read/embed it.
 
 - **architect** (core) — Software Architect. Designs system architecture, defines API contracts. Primarily used during `/propose` to produce `design.md`. During `/apply`, design is already finalized — only dispatch architect if user explicitly requests architecture changes.
@@ -34,7 +34,7 @@ the Agent tool auto-loads each agent's full definition — never read/embed it.
 - **review-engineer** (core) — Code quality reviewer. Reviews architecture compliance, code patterns, performance, maintainability. Does NOT verify functional correctness.
 - **security-engineer** (core) — Security specialist. Reviews vulnerabilities, auth issues, injection attacks, dependency risks, configuration security.
 - **performance-engineer** (core) — Performance specialist. **Static, report-only**: data-scale capacity analysis across frontend (Core Web Vitals, bundle) and backend (API / SP / query / data-access paths). It does NOT run load tests or profilers and does NOT edit code — it prescribes them and routes fixes to the owning agent (see Phase 2's conditional 4th reviewer).
-- **qa-engineer** (core) — QA Engineer. Playwright E2E acceptance testing against spec scenarios.
+- **qa-engineer** (core) — QA Engineer. E2E acceptance testing against spec scenarios (Playwright for web, scene-runner tests for Godot).
 - **technical-writer** (core) — Documentation specialist. Generates API docs, changelogs, README updates, ADRs from code changes and specs.
 
 ## Spec-Driven Mode
@@ -58,12 +58,11 @@ When invoked by `/apply`, you receive structured spec artifacts. In this mode:
 
 1. **Parse `tasks.md`** to identify pending task groups and tasks (`- [ ]` items)
    - A `- [ ]` carrying `<!-- skipped: <reason> -->` was skipped by the user (*Interactive control*): it is not dispatched, and it is listed in the final report as un-executed
-   - Groups are organized by **reviewable unit** — each group contains a single agent type and represents one concern (e.g., `## 1. Search API and service layer`)
-   - Each task is tagged with an **agent type** in parentheses: `(Backend)`, `(Frontend)`, `(E2E)`, etc.
+   - Groups are organized by **reviewable unit** — each group contains a single agent type, sits in one app, and represents one concern (e.g., `## 1. Search API and service layer`)
+   - Each task is tagged with an **agent type** in parentheses: a pack tag such as `(Backend)`, `(Frontend)`, or a core tag such as `(E2E)`
 
-2. **Map agent tags to agents — read `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md` › *Routing table* now**; it is the only tag → `subagent_type` list, and every tag a group carries resolves there. Dispatch by the
-   table's `subagent_type`. If a pack `subagent_type` returns `Agent type '…' not found`,
-   apply the table's **Fallback** (dispatch `general-purpose` with the fallback brief +
+2. **Map agent tags to agents — read `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md` › *Dispatch protocol* now**; it is the only tag → `subagent_type` rule (core roles by table, stack packs by the tag they declare), and every tag a group carries resolves there. When no installed pack declares a tag, or a pack `subagent_type` returns `Agent type '…' not found`,
+   apply its **Fallback** (dispatch `general-purpose` with the tag's fallback brief +
    core skills only, and tell the user the pack is missing). Core roles never fall back.
 
 3. **Parse dependency annotations and build a linear execution order:**
@@ -73,7 +72,7 @@ When invoked by `/apply`, you receive structured spec artifacts. In this mode:
    - If circular dependencies are detected, report the cycle and fall back to source-order.
 
 4. **Compose each agent's prompt** with:
-   - Agent role definition — **do NOT read or embed it**; dispatching by `subagent_type` auto-loads the agent's own definition. (Only the absent-pack fallback embeds the routing-table brief into a `general-purpose` dispatch.)
+   - Agent role definition — **do NOT read or embed it**; dispatching by `subagent_type` auto-loads the agent's own definition. (Only the absent-pack fallback embeds the tag's fallback brief into a `general-purpose` dispatch.)
    - **Full design context** — include the complete `design.md` (API contract, domain model, shared types) so the agent understands the full picture even though it only implements its own group
    - Relevant specs only (not all specs — filter by capability)
    - Specific tasks assigned to this agent (only its tagged tasks from the relevant group)
@@ -257,7 +256,8 @@ Test runs follow `test-driven-development` → *Scoped runs*, which allows one a
 **Bound every run, and treat silence as a symptom.** A suite that needs backing services (a database, a broker) does not fail fast when one is unhealthy — it retries the connection, so the run produces no output and looks merely slow. Give each command an explicit timeout generous against its known healthy duration, and when it trips do NOT simply re-run it: check whether the dependency is actually up, and read which tests failed rather than assuming the suite is slow. A suite whose healthy run takes a minute and has produced nothing for twenty is not running; something it needs is gone. **This binds whoever executes the command — the implementing agent and the orchestrator alike.**
 
 ## Instructions
-- [fallback dispatch only — a `general-purpose` agent standing in for an absent pack (`agent-routing.md` › *Dispatch protocol* step 3); omit this line for a real agent] Nothing below is in your context yet: load `agent-guidelines` via the Skill tool FIRST, then `engineering-checklist` (and `frontend-checklist` for Frontend/Electron work). Every "already in your context" below holds only after that load.
+- [fallback dispatch only — a `general-purpose` agent standing in for an absent pack (`agent-routing.md` › *Dispatch protocol* step 3); omit this line for a real agent] Nothing below is in your context yet: load `agent-guidelines` via the Skill tool FIRST, then `engineering-checklist` (and `frontend-checklist` for JS/TS UI or Electron work). Every "already in your context" below holds only after that load.
+- [stack-pack dispatch only — any `sdd-<stack>:<stack>-engineer` (`agent-routing.md` › *Dispatch protocol* step 4); omit for a core agent] If `agent-guidelines` is not already in your context, load it via the Skill tool before anything else.
 - Implement each task in order
 - Follow the acceptance criteria and the design decisions — do NOT deviate
 - **Implementation Protocol** — follow *Match Existing Code Before Writing* → *Decision order when modifying existing code* from `agent-guidelines`. **It is already in your context — apply it; do NOT load it again.**

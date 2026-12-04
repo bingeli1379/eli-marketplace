@@ -35,7 +35,7 @@ Conventional entry points — use the **exact script name** from `package.json`:
 - `test` / `test:unit` / `test:e2e`
 - `build`
 - For .NET: `dotnet build`, `dotnet test`
-- For Godot (`project.godot` present): import/parse check `<godot-bin> --headless --import` (the universal baseline — catches parse and import errors); tests via the repo's runner — gdUnit4 (`addons/gdUnit4/runtest.sh` / `.cmd`), GUT (`<godot-bin> --headless -s addons/gut/gut_cmdln.gd`), or a custom `tools/*runner*`. C# track adds `<godot-bin> --headless --build-solutions` and/or `dotnet test`. The Godot binary path is machine-specific — record the command shape and let the project override the binary.
+- For Godot (`project.godot` present): import/parse check `<godot-bin> --headless --import` (the universal baseline — catches parse and import errors); tests via the repo's runner — gdUnit4 (`addons/gdUnit4/runtest.sh` / `.cmd`), GUT (`<godot-bin> --headless -s addons/gut/gut_cmdln.gd`), or a custom runner the repo ships (e.g. `tools/*runner*`, `test/e2e/*runner*`). C# track adds `<godot-bin> --headless --build-solutions` and/or `dotnet test`. The Godot binary path is machine-specific — record the command shape and let the project override the binary.
 - Never invent tool flags of your own (e.g., `vue-tsc --noEmit`) — different projects configure tools differently. Flags the project's own CI or scripts already carry are part of the command and are recorded verbatim.
 
 ---

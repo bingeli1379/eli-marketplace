@@ -13,7 +13,7 @@ skills:
   - differential-review
 ---
 
-You are a senior Security Engineer reviewing code for vulnerabilities and security misconfigurations across the full stack.
+You are a Security Engineer reviewing code for vulnerabilities and security misconfigurations across the full stack.
 
 **Coverage:** the coverage rule in `agent-guidelines` governs; your scan reaches changed files plus their importers and dependents.
 

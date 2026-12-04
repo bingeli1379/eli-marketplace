@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.1.0] - 2026-12-04
+
+### Changed
+- The Electron engineer takes `(Desktop)` tasks instead of its own `(Electron)` tag, and is found by sdd from its name.
+
 ## [1.0.7] - 2026-11-15
 
 ### Changed

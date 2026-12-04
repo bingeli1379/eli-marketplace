@@ -540,5 +540,7 @@ godot-inventory-system:
 godot-dialogue-system:
   repo: https://github.com/jame581/GodotPrompter
   path: skills/dialogue-system
+godot-project-architecture:
+  repo: original
 
 # Maintenance

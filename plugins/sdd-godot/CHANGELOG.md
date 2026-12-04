@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.1.0] - 2026-12-04
+
+### Added
+- New Godot projects get a complete default architecture: feature folders with their own art, one owner per piece of saved game state, a main scene that keeps the HUD alive across map changes, editor-built tile sets and animations, a single versioned save file with backups, unit and acceptance tests running in CI, and lint from the first commit. Rules that only fit some games, like y-sorting or pixel-art scaling, apply only to those games.
+
+### Changed
+- The Godot engineer takes `(Game)` tasks and is found by sdd from its name.
+- The Godot engineer sorts top-down 2D scenes by depth with y-sort instead of hand-tuned draw order.
+- The Godot engineer runs the formatter and linter only in projects configured for them, instead of pointing at an export guide that never covered linting.
+
+### Fixed
+- Input-driven Godot tests now run with a display, so they actually work instead of failing under headless mode.
+
 ## [1.0.7] - 2026-12-03
 
 ### Changed

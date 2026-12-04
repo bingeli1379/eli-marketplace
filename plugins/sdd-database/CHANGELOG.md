@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.2.0] - 2026-12-04
+
+### Changed
+- The database engineer is found by sdd from its name and keeps taking `(Database)` tasks.
+
 ## [1.1.7] - 2026-12-03
 
 ### Changed
