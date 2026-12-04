@@ -1,5 +1,23 @@
 # Changelog
 
+## [3.29.0] - 2026-12-04
+
+### Added
+
+- Stack packs are found by their name: any installed plugin named `sdd-<stack>` with a `<stack>-engineer` agent joins the workflow, including one you build in your own marketplace or load from a local folder, with no change to sdd. The README has a guide for building one.
+- When more than one installed pack can take a task, sdd picks the one that fits the code and shows the pick in the `/quick` plan or the `/apply` report.
+
+### Changed
+
+- Task tags now name the kind of software (Frontend, Backend, Desktop, Game, Database, DevOps) instead of mixing layers and technologies. Python work is tagged Backend, Electron work Desktop, and Godot work Game.
+- Each task group stays within one app, so a C# API and a Nuxt server route are never handed to the same agent.
+- Acceptance tests are planned for the kind of project: Playwright for web apps, scene-runner tests for Godot games.
+
+### Fixed
+
+- Godot acceptance tests that simulate player input now run with a display (a virtual one in CI), since they cannot run headless.
+- Setup and QA recognize a Godot project's own test runner wherever the project keeps it, not only under `tools/`.
+
 ## [3.28.2] - 2026-12-03
 
 ### Fixed
