@@ -202,7 +202,7 @@ it, joins `/propose`, `/apply`, `/quick` and `/role` exactly like the ones shipp
 
 ```
 sdd-<stack>/                         # <stack>: lowercase [a-z0-9-], one technology (react, go, unity)
-  .claude-plugin/plugin.json         # "name": "sdd-<stack>", "dependencies": ["sdd"]
+  .claude-plugin/plugin.json         # "name": "sdd-<stack>", "dependencies": ["sdd@eli-marketplace"]
   agents/<stack>-engineer.md         # the one name core looks for
   skills/<skill>/SKILL.md            # your stack's skills, loaded on demand by the agent
 ```
@@ -234,6 +234,19 @@ skills:
 - **The body follows the shipped engineers**: a *Stack Detection First* section that yields to
   the target repo, on-demand pointers to the pack's own skills, and the report the orchestrator
   reads back. Mirror one — `sdd-vue` or `sdd-dotnet` — rather than starting blank.
+
+**Depending on `sdd` from your own marketplace.** A bare `"sdd"` dependency resolves only inside
+the marketplace the pack ships in, so from anywhere else it is `"sdd@eli-marketplace"`, and
+Claude Code still refuses a cross-marketplace dependency unless your marketplace's
+`marketplace.json` allows it — `"allowCrossMarketplaceDependenciesOn": ["eli-marketplace"]` — or
+the user already has `sdd` installed. Without either, the pack installs and then fails to load.
+Source: <https://code.claude.com/docs/en/plugins/dependencies>.
+
+**Checking it before you publish**: `claude plugin validate <your-pack>` passes; the agent file
+is `agents/<stack>-engineer.md` and its `name:` is `<stack>-engineer`; its description's first
+line opens with `(Tag) ` or `(Tag, Tag) `; with the pack and `sdd` both installed, the Agent tool
+lists `sdd-<stack>:<stack>-engineer`, and `/sdd:role <stack>` resolves it. Writing the agent and
+its skills well is what `prompt-workflow:skill-authoring` in this repo is for.
 
 **Shipping a pack in this marketplace** also registers it in **both** root manifests —
 `.claude-plugin/marketplace.json` and the Codex mirror `.agents/plugins/marketplace.json` — plus

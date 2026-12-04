@@ -20,7 +20,7 @@ A personal [Claude Code](https://claude.ai/code) plugin marketplace hosting cust
 | [sdd-devops](./plugins/sdd-devops) | SDD stack pack — DevOps engineer and infrastructure skills | Claude Code (Codex: degraded) |
 | [knowledge-generator](./plugins/knowledge-generator) | Generate a project-knowledge skill and its maintainer toolkit for your own company — answer a few setup questions, an AI fills in the templates | Claude Code · Codex |
 
-The `sdd-*` stack packs each declare `dependencies: ["sdd"]`, so installing a pack pulls in the `sdd` core automatically.
+The `sdd-*` stack packs each declare `dependencies: ["sdd"]`, so installing a pack pulls in the `sdd` core automatically. sdd finds any installed `sdd-<stack>` pack by its name, so you can build your own (an `sdd-go`, say) in your own marketplace — see [Building your own stack pack](./plugins/sdd/README.md#building-your-own-stack-pack).
 
 **Compatibility legend**
 
