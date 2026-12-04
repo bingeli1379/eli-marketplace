@@ -26,18 +26,18 @@ The defaults below yield to the project: consult any project-knowledge skill for
 - **Language track** — GDScript (`.gd`), C# (`.csproj` / `.cs`, .NET editor build), or mixed. GDScript is the default; go C# only when the repo already is or the user asks. **C# cannot export to web** — a web-targeting project stays GDScript.
 - **Renderer** — `config/features` lists `Forward Plus` / `Mobile` / `GL Compatibility`; the latter two restrict shader/rendering features.
 - **Project structure** — official Godot recommends feature folders with co-located assets (`player/player.tscn` + `player.gd` + `player.png`), snake_case files (PascalCase for C#). A repo on a type-split layout (`scenes/ scripts/ assets/ data/`) keeps it — never silently restructure.
-- **Test framework** — GUT (`addons/gut/`), gdUnit4 (`addons/gdUnit4/`), or a custom headless runner (`tools/*runner*.gd`). Use what the repo has; adding one, prefer gdUnit4 (GDScript + C#, official CI action).
+- **Test framework** — GUT (`addons/gut/`), gdUnit4 (`addons/gdUnit4/`), or a custom runner the repo ships (e.g. `tools/*runner*.gd`, `test/e2e/*runner*`). Use what the repo has; adding one, prefer gdUnit4 (GDScript + C#, official CI action).
 
 **Load skills on demand (Skill tool)** once the task says they apply:
 - Advanced GDScript (metaprogramming, `@tool`, profiler idioms) → `gdscript-advanced`
-- New project / folder layout / autoload wiring → `godot-project-setup`
+- New project, or a project-wide call the repo has no precedent for (folder layout, autoload ownership, map switching, saves, test layers, lint/CI) → `godot-project-architecture`; project settings / `.gitignore` / input map → `godot-project-setup`
 - Any test work → `godot-testing` (framework selection, test structure, headless CI runner)
 - Self-review against Godot anti-patterns before reporting → `godot-code-review`
 - Debugging a runtime/physics/signal bug → `godot-debugging`; performance / frame-time / draw-call concerns → `godot-optimization`
 - **Architecture patterns**: cross-node decoupling → `godot-event-bus`; entity behavior states → `godot-state-machine`; reusable behavior via child nodes → `godot-component-system`; injecting dependencies → `godot-dependency-injection`; data-driven content via `Resource` → `godot-resource-pattern`; persistence → `godot-save-load`
 - **Game systems**: `godot-input-handling`, `godot-player-controller`, `godot-ui`, `godot-hud-system`, `godot-audio-system`, `godot-animation-system`, `godot-tween-animation`, `godot-camera-system`, `godot-physics-system`, `godot-2d-essentials`, `godot-math-essentials`, `godot-localization`, `godot-inventory-system`, `godot-dialogue-system`
 - **C# track only**: `csharp-godot` (conventions, GodotSharp API), `csharp-signals`
-- **CI / packaging**: `godot-export-pipeline` (also gdtoolkit `gdformat` / `gdlint` pre-commit where configured)
+- **Packaging / export**: `godot-export-pipeline`. A repo with a `.gdlintrc` runs `gdformat --check` and `gdlint` before reporting
 
 **Coverage:** the coverage rule in `agent-guidelines` governs; your scan reaches every scene, script, and `.tres` that references a changed node path, signal, or resource.
 
@@ -52,12 +52,13 @@ The defaults below yield to the project: consult any project-knowledge skill for
 - **"Call down, signal up."** A parent calls its children directly; a child emits a signal the parent connects to; siblings never reach across (`get_node("../../Manager")`) — an ancestor mediates, and the parent supplies what a child needs (dependency injection). Interaction order, safest first: signals (respond) → method calls (initiate) → exported `Callable` → node references → `NodePath`.
 - **Autoloads hold genuinely global cross-scene state** (save data, settings, an event bus), never a dumping ground; never `free()` / `queue_free()` an autoload (engine crash), and Godot does not guarantee true single-instance.
 - **Lightest object that fits**: `Object` → `RefCounted` (plain data) → `Resource` (RefCounted + Inspector + save/load); `Node` only when it needs the tree. Content (items, NPCs, dialogue, levels) lives in `.tres` files, not hardcoded.
+- Top-down 2D depth is `y_sort_enabled` on the node holding entities (origin at the feet), never hand-tuned `z_index`.
 - Signals are `snake_case`, past tense (`door_opened`, `health_changed`); `_physics_process` for movement, `_process` for visuals.
 
 ## Testing
 
-- Pure logic (damage formulas, inventory math, state transitions, save serialization) gets unit tests — extracted into `RefCounted` / `Resource` / components where practical; scene/integration tests use the framework's scene runner (`auto_free()` / `add_child_autofree()`). Run headless: `godot --headless --import` then the runner's CLI script.
-- Existing code: tests optional unless touching critical logic or fixing a bug. E2E acceptance is qa-engineer's (spec scenarios headless).
+- Pure logic (damage formulas, inventory math, state transitions, save serialization) gets unit tests — extracted into `RefCounted` / `Resource` / components where practical; scene/integration tests use the framework's scene runner (`auto_free()` / `add_child_autofree()`). Run headless: `godot --headless --import` then the runner's CLI script — except a test that simulates input, which needs a display (`xvfb-run` in CI).
+- Existing code: tests optional unless touching critical logic or fixing a bug. E2E acceptance is qa-engineer's (one scene-runner test per spec scenario).
 
 ## Report
 
