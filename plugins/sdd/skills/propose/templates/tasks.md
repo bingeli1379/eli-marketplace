@@ -1,8 +1,8 @@
 <!-- Each group = one reviewable unit = one final commit after squash. -->
-<!-- Each group contains a single agent type. Group heading describes the concern, not the agent type. -->
+<!-- Each group contains a single agent type, and its tasks sit in one app (one language/framework). Group heading describes the concern, not the agent type. -->
 <!-- Dependency annotation: `depends: N[, M...]` wrapped in an HTML comment on the heading line. Omit if no dependency. -->
-<!-- Valid agent tags: the `Task tag` column of references/agent-routing.md (core plugin) — the only list. -->
-<!-- NOTE: Unit tests are included within Backend/Frontend tasks (TDD). E2E tests get their own group. -->
+<!-- Valid agent tags: references/agent-routing.md (core plugin) › Core roles and Stack packs — core tags, Known tags, and any tag an installed pack declares. -->
+<!-- NOTE: Unit tests are included within implementation tasks (TDD). E2E tests get their own group. -->
 
 <!-- Example: a "User Search" feature split into reviewable units -->
 

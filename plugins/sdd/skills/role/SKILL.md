@@ -2,12 +2,12 @@
 name: role
 description: >
   Use when you want to interactively work AS one of the sdd specialist agents (architect,
-  dotnet/vue/python/electron/godot engineer, database, devops, security, performance, qa, review,
-  technical-writer) — adopting its expertise, skills, and conventions as a conversational persona.
+  security, performance, qa, review, technical-writer, or the engineer of any installed sdd-<stack>
+  pack — vue, dotnet, python, electron, godot, database, devops, …) — adopting its expertise, skills, and conventions as a conversational persona.
   Unlike dispatching an agent, this runs in the main conversation on the current session's model.
   Phrasings: act as the architect, be the vue engineer, 切成 architect、你現在是 reviewer、扮演 dotnet engineer、用 security 的角度跟我聊.
 user-invocable: true
-argument-hint: "<role> (architect | dotnet | vue | python | electron | godot | database | devops | security | performance | qa | review | technical-writer)"
+argument-hint: "<role> (architect | security | performance | qa | review | technical-writer | <stack> of an installed sdd-<stack> pack)"
 ---
 
 Become one sdd specialist agent as an **interactive persona**. The main conversation adopts that agent's role definition and you talk to it directly, with full back-and-forth.
@@ -18,14 +18,7 @@ This is distinct from the other entry points:
 
 ## Roles
 
-**Implementation** (each lives in its `sdd-<stack>` pack — must be installed)
-- `vue` — Vue/Nuxt UI: components, composables, Pinia, styling
-- `dotnet` — ASP.NET API & business logic; Dapper+SP / EF Core
-- `python` — FastAPI, data/ML pipelines, pandas/batch jobs
-- `electron` — Electron main/preload, IPC, native OS, packaging
-- `godot` — Godot game dev (GDScript/C#): scenes, nodes, signals, resources, 2D systems
-- `database` — schema, migrations, query/SP optimization, indexing (`sdd-database`)
-- `devops` — Docker, Kubernetes, CI/CD, infrastructure config (`sdd-devops`)
+**Implementation** — one per installed `sdd-<stack>` pack, from any marketplace: the role name is `<stack>`, its duty is the description the Agent tool lists beside `sdd-<stack>:<stack>-engineer`. Discover them per `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md` › *Stack packs*; none installed → this group is empty.
 
 **Review**
 - `review` — code review: architecture, code quality, maintainability
@@ -44,9 +37,9 @@ This is distinct from the other entry points:
 1. **Resolve the role**
 
    - **Role given in args** (a name or its short alias from the list above) → use it directly.
-   - **No / unknown role** → print the full role list above (grouped, name + one-line duty) and ask the user to reply with the role name. Do **NOT** use a multi-step picker — one glance at the list, type the name. Keep waiting until you have a valid role.
+   - **No / unknown role** → print the full role list above, with the Implementation group filled from the installed packs (grouped, name + one-line duty), and ask the user to reply with the role name. Do **NOT** use a multi-step picker — one glance at the list, type the name. Keep waiting until you have a valid role.
 
-   **Read `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md` › *Agent-file resolution* now** and resolve the chosen name from it — it holds the role→Home map, the core-vs-pack split, the install-record lookup that locates a pack's agent file, what to say when that lookup could not run, and the not-installed message to give the user before stopping. Resolve from there rather than from the role list in this skill's own frontmatter: that list is the argument hint, and a newly added pack lands in the routing table without landing in it.
+   **Read `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md` › *Agent-file resolution* now** and resolve the chosen name from it — it holds where a core role's file lives, how an `sdd-<stack>` pack's file is found, the install-record lookup that locates a pack's agent file, what to say when that lookup could not run, and the not-installed message to give the user before stopping. Resolve from there rather than from the role names in this skill's own frontmatter: those are trigger examples, and a pack installed from elsewhere is in none of them.
 
 2. **Become the role**
 

@@ -138,7 +138,7 @@ Beyond the full `/setup → /propose → /apply → /complete` pipeline, five co
 **architect**, the four cross-cutting reviewers (**review** / **security** /
 **performance** / **qa**), and **technical-writer**. Each **implementation specialist**
 ships in an optional `sdd-<stack>` pack (see *Stack packs* below). The orchestrator
-dispatches every agent by its namespaced `subagent_type`; resolution, pack homes, and
+dispatches every agent by its namespaced `subagent_type`; resolution, pack discovery, and
 the absent-pack fallback are defined in [`references/agent-routing.md`](references/agent-routing.md).
 
 ### Stack packs
@@ -154,7 +154,10 @@ the absent-pack fallback are defined in [`references/agent-routing.md`](referenc
 | `sdd-devops` | devops-engineer | Docker / K8s / CI-CD |
 
 Each pack declares `dependencies: ["sdd"]`, so installing a pack pulls in core. Install
-only the stacks you use. If a task needs a pack you haven't installed, sdd falls back to
+only the stacks you use. These are the packs shipped here; discovery never reads a list of them, it finds
+every installed plugin named `sdd-<stack>` whose agent is `<stack>-engineer` — yours from
+any marketplace or a local `--plugin-dir` included — and routes to it the task tag its
+description declares (*Building your own stack pack* below). If a task needs a pack you haven't installed, sdd falls back to
 a general-purpose agent and tells you which pack to install (reduced quality — no
 stack-specific skills).
 
@@ -190,21 +193,53 @@ test-like and slow Bash commands took:
 Claude Code prunes old transcripts, so run it soon after the run. Rounds are inferred from the
 order agents ran in, and test-like commands are matched by regex, so treat both as approximate.
 
-## Maintenance — adding a new stack pack
+## Building your own stack pack
 
-1. Create `plugins/sdd-<stack>/` with `.claude-plugin/plugin.json` (`dependencies: ["sdd"]`),
-   an `agents/<lang>-engineer.md`, and `skills/`. Mirror an existing pack.
-2. The engineer's `skills:` frontmatter eager-loads core skills by **bare name**
-   (`agent-guidelines`, `engineering-checklist`, `test-driven-development`, …) — verified
-   to work cross-plugin, no duplication. Declare only its own stack skills beyond those.
-3. Add a row to [`references/agent-routing.md`](references/agent-routing.md)
-   (tag → `subagent_type` → home → fallback brief) — the only tag→agent list — and add the role to
-   `skills/role/SKILL.md`'s frontmatter `description`, its `argument-hint`, and the body's *Roles*
-   list — the literal lists the routing table cannot replace. Core agents and workflow skills stay untouched.
-4. Register the pack in **both** root manifests — `.claude-plugin/marketplace.json` and the
-   Codex mirror `.agents/plugins/marketplace.json` — plus a `.codex-plugin/plugin.json`;
-   the repo-root `scripts/check-structure.sh` fails on a mismatch.
-5. Add the pack's skills to core `skills/SOURCES.yaml`.
+A pack is found by its name and takes the task tag its agent declares — nothing in core lists
+packs, so one you build in your own marketplace, or load with `--plugin-dir` while developing
+it, joins `/propose`, `/apply`, `/quick` and `/role` exactly like the ones shipped here
+([`references/agent-routing.md`](references/agent-routing.md) › *Stack packs* is the contract).
+
+```
+sdd-<stack>/                         # <stack>: lowercase [a-z0-9-], one technology (react, go, unity)
+  .claude-plugin/plugin.json         # "name": "sdd-<stack>", "dependencies": ["sdd"]
+  agents/<stack>-engineer.md         # the one name core looks for
+  skills/<skill>/SKILL.md            # your stack's skills, loaded on demand by the agent
+```
+
+The agent's frontmatter:
+
+```yaml
+---
+name: <stack>-engineer
+description: >
+  (Frontend) React engineer. Handles components, hooks, state, styling and
+  frontend tests, following the project's existing structure.
+skills:
+  - agent-guidelines            # first, always: the worker protocol the orchestrator relies on
+  - engineering-checklist
+  - test-driven-development
+---
+```
+
+- **The description's opening `(Tag)` is the task tag it takes** — or `(Tag, Tag)` for a stack
+  that spans two kinds, like Nuxt's frontend plus its `server/api/` routes. A tag names the kind of software,
+  never the technology: reuse a known one — `(Frontend)`, `(Backend)`, `(Desktop)`, `(Game)`,
+  `(Database)`, `(DevOps)` — to stand beside or in for the packs shipped here, or coin your own
+  (`(Mobile)`). Two installed packs
+  on one tag are told apart by their descriptions: whoever dispatches picks the one that fits the
+  repo, so say plainly which technology yours is for.
+- **`skills:` preloads core skills by bare name**, since the pack depends on `sdd`. Keep
+  `agent-guidelines` first; a pack without it still runs, but every dispatch has to load it.
+- **The body follows the shipped engineers**: a *Stack Detection First* section that yields to
+  the target repo, on-demand pointers to the pack's own skills, and the report the orchestrator
+  reads back. Mirror one — `sdd-vue` or `sdd-dotnet` — rather than starting blank.
+
+**Shipping a pack in this marketplace** also registers it in **both** root manifests —
+`.claude-plugin/marketplace.json` and the Codex mirror `.agents/plugins/marketplace.json` — plus
+a `.codex-plugin/plugin.json`, adds its tag to *Known tags*, and lists its skills in core
+`skills/SOURCES.yaml`. The repo-root `scripts/check-structure.sh` fails on a manifest mismatch or
+a pack whose agent breaks the naming contract.
 
 See `skills/` for the full list of bundled skills.
 
@@ -217,7 +252,7 @@ See `skills/` for the full list of bundled skills.
 | Propose | **Contract-First** | Default strategy — API contract + shared types enable parallel development |
 | Propose | **Walking Skeleton** | Opt-in alternative for unproven integration paths — wire the whole path end-to-end with `SKELETON:` placeholders first, then harden layer by layer. The architect picks it in `design.md` only for genuine integration uncertainty; `/complete` blocks while any placeholder survives |
 | Apply | **TDD** | Frontend/backend write unit tests FIRST (Red → Green → Refactor) |
-| Apply | **E2E** | QA writes Playwright tests from specs, runs after implementation |
+| Apply | **E2E** | QA writes acceptance tests from specs (Playwright for web, scene-runner tests for Godot), runs after implementation |
 
 ## Spec Directory Structure
 

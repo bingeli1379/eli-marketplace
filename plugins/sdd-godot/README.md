@@ -21,7 +21,7 @@ engineering-checklist, …) cross-plugin by bare name.
 ## How it fits
 
 The core orchestrator dispatches this pack's agent by its namespaced `subagent_type`
-(`sdd-godot:godot-engineer`) per the routing table in `sdd/references/agent-routing.md`. If this
+(`sdd-godot:godot-engineer`), found by its name and routed to the `(Game)` tasks its description declares — `sdd/references/agent-routing.md` › *Stack packs*. If this
 pack is not installed, core falls back to a general-purpose agent and suggests
 installing it. See the [`sdd` README](../sdd/README.md) for the full workflow and the
 maintenance guide for adding/maintaining packs.

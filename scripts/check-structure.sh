@@ -15,6 +15,9 @@ set -uo pipefail
 #     invocation flags set (neither warns at load time)
 #   - a plugin whose Claude and Codex plugin.json disagree on name, description or version
 #   - an sdd-family skill no agent, sibling skill or core reference names (unreachable from dispatch)
+#   - an sdd-<stack> pack without agents/<stack>-engineer.md, or whose description does not open
+#     with its (Tag) (core discovers packs by that name and routes by that tag only), or whose
+#     declared tags disagree with agent-routing.md's Known tags table
 #
 # Usage: ./scripts/check-structure.sh
 # Exits non-zero if any ERROR is found (WARN does not fail the build). Wire into CI / pre-commit.
@@ -105,6 +108,46 @@ for a in plugins/*/agents/*.md; do
   [[ -n "$nm" ]] || { err "agent has no name: frontmatter ($a)"; continue; }
   [[ "$nm" == "$base" ]] || err "agent name '$nm' != filename '$base' ($a)"
 done
+
+# ---- 4b. sdd-<stack> pack naming contract ----
+pack_tags=""
+# Core finds a pack only as `sdd-<stack>:<stack>-engineer` (plugins/sdd/references/agent-routing.md
+# › Stack packs); a pack whose engineer is named otherwise installs fine and is never dispatched.
+for d in plugins/sdd-*/; do
+  stack=$(basename "$d"); stack=${stack#sdd-}
+  [[ "$stack" =~ ^[a-z0-9-]+$ ]] || err "sdd pack name 'sdd-$stack' is not lowercase [a-z0-9-] ($d)"
+  agent="${d}agents/${stack}-engineer.md"
+  [[ -f "$agent" ]] || { err "sdd pack '$d' has no agents/${stack}-engineer.md — core cannot discover it"; continue; }
+  # the task tag is the description's opening "(Tag)"; the first description line is where it sits
+  desc=$(awk '/^description:/{f=1; sub(/^description:[ >|-]*/,""); if($0!="") {print; exit}; next} f{sub(/^ +/,""); print; exit}' "$agent")
+  [[ "$desc" =~ ^\([A-Za-z0-9-]+(,\ [A-Za-z0-9-]+)*\)\  ]] || err "sdd pack agent $agent description does not open with its (Tag) — it is discovered but takes no tasks"
+  pack_tags+="sdd-${stack} ${desc%%)*})"$'\n'
+done
+# Known tags' "Packs here" column restates each pack's declaration; the two must agree both ways.
+ROUTING=plugins/sdd/references/agent-routing.md
+if [[ -f "$ROUTING" ]]; then
+  while IFS= read -r line; do [[ -n "$line" ]] && err "$line"; done < <(PACK_TAGS="$pack_tags" python3 - "$ROUTING" <<'PY'
+import os, re, sys
+declared = set()
+for row in os.environ["PACK_TAGS"].splitlines():
+    if not row.strip():
+        continue
+    pack, tags = row.split(" ", 1)
+    for t in tags.strip("()").split(", "):
+        declared.add((pack, t))
+listed = set()
+for line in open(sys.argv[1]):
+    m = re.match(r"\| `\(([^)]+)\)` \|[^|]*\| ([^|]*) \|", line)
+    if m:
+        for pack in re.findall(r"sdd-[a-z0-9-]+", m.group(2)):
+            listed.add((pack, m.group(1)))
+for pack, tag in sorted(declared - listed):
+    print(f"{pack} declares ({tag}) but agent-routing.md › Known tags does not list it under that tag")
+for pack, tag in sorted(listed - declared):
+    print(f"agent-routing.md › Known tags lists {pack} under ({tag}) but its agent does not declare it")
+PY
+)
+fi
 
 # ---- 5. SOURCES.yaml central registry coverage (WARN) ----
 # SOURCES.yaml is the registry for the sdd family ONLY (core + sdd-* packs),

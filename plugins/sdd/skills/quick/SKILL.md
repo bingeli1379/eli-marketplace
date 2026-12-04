@@ -74,11 +74,11 @@ Best for: bug fixes, small features, refactors, chores — tasks where full spec
 
    **b. Task breakdown:**
    - Break the task into discrete subtasks
-   - Group by reviewable unit — each group = single agent type + single concern (same as tasks.md format)
-   - Tag each subtask with an agent type: `(Backend)`, `(Python)`, `(Frontend)`, `(Godot)`, `(E2E)`, `(Electron)`, `(Database)`, `(DevOps)`, `(Performance)`, `(Security)`, `(Documentation)`
+   - Group by reviewable unit — each group = single agent type + single app + single concern (same as tasks.md format)
+   - Tag each subtask with an agent type per `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md` → *Core roles* and *Stack packs* — read it now: a core tag, or the tag naming the kind of software the code belongs to (*Known tags*, or one an installed pack declares) — never a pack
    - Add `<!-- depends: N -->` annotations if groups have dependencies
    - **Writes are single-threaded** — implementation groups run **sequentially**, one agent at a time on the current branch, each reading the prior groups' committed work. Use `<!-- depends: N -->` to fix the order wherever one group consumes another's output (contract-defining group first). To order shared-file edits correctly, derive the set of files each group actually edits from the Step 5 scan — **including the expansion of catch-all wording like "rewrite all N consumers": grep the real paths, do NOT trust the prose count** — and add a dependency between any two groups touching the same file.
-   - Follow TDD structure for Backend/Frontend tasks when appropriate (write test → implement)
+   - Follow TDD structure for implementation tasks when appropriate (write test → implement)
    - Number tasks: `1.1`, `1.2`, etc.
 
    **c. Complexity judgment:**
@@ -112,7 +112,7 @@ Best for: bug fixes, small features, refactors, chores — tasks where full spec
    - [ ] 1.2 (Frontend) <task description>
 
    ### Agents to Dispatch
-   - <agent-1>: <task count> tasks
+   - <agent-1>: <task count> tasks      ← name the pack picked when several declare the tag, and `fallback` when none does
    - Phase 2 review: <k> reviewers — review + security in parallel, then qa alone; any `blocker` / `major` / FAILED finding costs one more full round of all <k>, capped at 3 rounds total (the severity triage below)
 
    Dispatching now.                     ← omit while questions are outstanding
@@ -138,7 +138,7 @@ Best for: bug fixes, small features, refactors, chores — tasks where full spec
    You are working on a quick task: "<task summary>"
 
    ## Your Role
-   [auto-loaded by dispatching `subagent_type` (see `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md`) — do NOT read/embed the agent file. Only the absent-pack fallback embeds the routing-table brief into a `general-purpose` dispatch.]
+   [auto-loaded by dispatching `subagent_type` (see `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md`) — do NOT read/embed the agent file. Only the absent-pack fallback embeds the tag's fallback brief into a `general-purpose` dispatch.]
 
    [orchestrator.md › Worker Dispatch Block, verbatim — Target Repo, Project Context, Project Docs, Lint Commands, Verification Commands, Instructions; its fallback-only line carries the checklist loads a `general-purpose` stand-in needs]
 
