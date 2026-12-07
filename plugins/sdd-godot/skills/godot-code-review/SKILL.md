@@ -1,6 +1,6 @@
 ---
 name: godot-code-review
-description: Use when reviewing GDScript or C# Godot code — checklist of best practices, common anti-patterns, and Godot-specific pitfalls
+description: "Use when reviewing GDScript or C# Godot code — checklist of best practices, common anti-patterns, and Godot-specific pitfalls such as freed nodes across await. Load it even for a review you could do from memory: its checklist holds engine pitfalls general code review misses."
 user-invocable: false
 ---
 

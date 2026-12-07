@@ -1,7 +1,7 @@
 ---
 name: resilience
 description: >
-  Use when handling transient failures in a .NET 10 application with Polly v8 — retry, circuit
+  Use when handling transient failures in a modern .NET application with Polly v8 — retry, circuit
   breaker, timeout, fallback, hedging, composing resilience pipelines, or when the user mentions
   "Polly", "resilience", "retry", "circuit breaker", "timeout", "fallback", "hedging", "transient
   fault", "HttpClient resilience", or "resilience pipeline". For inbound endpoint rate limiting use

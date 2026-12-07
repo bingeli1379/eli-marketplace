@@ -1,7 +1,7 @@
 ---
 name: caching
 description: >
-  Use when implementing caching in a .NET 10 application — HybridCache, output caching, response
+  Use when implementing caching in a modern .NET (ASP.NET Core) application — HybridCache, output caching, response
   caching, distributed cache, optimizing read performance, reducing database load, or when the user
   mentions "cache", "HybridCache", "Redis", "output cache", "response cache", "distributed cache",
   "IMemoryCache", "cache invalidation", "stampede protection", or "cache-aside".

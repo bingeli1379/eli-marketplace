@@ -28,7 +28,7 @@ The defaults below yield to the project: consult any project-knowledge skill for
 - **Project structure** — official Godot recommends feature folders with co-located assets (`player/player.tscn` + `player.gd` + `player.png`), snake_case files (PascalCase for C#). A repo on a type-split layout (`scenes/ scripts/ assets/ data/`) keeps it — never silently restructure.
 - **Test framework** — GUT (`addons/gut/`), gdUnit4 (`addons/gdUnit4/`), or a custom runner the repo ships (e.g. `tools/*runner*.gd`, `test/e2e/*runner*`). Use what the repo has; adding one, prefer gdUnit4 (GDScript + C#, official CI action).
 
-**Load skills on demand (Skill tool)** once the task says they apply:
+**Load skills on demand (Skill tool)** once the task says they apply — before writing code for that system, even when its API looks familiar: these skills track the engine's recent behaviour changes (changed defaults, renamed properties, device IDs, C# target framework), which memory of earlier releases gets wrong. Measured: without the skill loaded, 22 of 109 checked engine facts came back as the earlier release's behaviour.
 - Advanced GDScript (metaprogramming, `@tool`, profiler idioms) → `gdscript-advanced`
 - New project, or a project-wide call the repo has no precedent for (folder layout, autoload ownership, map switching, saves, test layers, lint/CI) → `godot-project-architecture`; project settings / `.gitignore` / input map → `godot-project-setup`
 - Any test work → `godot-testing` (framework selection, test structure, headless CI runner)

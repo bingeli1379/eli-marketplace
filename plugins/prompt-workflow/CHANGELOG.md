@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.35] - 2026-12-07
+
+### Added
+- Writing or reviewing a skill now says which skills owe eval cases: every skill a request is meant to reach, every NOT clause, and every phrasing two siblings both claim, but not command-only skills, skills only agents reach, or reference skills nobody contests.
+- A boundary between two plugins that do not depend on each other is now tested by a case that loads both, so a description that steals a phrasing from another plugin's skill is caught. This includes a NOT clause that describes the other skill without naming it.
+
+### Changed
+- After a description edit, the check now reruns every routing case that shares the skill listing (the plugin's own, its dependents', and the cross-plugin ones), not only the cases guarding that skill.
+- Changing a rule now means reading the eval cases that guard it first, and rewriting or retiring them with the rule instead of leaving them to fail.
+
 ## [0.2.34] - 2026-12-07
 
 ### Fixed
