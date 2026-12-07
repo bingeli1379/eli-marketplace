@@ -1,7 +1,7 @@
 ---
 name: authentication
 description: >
-  Use when implementing authentication or authorization in a .NET 10 application — JWT Bearer, ASP.NET
+  Use when implementing authentication or authorization in a modern .NET (ASP.NET Core) application — JWT Bearer, ASP.NET
   Identity, policy-based authorization, OpenID Connect, token generation, login, or when the user
   mentions "auth", "JWT", "Bearer", "Identity", "authorize", "policy", "role", "claim", "OpenID
   Connect", "OIDC", "token", or "login".

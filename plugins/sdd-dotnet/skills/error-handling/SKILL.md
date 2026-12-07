@@ -1,7 +1,7 @@
 ---
 name: error-handling
 description: >
-  Use when implementing error handling or validation in a .NET 10 application, or designing its API
+  Use when implementing error handling or validation in a modern .NET (ASP.NET Core) application, or designing its API
   error contracts — the Result pattern, ProblemDetails (RFC 9457), a global exception handler,
   FluentValidation, structured error responses, or when the user mentions "error handling", "Result
   pattern", "ProblemDetails", "exception", "validation", "FluentValidation", "error response", "global

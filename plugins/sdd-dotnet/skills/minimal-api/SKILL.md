@@ -1,7 +1,7 @@
 ---
 name: minimal-api
 description: >
-  Use when creating HTTP endpoints with .NET 10 minimal APIs, configuring routing, setting up OpenAPI
+  Use when creating HTTP endpoints with ASP.NET Core minimal APIs, configuring routing, setting up OpenAPI
   documentation, or rate-limiting an endpoint — MapGroup, endpoint filters, TypedResults, OpenAPI
   metadata, parameter binding, route conventions, AddRateLimiter / RequireRateLimiting, or when the
   user mentions "endpoint", "MapGet", "MapPost", "MapGroup", "TypedResults", "route", "minimal API",
