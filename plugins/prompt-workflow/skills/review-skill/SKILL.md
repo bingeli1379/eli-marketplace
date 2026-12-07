@@ -25,7 +25,7 @@ Audit prompt files — a skill, an agent, an output style, or the references and
 
 1. **Identify the targets**
 
-   **Scope is anything a model is steered by, wherever it lives** — `**/skills/*/SKILL.md`, `**/agents/*.md`, `**/output-styles/*.md`, bundled `references/`, `templates/`, `config/` markdown at any depth, and a `CLAUDE.md` (harness-loaded, so the most expensive prompt in the repo). An output style is audited exactly like a skill; Lens A usually reads N/A for it. The directory decides nothing; the file's role decides which criteria apply:
+   **Scope is anything a model is steered by, wherever it lives** — `**/skills/*/SKILL.md`, `**/agents/*.md`, `**/output-styles/*.md`, bundled `references/`, `templates/`, `config/` markdown at any depth, an eval case's `prompt.md` and `graders/*.md` (audited against the catalogue's *If the plugin ships eval cases*), and a `CLAUDE.md` (harness-loaded, so the most expensive prompt in the repo). An output style is audited exactly like a skill; Lens A usually reads N/A for it. The directory decides nothing; the file's role decides which criteria apply:
    - **Prompt** — full criteria plus both lenses.
    - **Documentation** (a README, a docs page) — the consistency pass only (criterion r, Lens B class 12): it is the human-read copy of rules that live elsewhere, and it goes stale like any copy.
    - **Historical record** (a CHANGELOG, an archived report) — excluded, and said so in `### 沒審到`; a past entry describing behavior that has since changed is correct.
