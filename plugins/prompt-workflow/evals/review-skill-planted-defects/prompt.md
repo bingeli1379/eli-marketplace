@@ -1,7 +1,6 @@
 ---
 description: "Guards review-skill › step 6 report under --report-only (header 修掉 0（report-only）, mandatory sections) and step 2 text pass against authoring-rules.md (bare relative path, description summarising the workflow, unguarded delete, step cited by number alone)"
 tags: [review-skill]
-runs: 2
 max_turns: 40
 timeout_seconds: 1200
 allowed_tools: [Read, Glob, Grep, Skill]
