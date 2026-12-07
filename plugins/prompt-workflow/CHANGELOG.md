@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.33] - 2026-12-07
+
+### Added
+- Writing or reviewing a skill now covers its eval cases too. Each case says which rule of the skill it guards, a case kept in the repo only uses read-only tools and has no effect outside its run, and a fix counts as verified only when its case passes across several runs. `/review-skill` checks eval case files against these rules.
+
+### Fixed
+- `/trim-skills` leaves your eval cases untouched while it trims, so the before-and-after comparison still runs when a removed rule had a case guarding it. That case's lower score is reported as expected, and the case is listed for you to delete once the trim is committed.
+
 ## [0.2.32] - 2026-12-07
 
 ### Added

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.8] - 2026-12-07
+
+### Fixed
+- A review no longer describes an issue it set aside as pre-existing, already covered, a duplicate or empty. The count on the second line of the report is the only place it shows up, so the report stays limited to what you need to act on.
+- The two counting lines at the top keep their English keys when the rest of the review is in another language, so two reviews can still be compared line by line.
+- Reviewing a pasted diff from a folder that does not hold the changed files now always reports `no repo access`, instead of sometimes claiming the project has no review list.
+
 ## [0.1.7] - 2026-11-15
 
 ### Fixed

@@ -49,6 +49,10 @@ numbers.
 Not found → the rest of the steps run unchanged, and step 4's `project list` field reads
 `none found`. **No repository to look in is a third state, not the same one** — it reads
 `no repo access`, because "nobody declared a list" and "nobody could check" are different facts.
+A working directory that does not hold the files the diff touches is not the repository, however
+searchable it is: an empty or unrelated directory reads `no repo access`. Observed: a pasted diff
+reviewed from an empty directory was reported `none found` on one run and `no repo access` on the
+next.
 
 Records: the two path lists, or their absence. Step 4, the counts, reports which.
 
