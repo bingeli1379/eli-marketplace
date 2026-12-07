@@ -2,7 +2,9 @@
 name: vitest
 description: >
   Use when writing unit tests with Vitest, or running or configuring it — the test runner and its
-  Jest-compatible API, mocking, coverage configuration, test filtering, and fixtures. For how to test
+  Jest-compatible API, mocking, coverage configuration, test filtering, reporters, benchmarks, and
+  fixtures. Load it even for Vitest behaviour you could answer from memory: its docs track the
+  current major, whose defaults, reporter output and APIs differ from earlier majors. For how to test
   Vue components use vue-testing-best-practices; for which level to test at use
   frontend-testing-best-practices.
 metadata:
