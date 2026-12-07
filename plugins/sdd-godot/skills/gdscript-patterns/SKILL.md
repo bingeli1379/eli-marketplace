@@ -1,6 +1,6 @@
 ---
 name: gdscript-patterns
-description: Use when writing GDScript — static typing, await/coroutines, lambdas, match patterns, export annotations, inner classes, and common idioms
+description: "Use when writing or fixing GDScript — static typing, typed overrides, await/coroutines, lambdas, match patterns, export annotations, inner classes, and common idioms, including errors that appear after an engine upgrade. For property setters and getters, @tool scripts, metaprogramming and performance idioms use gdscript-advanced. Load it even for GDScript you could write from memory: it tracks the language's recent changes to typed returns, overrides and deprecated built-ins, which earlier releases did differently."
 user-invocable: false
 ---
 

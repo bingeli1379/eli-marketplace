@@ -1,6 +1,6 @@
 ---
 name: csharp-signals
-description: Use when implementing signals in C# — [Signal] delegates, EmitSignal patterns, async signal awaiting, and event-driven architecture
+description: "Use when implementing or fixing signals in C# — [Signal] delegates and their build errors, EmitSignal patterns, async signal awaiting, disconnecting, and event-driven architecture. Load it even for signal code you could write from memory: it tracks GodotSharp's source-generator rules and analyzer errors, which memory of earlier releases gets wrong."
 user-invocable: false
 ---
 

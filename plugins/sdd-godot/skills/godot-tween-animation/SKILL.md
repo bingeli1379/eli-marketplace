@@ -1,6 +1,6 @@
 ---
 name: godot-tween-animation
-description: Use when implementing tweens — property animation, method tweening, chaining, parallel sequences, easing, and common UI/gameplay motion recipes
+description: "Use when implementing tweens — property animation, method tweening, chaining, parallel sequences, easing, pause and time-scale behaviour, and common UI/gameplay motion recipes. Load it even for tween code you could write from memory: it tracks the engine's recent Tween additions, which earlier releases lacked."
 user-invocable: false
 ---
 

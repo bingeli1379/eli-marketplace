@@ -1,6 +1,6 @@
 ---
 name: godot-audio-system
-description: Use when implementing audio — audio buses, AudioStreamPlayer, spatial audio, music management, SFX pooling, and dynamic mixing
+description: "Use when implementing or debugging audio — audio buses, AudioStreamPlayer, spatial audio, Area audio bus overrides, music management, SFX pooling, and dynamic mixing. Load it even for audio code you could write from memory: it tracks the engine's recent changes to player defaults and import settings, which earlier releases did differently."
 user-invocable: false
 ---
 

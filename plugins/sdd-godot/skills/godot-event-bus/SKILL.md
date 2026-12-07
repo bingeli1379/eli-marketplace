@@ -1,6 +1,6 @@
 ---
 name: godot-event-bus
-description: Use when implementing decoupled communication between nodes — global EventBus autoload with typed signals
+description: "Use when implementing or fixing decoupled communication between nodes — global EventBus autoload with typed signals, in GDScript or C#, including sender tracking by instance ID and disconnecting on exit. Load it even for event code you could write from memory: it holds the engine pitfalls (instance ID width, C# handlers outliving freed nodes) memory gets wrong."
 user-invocable: false
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: gdscript-advanced
-description: Use when writing production-grade GDScript — performance idioms, metaprogramming, @tool lifecycle, async pitfalls, signal/Callable trade-offs, profiler-driven idioms, and common pitfalls
+description: "Use when writing or fixing production-grade GDScript — property setters and getters (including packed-array properties), performance idioms, metaprogramming, @tool lifecycle, async pitfalls, signal/Callable trade-offs, profiler-driven idioms, and common pitfalls. Load it even for GDScript you could write from memory: it tracks the language's recent changes to setters and lambda captures, which earlier releases did differently."
 user-invocable: false
 ---
 
