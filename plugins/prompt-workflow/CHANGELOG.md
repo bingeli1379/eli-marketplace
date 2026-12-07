@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.32] - 2026-12-07
+
+### Added
+- `/trim-skills` now checks its own work against your eval suite. When a plugin it trimmed has one, it runs the suite on the version before the trim and on the trimmed one, and lists every case whose score dropped, so you can see whether a rule a stronger model "no longer needs" was really safe to remove before you commit.
+
 ## [0.2.31] - 2026-12-03
 
 ### Fixed
