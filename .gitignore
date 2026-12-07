@@ -1,3 +1,6 @@
 .DS_Store
 __pycache__/
 *.pyc
+
+# Eval run output (claude plugin eval)
+plugins/*/evals/results/
