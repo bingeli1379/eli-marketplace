@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.34] - 2026-12-07
+
+### Fixed
+- Writing or reviewing eval cases for a plugin that depends on another plugin now requires each case to load that dependency and the suite to run from the repo root. Without it the plugin under test never loads, so its routing cases fail and its "should not trigger" cases pass without testing anything.
+
 ## [0.2.33] - 2026-12-07
 
 ### Added

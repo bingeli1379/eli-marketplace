@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.29.1] - 2026-12-07
+
+### Fixed
+- The guide for building your own stack pack now declares the dependency as `sdd@eli-marketplace`. A pack published from another marketplace with a bare `sdd` dependency installed and then failed to load; the guide also explains the cross-marketplace allowlist and adds a checklist to run before publishing.
+
 ## [3.29.0] - 2026-12-04
 
 ### Added

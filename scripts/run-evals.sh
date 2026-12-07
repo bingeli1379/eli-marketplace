@@ -19,8 +19,15 @@ for p in "${plugins[@]}"; do
   dir="$root/plugins/$p"
   [[ -d "$dir/evals" ]] || { echo "skip $p: no evals/" >&2; continue; }
   echo "== $p"
-  (cd "$dir" && claude plugin eval . --ablation none --no-publish --trust-plugin \
-    --output-dir "$out/$p" --json "$out/$p.json" "$@") || status=1
+  flags=(--ablation none --no-publish --trust-plugin --output-dir "$out/$p" --json "$out/$p.json")
+  if grep -q '"dependencies"' "$dir/.claude-plugin/plugin.json" 2>/dev/null; then
+    # A plugin whose dependencies are missing is not loaded at all, and a case
+    # may list a sibling plugin in `plugins:` only when the eval target (the
+    # containment root) is the repo, not the plugin.
+    (cd "$root" && claude plugin eval . --eval-dir "plugins/$p/evals" "${flags[@]}" "$@") || status=1
+  else
+    (cd "$dir" && claude plugin eval . "${flags[@]}" "$@") || status=1
+  fi
 done
 echo "results: $out"
 exit $status
