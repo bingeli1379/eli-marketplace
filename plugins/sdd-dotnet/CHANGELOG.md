@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.3.1] - 2026-12-07
+
+### Fixed
+- EF Core work now loads the EF Core skill even when the question looks familiar, so you get this pack's conventions (when a bulk change should use `ExecuteUpdateAsync`) and recent EF behaviour such as named query filters, instead of a generic answer from memory.
+- Skills no longer describe themselves as .NET 10 only, so projects on other modern .NET versions reach them too. The .NET engineer now targets the C# version your project's SDK ships, instead of a fixed C# 12–13 range that was already out of date.
+
 ## [1.3.0] - 2026-12-04
 
 ### Changed
