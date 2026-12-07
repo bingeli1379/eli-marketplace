@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.1] - 2026-12-07
+
+### Fixed
+- Vitest questions now load the bundled Vitest docs even when the answer seems familiar, so you get the current major's defaults, reporter output and benchmark API instead of an older version's from memory.
+- Questions about where test files go, which E2E selectors to prefer, or when a heavily mocked test should become an E2E test now load the frontend testing conventions instead of getting generic testing advice.
+
 ## [1.2.0] - 2026-12-04
 
 ### Changed
