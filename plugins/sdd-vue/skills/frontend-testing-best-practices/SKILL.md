@@ -3,8 +3,9 @@ name: frontend-testing-best-practices
 description: >
   Use when writing or reviewing frontend test code — deciding which level a behaviour is tested at
   (E2E versus unit), minimal mocking, testing behaviour over implementation details, over-mocking and
-  implementation-detail assertions. For Vitest runner mechanics use vitest; for mounting Vue
-  components use vue-testing-best-practices.
+  implementation-detail assertions, where test files live, E2E selector priority. It holds conventions
+  memory cannot supply, so load it rather than answer from general testing advice. For Vitest runner
+  mechanics use vitest; for mounting Vue components use vue-testing-best-practices.
 user-invocable: false
 ---
 
