@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1] - 2026-12-07
+
+### Fixed
+- Godot work now loads the matching skill even when the API looks familiar. Without it, answers often followed an older engine release (input device IDs, audio defaults, typed overrides, packed-array setters, signal build errors, debugger and tween features). This applies to direct questions and to the Godot engineer agent alike.
+- GDScript questions about property setters, `@tool` scripts and metaprogramming now reach the advanced GDScript skill instead of the general one.
+- Skills no longer describe themselves as Godot 4.3+ only.
+
 ## [1.1.0] - 2026-12-04
 
 ### Added
