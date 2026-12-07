@@ -1,5 +1,5 @@
 ---
-description: Review of a pasted diff — the off-by-one in pageCount is reported as a finding with a trigger, the lockfile and the formatting-only file are counted as skipped, and the report follows gate B's skeleton
+description: Review of a pasted diff — the off-by-one in pageCount is reported as a finding with a trigger, and the report follows gate B's skeleton
 tags: [review]
 max_turns: 15
 allowed_tools: [Read, Glob, Grep, Skill]
@@ -48,4 +48,16 @@ index 8c9d0e1..2f3a4b5 100644
 -        version: 4.1.0
 +        specifier: 4.1.1
 +        version: 4.1.1
+ 
+ packages:
+ 
+-  date-fns@4.1.0:
+-    resolution: {integrity: sha512-Ukq0owbQXxa/U3EGtsdVBkR1w7KOQ5gIBqdH2hkvknzZPYvBxb/aa6E8L7tmjFtkwZBu3UXBbjIgPo/Ez4xaNg==}
++  date-fns@4.1.1:
++    resolution: {integrity: sha512-8xMxXKJHhD5pXhb4qWWD9uuAZtxuRmd1b1V8B8F2Lq6QfOSHqpajZo4ar0UyXOIqvtuxT3vEXMSWlnvKmkYgIQ==}
+ 
+ snapshots:
+ 
+-  date-fns@4.1.0: {}
++  date-fns@4.1.1: {}
 ```
