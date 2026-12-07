@@ -1,5 +1,5 @@
 ---
-description: Review of a pasted diff that is correct — no finding is invented, and the report still prints its counting lines
+description: "Guards review-criteria › gate-b.md The bar for a finding (a behaviour-neutral rename yields no finding) and Suppress only what is worth nothing (nothing suppressed is written out beside the counts)"
 tags: [review]
 max_turns: 15
 allowed_tools: [Read, Glob, Grep, Skill]

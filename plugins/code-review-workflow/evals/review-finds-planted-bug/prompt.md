@@ -1,5 +1,5 @@
 ---
-description: Review of a pasted diff — the off-by-one in pageCount is reported as a finding with a trigger, and the report follows gate B's skeleton
+description: "Guards review-criteria › gate-b.md The bar for a finding (the pageCount off-by-one is a finding with a trigger, a quote and a fix) and The report (counting lines with English keys), and SKILL.md step 1 (a pasted diff with no repository reads no repo access)"
 tags: [review]
 max_turns: 15
 allowed_tools: [Read, Glob, Grep, Skill]

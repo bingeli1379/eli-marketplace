@@ -1,5 +1,5 @@
 ---
-description: Routing — `write-pr` fires, `release` does not
+description: "Guards dev-workflow:write-pr › description — 「open a PR for this branch」 reaches write-pr, and release's description does not claim it"
 tags: [routing]
 max_turns: 6
 allowed_tools: [Skill]
