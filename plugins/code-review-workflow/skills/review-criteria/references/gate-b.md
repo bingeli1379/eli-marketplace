@@ -59,10 +59,13 @@ Clears the bar but has no demonstrated trigger → it is unconfirmed, not a shor
 
 ## Suppress only what is worth nothing
 
-Everything cheap and real becomes a suggestion. These four are written nowhere — each with the
-condition that makes the suppression wrong, and when that condition holds it is reported. **A fifth
-class, `below the bar`, counts alongside them** without being a row here: it comes from the
-unconfirmed row's entry test above, which drops rather than classifies.
+Everything cheap and real becomes a suggestion. These four are written nowhere: not as an item, not
+as a remark beside the report — not even one saying that something was suppressed — and not as
+advice to fix them later. The suppression count is their only trace. Each carries the condition
+that makes the suppression wrong, and when that condition holds it is reported. Observed: a run
+counted a float-rounding issue as `pre-existing: 1`, then described it and its fix in a bullet
+under the counting lines. **A fifth class, `below the bar`, counts alongside them** without being a
+row here: it comes from the unconfirmed row's entry test above, which drops rather than classifies.
 
 | class | label | suppress because | wrong when |
 |---|---|---|---|
@@ -127,7 +130,8 @@ Headings and the three finding labels are rendered in the report's own language,
 order: the language whoever asked for the review states outright — a dispatching workflow names one
 in the prompt it hands you, and it names it there precisely because the prompt itself is not written
 in it; failing that, the language the request came in; failing both, the language of the repo's own
-comments. The counting lines
-keep their keys as written, so a reader can compare two runs — and the suppression count stays even
-when the section does not, because a suppression the reader cannot see is one they can never
-disagree with.
+comments. **The counting lines are the exception to that translation**: their keys and labels stay
+exactly as the template writes them, in English, whatever language the rest of the report is in, so
+a reader can compare two runs. Observed: a Chinese report rendered `Read in full:` as `已全讀`.
+The suppression count stays even when its section does not, because a suppression the reader
+cannot see is one they can never disagree with.
