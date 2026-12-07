@@ -1,11 +1,13 @@
 ---
 name: ef-core
 description: >
-  Use when working with Entity Framework Core in .NET 10 — DbContext configuration, the EF migrations
+  Use when working with Entity Framework Core on modern .NET — DbContext configuration, the EF migrations
   workflow, interceptors, compiled queries, ExecuteUpdateAsync / ExecuteDeleteAsync, value converters,
   LINQ query optimization, or when the user mentions "EF Core", "Entity Framework", "DbContext", "EF
   migration", "LINQ query", "N+1", "Include", "split query", "value converter", "interceptor", or
-  "compiled query". For raw SQL, stored procedures, or schema design outside EF use the
+  "compiled query". It holds house conventions and recent EF behaviour memory cannot supply (when a
+  bulk change moves to ExecuteUpdateAsync, named query filters), so load it rather than answer from
+  general EF knowledge. For raw SQL, stored procedures, or schema design outside EF use the
   sql-optimization, sql-expert, and database-schema-design skills.
 user-invocable: false
 ---
