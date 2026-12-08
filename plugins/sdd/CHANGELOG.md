@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.30.0] - 2026-12-08
+
+### Changed
+- `/propose` now opens its first clarification message with one sentence that sums up the whole change, followed by why it exists (drawn from the ticket you handed over and the codebase), what happens if nothing is done, and what will change, shown as the flow before and after. Causes the ticket does not state are marked as not stated instead of guessed. This message is now a normal chat message rather than a question dialog, so timelines and before/after drawings stay readable.
+
 ## [3.29.1] - 2026-12-07
 
 ### Fixed

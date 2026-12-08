@@ -105,7 +105,7 @@ After all artifacts are created, **automatically runs validation** (Step 8, Auto
    - The **callee** exists and exposes that operation, with a matching signature / route / message shape.
    - No **hop is missing** from their description (a middleware, gateway, queue, or adapter sitting between two hops they described as adjacent).
 
-   A hop that does not check out is **not yours to silently correct.** Do not quietly substitute the name you found, and do not design around it — the user may be describing an intent the code has not caught up with, which is a completely different change from the one you would infer. Emit a `NEEDS:` per `skills/agent-guidelines/SKILL.md` → *Signaling Unknowns* and resolve it with the user before continuing, showing what they said versus what the code has.
+   A hop that does not check out is **not yours to silently correct.** Do not quietly substitute the name you found, and do not design around it — the user may be describing an intent the code has not caught up with, which is a completely different change from the one you would infer. Emit a `NEEDS:` per `skills/agent-guidelines/SKILL.md` → *Signaling Unknowns* and resolve it with the user before continuing, showing what they said versus what the code has. That message reaches the user before the 6e one, so it opens with the 6e summary sentence and `前因／後果／要做` block too.
 
    Confirmed hops become the backbone of the 6e chain message. Once the flow holds up, continue:
 
@@ -135,10 +135,14 @@ After all artifacts are created, **automatically runs validation** (Step 8, Auto
 
    **d. Settle the approach** — from the codebase scan and requirement analysis, pick the implementation approach and say why; it becomes the Step 6e message's `做法` line, so the architect never commits to a direction the user didn't intend. Alternatives (#2/#3, one sentence + key trade-off each) appear only when there is a real trade-off the user must arbitrate; with one viable approach, say why the others were ruled out.
 
-   **e. Ask the user** via **AskUserQuestion** — use a **chain-form** message that the user can scan in one screen. Goal: surface only what the user needs to decide on; hide what's already obvious.
+   **e. Ask the user** in a **regular chat message** ending on its `問題` line, then wait for the reply; a message with no `問題` waits for nothing and carries straight on to 6e2. Not AskUserQuestion: the dialog can hide the text around it, and the opening block below carries timelines and before/after drawings a dialog does not hold. Goal: surface only what the user needs to decide on; hide what's already obvious.
 
    ```
-   你說：<one-line restatement of the request>
+   <one sentence that says the whole change>
+
+   前因：<why this change exists — who hit what problem, which decision or event started it>
+   後果：<what stays broken if nothing is done, or whose behaviour changes once it ships>
+   要做：<the change itself, as the flow before and after>
 
    理解的鏈：
      <Layer/Module A> → <Layer/Module B> → <Layer/Module C> → ...
@@ -161,7 +165,8 @@ After all artifacts are created, **automatically runs validation** (Step 8, Auto
    ```
 
    **Format guardrails for the chain message**:
-   - The chain is the centerpiece — express the change as a flow of named symbols/modules so the user reads it like a diff (`A → B → C`), not a tree of bullets.
+   - **The one-sentence summary and `前因／後果／要做` open the message, before any question or chain**, so the user reads what the work is and why before being asked anything about it. Draw them from the material the user handed over — a pasted ticket or item, read whole with its description, comments and parent or linked items — and from the Step 5 scan; a cause that material does not state is written as not stated (「單上沒寫為什麼」), never inferred, and a cause worth asking about goes in `問題`. Each runs as long as it needs, in the form its content has: a cause made of several dated events is a timeline, a change to a flow is that flow drawn before and after with one worked example's numbers.
+   - After that opening block, the chain is the centerpiece — express the change as a flow of named symbols/modules so the user reads it like a diff (`A → B → C`), not a tree of bullets.
    - **Hide noise**: in-scope/out-of-scope only when split is suggested or scope is non-obvious. Otherwise the chain itself implies scope.
    - **Three defaults max**, one line each. Defaults are interpretations the user might disagree with; do NOT list trivially-true facts ("使用 TypeScript") — those are not assumptions, they're context.
    - **`規模與執行環境` is required whenever the change iterates an unbounded population or performs bulk external mutation** (batch API writes, mass updates, migrations, backfills); omit it for genuinely bounded work. It asks for three environment facts only the user has, and asks them now: **expected volume**, **hard runtime limits** (gateway/proxy timeout, request size, rate limit — and whether each is adjustable), and **which existing process this replaces**. Volume decides whether a synchronous request can complete at all, a fixed timeout decides whether the HTTP response is a usable output channel, and the legacy process is the de-facto spec; learning them after `design.md` exists means re-running the architect and re-deciding the execution model. Distinct from `NFR/Data/Reversibility`, which states **your** conclusion.
@@ -170,7 +175,7 @@ After all artifacts are created, **automatically runs validation** (Step 8, Auto
    - **A scale answer must change something** — the execution model it selected, the mitigation it forced, or a risk recorded as knowingly accepted at the size that triggers it. Recording the number and building what you were already going to build is the failure this line exists to prevent.
    - **When the change replaces an existing manual/legacy procedure (a script, a hand-run query, a runbook), read it and diff its semantics against the request clause by clause**, then put every divergence in `未定` for the user to confirm. Do not assume the new behavior matches the old just because it replaces it — an `AND` in the old query where the request implies two *independent* conditions is a different feature, and that gap never surfaces from the ticket text alone.
    - **Questions section is the ONLY place open clarifications go** — keep it short. If empty, omit the line.
-   - If the input is detailed and the chain + defaults already cover everything, the message can be ~10 lines total — ~12 when `規模與執行環境` applies. Long chain messages are a smell — the user can't read them.
+   - If the input is detailed and the chain + defaults already cover everything, the message after the `前因／後果／要做` block can be ~10 lines total — ~12 when `規模與執行環境` applies. Long chain messages are a smell — the user can't read them.
 
    **e2. Converge every unresolved fork before the Scope Contract**
 
