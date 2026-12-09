@@ -88,7 +88,7 @@ Best for: bug fixes, small features, refactors, chores — tasks where full spec
 
    **d. Present the plan (one message, then dispatch):**
 
-   **Read `${CLAUDE_PLUGIN_ROOT}/skills/scope-contract/SKILL.md` in full before composing this message.** That skill is the single source for the 變更（現在 → 改成）block — its template, the depth rule (single-hop → one line; multi-execution-path → expanded behavior chain), the format-change tracing rule, and the terminal-state rule. Do NOT reconstruct it from memory.
+   **Read `${CLAUDE_PLUGIN_ROOT}/skills/scope-contract/SKILL.md` in full before composing this message.** That skill is the single source for the 現在 → 改成 block (behavior chains + single-hop table) — its template, the depth rule (single-hop → one table row; multi-execution-path → expanded behavior chain), the format-change tracing rule, and the terminal-state rule. Do NOT reconstruct it from memory.
 
    Wrap that contract in quick mode's own envelope:
 
@@ -97,7 +97,7 @@ Best for: bug fixes, small features, refactors, chores — tasks where full spec
 
    **Scope:** <affected layers>   **Complexity:** <Simple/Medium/Complex>
 
-   <the 變更（現在 → 改成）+ 鎖定假設 blocks, per the scope-contract skill>
+   <the 現在 → 改成 chains and table + 鎖定假設, per the scope-contract skill>
 
    ### Questions (need your input)      ← include ONLY when there are genuine ambiguities; omit the whole section otherwise
    1. <specific question about unclear behavior>
@@ -122,7 +122,7 @@ Best for: bug fixes, small features, refactors, chores — tasks where full spec
    - **No ambiguities** → omit the Questions section, show it as a regular message with Acceptance Criteria + Tasks, and dispatch immediately without waiting.
 
    Three deltas from the scope-contract skill, all quick-mode specific:
-   - The contract SHOULD stay under **20 lines** (smaller cap than `/propose`'s ~25) — if it exceeds that, the task is too big for quick and SHOULD be promoted to `/propose`.
+   - The contract SHOULD stay under **20 content lines**, counted as that skill counts them (smaller cap than `/propose`'s ~25) — if it exceeds that, the task is too big for quick and SHOULD be promoted to `/propose`.
    - That skill forbids AskUserQuestion because the `/propose` gate it was written for is a final sanity check. **The ambiguity path here overrides that** — it carries real open questions, so it uses AskUserQuestion. The no-ambiguity path is a plain message, as the skill says.
    - There is no correction-round loop here; a correction is folded in and dispatch proceeds.
 
