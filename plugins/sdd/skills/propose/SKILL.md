@@ -208,14 +208,14 @@ After all artifacts are created, **automatically runs validation** (Step 8, Auto
 
    **g. Confirm scope contract before generating artifacts**
 
-   **Read `${CLAUDE_PLUGIN_ROOT}/skills/scope-contract/SKILL.md` in full before composing the contract.** That skill is the single source for this gate — the contract template, the depth rule (single-hop → one line; multi-execution-path → expanded 現在/改成 behavior chain), every format rule, and the one-correction-round limit. Do NOT reconstruct it from memory: the depth rule and the format-change tracing rule are exactly what stop this gate from degrading into an unreadable wall the user rubber-stamps.
+   **Read `${CLAUDE_PLUGIN_ROOT}/skills/scope-contract/SKILL.md` in full before composing the contract.** That skill is the single source for this gate — the contract template, the depth rule (single-hop → one table row; multi-execution-path → expanded 現在/改成 behavior chain), every format rule, and the one-correction-round limit. Do NOT reconstruct it from memory: the depth rule and the format-change tracing rule are exactly what stop this gate from degrading into an unreadable wall the user rubber-stamps.
 
    After the user answers 6e/6e2 (or immediately, if 6e had no Questions), synthesize everything into the Scope Contract that skill defines and show it back as a **regular chat message — NOT AskUserQuestion**; this is a final sanity check, not an open clarification round. Then wait for the user's reply.
 
    Three things this step adds on top of that skill:
 
    - **Split changes**: one combined Scope Contract, each sub-change under its own heading, ordered by the dependency chain from Step 6f.
-   - **Length signal → split**: when the contract cannot fit under ~25 lines even after collapsing one-liners, return to 6c/6f and split into sub-changes rather than shipping an oversized contract.
+   - **Length signal → split**: when the contract cannot fit under ~25 content lines (counted as the scope-contract skill counts them) even after collapsing single-hop items to table rows, return to 6c/6f and split into sub-changes rather than shipping an oversized contract.
    - **On confirmation (or one correction), proceed directly to Step 7** — do NOT loop on this checkpoint. More than one correction round means Step 6e was under-specified; treat it as self-feedback for future runs.
 
    **Purpose**: catches interpretation mismatches BEFORE the architect agent writes design.md. A wrong design.md costs 5–10 minutes to regenerate; a wrong Scope Contract costs 10 seconds to correct here.
