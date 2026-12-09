@@ -23,7 +23,7 @@ Commits what you staged as one [Conventional Commits](https://www.conventionalco
 
 Detects the current version from project files (package.json, csproj, pyproject.toml, etc.), compares changes since the last release, generates a [Keep a Changelog](https://keepachangelog.com/) entry, bumps the version, and commits.
 
-- Multi-package repo: releases every package with unreleased work, each with its own bump, changelog and commit; pass package names to restrict it to those, and one you name with nothing to release is reported and skipped. It prints the plan before writing anything and does not wait for a confirmation
+- Multi-package repo: releases every package with unreleased work a user would notice (unless named, one whose commits are all ones the changelog leaves out, such as tests, CI or docs, is reported and skipped), each with its own bump, changelog and commit; pass package names to restrict it to those, and one you name with nothing to release is reported and skipped. It prints the plan before writing anything and does not wait for a confirmation
 - Auto-determines bump level: major (breaking), minor (feat), patch (fix/refactor); a `0.x` package shifts down one level (breaking → minor, feat → patch), and a package never released before, or whose version on disk was raised by hand above its last tag, keeps the version on disk
 - In a repo whose version lives only in git tags, it creates the `v<new>` tag on the release commit (not pushed)
 - Changelog written from end-user perspective
