@@ -13,7 +13,7 @@ description: "Use when cutting a release, bumping a version, or generating a cha
 
 ### 1. Resolve target & detect version source
 
-**Target packages** (multi-package repos): `$ARGUMENTS` naming a package or plugin restricts the run to exactly those named, however many others have unreleased work. **Naming none releases every package that has unreleased changes** — the sweep below finds them, and each is released as its own target. Detect candidate packages as each directory carrying its own version manifest.
+**Target packages** (multi-package repos): `$ARGUMENTS` naming a package or plugin restricts the run to exactly those named, however many others have unreleased work. **Naming none releases every package that has unreleased changes a user would notice** — the sweep below finds them, and each is released as its own target. Detect candidate packages as each directory carrying its own version manifest.
 
 A named package with no unreleased work is reported as `<pkg>: nothing to release` and skipped; it is not an error and does not stop the others.
 
@@ -25,7 +25,7 @@ A named package with no unreleased work is reported as `<pkg>: nothing to releas
 - find its last release commit: `git log --oneline -1 --grep='release v' -- <package>/` — filter by the package **directory**, not its version file: a first release keeps the version as it stands, so its release commit touches only the CHANGELOG and a version-file filter misses it entirely
 - list non-release commits touching it since: `git log <rel>..HEAD --oneline --no-merges -- <package>/`
 - **no release commit found** → use its release tag (above): `git log <tag>..HEAD --oneline --no-merges -- <package>/`, and a package with nothing after its tag is up to date like any other. Only with neither a release commit nor such a tag is every commit touching it unreleased: `git log --oneline --no-merges -- <package>/`. Never pass an empty `<rel>`: `git log ..HEAD` reads as `HEAD..HEAD` and returns nothing, so a never-released package reads as up to date and step 2's first-release branch (find the previous version baseline) never runs.
-- a package with commits there has unreleased work; a package with none is up to date, skip it.
+- a package with commits there has unreleased work; a package with none is up to date, skip it. **With no package named, so is one whose every such commit is a kind *Changelog rules* omits** (test-only, CI, docs-only and the rest), each categorized as step 3 (categorize changes) does, from its diff when it carries no Conventional Commits prefix: its entry would be empty, and a version nobody can tell apart from the last is not a release. Report it as `<pkg>: nothing to release (only <kinds>)`; those commits ride along in its next real release, whose range still covers them.
 
 **Version source.** Within the target package's directory, find the file that carries its version — a plugin manifest (`.*-plugin/plugin.json`), a language manifest (`package.json`, `*.csproj` / `Directory.Build.props`, `pyproject.toml`, `Cargo.toml`, a `version.go` constant), or a plain `VERSION` / `version.txt`. When a plugin manifest and a language manifest sit side by side, the plugin manifest is the version that ships. No version file → fall back to git tags (`git tag --sort=-v:refname`); nothing there either → ask the user where the version lives.
 
@@ -57,7 +57,7 @@ Once the baseline commit is identified, scope every range query **to the target 
 
 ### 5. Print the release plan
 
-Before the first changelog or version file is written, print one line per target: `<pkg> <current> → <new>`, naming where the set came from when `$ARGUMENTS` restricted it, and one line per named package skipped for having nothing to release. It is the only place a package nobody meant to release is visible before its commit lands, and a run that releases several must not be the first to mention them in its closing report. **Printing is not a gate** — no confirmation is waited for, and step 6 (generate changelog entry) follows immediately.
+Before the first changelog or version file is written, print one line per target: `<pkg> <current> → <new>`, naming where the set came from when `$ARGUMENTS` restricted it, and one line per package skipped for having nothing to release: one named with no unreleased work, or one the sweep found carrying only kinds the changelog omits. It is the only place a package nobody meant to release is visible before its commit lands, and a run that releases several must not be the first to mention them in its closing report. **Printing is not a gate** — no confirmation is waited for, and step 6 (generate changelog entry) follows immediately.
 
 ### 6. Generate changelog entry
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## [4.4.4] - 2026-12-09
+
+### Fixed
+
+- `/release` with no package named no longer cuts a version for a package whose only new commits are tests, CI or docs. It lists that package as having nothing to release, and those commits go out with its next real release. Naming the package still releases it.
+
 ## [4.4.3] - 2026-12-02
 
 ### Fixed
