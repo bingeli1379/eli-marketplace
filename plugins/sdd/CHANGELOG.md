@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.31.0] - 2026-12-09
+
+### Changed
+- The confirmation message `/propose` and `/quick` show before any work starts is easier to scan. A flow that changes over several steps is shown as two numbered lists, before and after, one step per line. Smaller changes sit in one table with columns for where, before and after.
+- Field names and formulas taken from the code are now written out in plain words, with every part of the formula kept, so you can confirm the change without opening the code.
+
 ## [3.30.0] - 2026-12-08
 
 ### Changed
