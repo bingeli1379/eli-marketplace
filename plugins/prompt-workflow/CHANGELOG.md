@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.36] - 2026-12-09
+
+### Added
+- Slimming your skills now also looks for harness structure that a stronger model no longer needs: a review after every step instead of one on the finished work, a forced hand-off to a sub-agent, fixed roles split by stack, and token or time limits that are too small or hidden from the run.
+
 ## [0.2.35] - 2026-12-07
 
 ### Added
