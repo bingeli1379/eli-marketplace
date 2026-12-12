@@ -82,6 +82,9 @@ if [[ $first == Grade* ]]; then
   if [[ $MODE == badjudge ]]; then text=maybe; fi
 else
   text=expected
+  if [[ $MODE == recovered ]]; then
+    echo '{"type":"error","message":"Reconnecting... 1/5"}'
+  fi
   if [[ $MODE == wrong ]]; then text=incorrect; fi
   if [[ $MODE != silent ]]; then
     echo '{"type":"item.completed","item":{"type":"command_execution","command":"cat example/skills/known/SKILL.md","exit_code":0,"aggregated_output":"skill"}}'
@@ -111,12 +114,23 @@ export EVAL_ENGINE=claude
 expect_result 1 'claude is not installed' "$runner" example
 export EVAL_ENGINE=codex MODE=silent
 expect_result 1 'FAIL example' "$runner" example -- --runs 1
+export MODE=recovered
+expect_result 0 'PASS example' "$runner" example -- --runs 1
 export MODE=badjudge
 expect_result 1 'Invalid judge response' "$runner" example -- --runs 1
 export MODE=wrong
 expect_result 1 'FAIL example' "$runner" example -- --runs 1
 export MODE=pass
 printf '%s\n' --- 'type: tool_used' 'tool: Skill' 'input_match: example:known' 'min: 0' 'max: 0' 'arm: both' --- > plugins/example/evals/check/graders/silent.md
+expect_result 1 'FAIL example' "$runner" example -- --runs 1
+cd plugins/example/evals/check
+rm graders/*.md
+printf '%s\n' --- 'allowed_tools: [Read]' 'max_turns: 5' --- 'Read example/skills/known/SKILL.md' > prompt.md
+printf '%s\n' --- 'type: tool_used' 'tool: Read' 'input_match: skills/known/SKILL[.]md' --- > graders/read.md
+printf '%s\n' --- 'name: known' 'disable-model-invocation: true' --- > ../../skills/known/SKILL.md
+cd "$work"
+expect_result 0 'PASS example' "$runner" example -- --runs 1
+export MODE=silent
 expect_result 1 'FAIL example' "$runner" example -- --runs 1
 mv bin/codex .
 export EVAL_ENGINE=auto
