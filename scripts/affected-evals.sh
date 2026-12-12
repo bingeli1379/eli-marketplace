@@ -139,7 +139,7 @@ while IFS= read -r f; do
   [[ -n "$f" ]] || continue
   before=$(wc -l < "$sel")
   case "$f" in
-    scripts/run-evals.sh|scripts/affected-evals.sh|scripts/eval-summary.py) add_all ;;
+    scripts/run-evals.sh|scripts/affected-evals.sh|scripts/eval-summary.py|scripts/codex-evals.py) add_all ;;
     cross-evals/*/*) [[ -f "cross-evals/$(echo "$f" | cut -d/ -f2)/prompt.md" ]] && echo "cross/$(echo "$f" | cut -d/ -f2)" >> "$sel" ;;
     plugins/*/evals/*/*) [[ -f "$(echo "$f" | cut -d/ -f1-4)/prompt.md" ]] && echo "$(echo "$f" | cut -d/ -f2)/$(echo "$f" | cut -d/ -f4)" >> "$sel" ;;
     plugins/*/CHANGELOG.md|plugins/*/README.md) continue ;;

@@ -3,7 +3,9 @@
 # claude.ai, nothing written inside the repo, no baseline arm.
 # Exit 1 on failure, 2 for an uncovered target. Compare saved runs oldest first
 # with python3 scripts/eval-summary.py <earlier.json> <later.json>.
-# Usage: scripts/run-evals.sh [target ...] [-- extra claude plugin eval flags]
+# Usage: [EVAL_ENGINE=auto|codex|claude] scripts/run-evals.sh [target ...] [-- flags]
+# Auto prefers the calling CLI, then the installed CLI (Claude first in a plain shell).
+# Shared flags: --runs, --model, --judge-model, --threshold. No retry on another provider.
 #   target: <plugin> (its whole suite), <plugin>/<case> (one case),
 #           cross or cross/<case> (the repo-level cross-evals/ suite of cases that
 #           load several plugins). No target runs every suite.
@@ -36,6 +38,21 @@ for ((i=0; i<$#; i++)); do
   esac
 done
 [[ "$out" == /* ]] || out="$PWD/$out"
+engine="${EVAL_ENGINE:-auto}"
+if [[ "$engine" == auto ]]; then
+  if [[ -n "${CODEX_THREAD_ID:-}${CODEX_SESSION_ID:-}" ]] && command -v codex >/dev/null; then
+    engine=codex
+  elif command -v claude >/dev/null; then
+    engine=claude
+  else
+    engine=codex
+  fi
+fi
+if [[ "$engine" != codex && "$engine" != claude ]]; then
+  echo "FAIL unknown EVAL_ENGINE: $engine" >&2
+  exit 1
+fi
+echo "engine: $engine"
 status=0
 for t in "${targets[@]}"; do
   p="${t%%/*}"
@@ -58,20 +75,29 @@ for t in "${targets[@]}"; do
     status=1
     continue
   fi
-  flags=(--ablation none --no-publish --trust-plugin --output-dir "$out/$label" --json "$out/$label.json")
+  flags=()
   [[ -n "$c" ]] && flags+=(--case "$c")
   printf '%s\n' "$model" > "$out/$label.model"
   echo "== $t"
-  dir="$root/plugins/$p"
-  if [[ "$p" == cross ]]; then
-    dir="$root"
-    flags+=(--eval-dir cross-evals)
-  elif grep -q '"dependencies"' "$dir/.claude-plugin/plugin.json" 2>/dev/null; then
-    dir="$root"
-    flags+=(--eval-dir "plugins/$p/evals")
-  fi
   result=0
-  (cd "$dir" && claude plugin eval . "${flags[@]}" ${extra[@]+"${extra[@]}"}) || result=1
+  if ! command -v "$engine" >/dev/null; then
+    echo "FAIL $engine is not installed" >&2
+    exit 1
+  elif [[ "$engine" == codex ]]; then
+    python3 "$root/scripts/codex-evals.py" "$suite" "$out/$label.json" \
+      ${flags[@]+"${flags[@]}"} ${extra[@]+"${extra[@]}"} || result=1
+  else
+    dir="$root/plugins/$p"
+    flags+=(--ablation none --no-publish --trust-plugin --output-dir "$out/$label" --json "$out/$label.json")
+    if [[ "$p" == cross ]]; then
+      dir="$root"
+      flags+=(--eval-dir cross-evals)
+    elif grep -q '"dependencies"' "$dir/.claude-plugin/plugin.json" 2>/dev/null; then
+      dir="$root"
+      flags+=(--eval-dir "plugins/$p/evals")
+    fi
+    (cd "$dir" && claude plugin eval . "${flags[@]}" ${extra[@]+"${extra[@]}"}) || result=1
+  fi
   if [[ ! -s "$out/$label.json" ]]; then
     result=1
   else

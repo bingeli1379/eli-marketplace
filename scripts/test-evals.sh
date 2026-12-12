@@ -3,7 +3,7 @@
 set -euo pipefail
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/scripts"
-cp "$(dirname "$0")"/{run-evals.sh,affected-evals.sh,eval-summary.py} "$work/scripts/"
+cp "$(dirname "$0")"/{run-evals.sh,affected-evals.sh,eval-summary.py,codex-evals.py} "$work/scripts/"
 cd "$work"
 git init -q -b test
 mkdir -p plugins/example/{evals/check,skills/known,.claude-plugin} plugins/empty
@@ -20,7 +20,7 @@ case "$MODE" in
 esac
 STUB
 chmod +x claude
-export PATH="$work:$PATH"
+export PATH="$work:$PATH" EVAL_ENGINE=claude
 git add .
 base="$(git write-tree)"
 expect_result() {
@@ -56,3 +56,65 @@ grep -q 'PASS example' "$work/output"
 rm plugins/example/evals/check/prompt.md
 expect_result 2 'UNCOVERED plugins/example/evals/check/prompt.md' scripts/affected-evals.sh "$base"
 echo 'PASS eval runner and selector'
+
+# Hide the real CLIs even when both are installed on the test host.
+mkdir bin plugins/example/.codex-plugin plugins/example/evals/check/graders
+for tool in bash python3 dirname basename date mkdir mktemp grep cat rm mv; do
+  ln -s "$(command -v "$tool")" "bin/$tool"
+done
+mv claude bin/
+echo '{"version":"1"}' > plugins/example/.codex-plugin/plugin.json
+printf '%s\n' --- 'name: known' 'description: Select for example requests' --- > plugins/example/skills/known/SKILL.md
+cd plugins/example/evals/check
+printf '%s\n' --- 'allowed_tools: [Skill]' 'max_turns: 5' --- 'Example request' > prompt.md
+printf '%s\n' --- 'type: tool_used' 'tool: Skill' 'input_match: example:known' --- > graders/fired.md
+printf '%s\n' --- 'type: regex' 'pattern: expected' --- > graders/text.md
+printf '%s\n' --- 'type: llm' --- 'Require expected.' > graders/judge.md
+cd "$work"
+cat > codex <<'STUB'
+#!/usr/bin/env bash
+if [[ $1 == --version ]]; then echo codex-fixture; exit; fi
+[[ $* == *"--sandbox read-only"* ]] || exit 1
+read -r first
+if [[ $first == Grade* ]]; then
+  text=PASS
+  if [[ $MODE == badjudge ]]; then text=maybe; fi
+else
+  text=expected
+  if [[ $MODE == wrong ]]; then text=incorrect; fi
+  if [[ $MODE != silent ]]; then
+    echo '{"type":"item.completed","item":{"type":"command_execution","command":"cat example/skills/known/SKILL.md","exit_code":0,"aggregated_output":"skill"}}'
+  fi
+fi
+echo '{"type":"item.completed","item":{"type":"agent_message","text":"'"$text"'"}}'
+echo '{"type":"turn.completed","usage":{"input_tokens":3,"output_tokens":1}}'
+STUB
+chmod +x codex
+export EVAL_ENGINE=auto CODEX_THREAD_ID=fixture
+runner=./scripts/run-evals.sh
+export PATH="$work/bin"
+"$runner" example -- --runs 1 > "$work/output"
+grep -q 'engine: claude' "$work/output"
+mv codex bin/
+expect_result 0 'tokens in/out 6/2' "$runner" example -- --runs 1
+unset CODEX_THREAD_ID CODEX_SESSION_ID
+expect_result 0 'engine: claude' "$runner" example
+mv bin/claude .
+export EVAL_OUT="$work/only-codex"
+"$runner" example -- --runs 1 > "$work/output"
+grep -q 'engine: codex' "$work/output"
+export EVAL_ENGINE=claude
+expect_result 1 'claude is not installed' "$runner" example
+export EVAL_ENGINE=codex MODE=silent
+expect_result 1 'FAIL example' "$runner" example -- --runs 1
+export MODE=badjudge
+expect_result 1 'Invalid judge response' "$runner" example -- --runs 1
+export MODE=wrong
+expect_result 1 'FAIL example' "$runner" example -- --runs 1
+export MODE=pass
+printf '%s\n' --- 'type: tool_used' 'tool: Skill' 'input_match: example:known' 'min: 0' 'max: 0' 'arm: both' --- > plugins/example/evals/check/graders/silent.md
+expect_result 1 'FAIL example' "$runner" example -- --runs 1
+mv bin/codex .
+export EVAL_ENGINE=auto
+expect_result 1 'not installed' "$runner" example
+echo 'PASS engine selection and Codex graders'
