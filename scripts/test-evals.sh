@@ -114,6 +114,15 @@ export EVAL_ENGINE=claude
 expect_result 1 'claude is not installed' "$runner" example
 export EVAL_ENGINE=codex MODE=silent
 expect_result 1 'FAIL example' "$runner" example -- --runs 1
+failed="$EVAL_OUT/example.json"
+export MODE=pass
+expect_result 0 'PASS example' "$runner" example -- --runs 1
+passed="$EVAL_OUT/example.json"
+echo '{"check":2}' > "$EVAL_OUT/example.interventions.json"
+python3 scripts/eval-summary.py "$failed" "$EVAL_OUT"/*.json "$failed" > "$work/history"
+grep -q 'recurring cases 1/1 (100.0%)' "$work/history"
+grep -q 'interventions=2' "$work/history"
+grep -q 'interventions=unknown' "$work/history"
 export MODE=recovered
 expect_result 0 'PASS example' "$runner" example -- --runs 1
 export MODE=badjudge

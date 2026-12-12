@@ -1,14 +1,20 @@
-"""Compare local eval reports for the same target, oldest first."""
+"""Compare reports for unchanged cases, oldest first.
+
+An optional <report>.interventions.json beside <report>.json maps case names to
+observed human corrections. Absent entries are unknown, never inferred from retries.
+"""
 import json
 import sys
 from pathlib import Path
 
-if len(sys.argv) < 2:
+reports = [Path(f) for f in sys.argv[1:] if not f.endswith(".interventions.json")]
+if not reports:
     sys.exit("usage: eval-summary.py report.json [newer.json ...]")
 
 previous = {}
-for filename in sys.argv[1:]:
-    path = Path(filename)
+last_clean = {}
+failed = set()
+for path in reports:
     report = json.loads(path.read_text())
     cases = report["cases"]
     totals = report["aggregates"]
@@ -31,7 +37,8 @@ for filename in sys.argv[1:]:
         usage = [run["usage"] for case in cases for run in case["arms"]["with"]]
         inputs = sum(u["input_tokens"] for u in usage)
         outputs = sum(u["output_tokens"] for u in usage)
-        metrics = f"tokens in/out {inputs}/{outputs} (includes judge)"
+        per_pass = f"{(inputs + outputs) / passed:.1f}" if passed else "n/a"
+        metrics = f"tokens in/out {inputs}/{outputs} (includes judge) tokens/pass {per_pass}"
     else:
         engine = f'Claude CLI {report["claudeVersion"]}'
         cost = report["costUsd"]
@@ -39,9 +46,27 @@ for filename in sys.argv[1:]:
         metrics = f"USD {cost:.6f} USD/pass {per_pass}"
     print(f'{report["startedAt"]} {engine} requested={model} {versions} '
           f'{passed}/{len(cases)} first-run {first}/{len(cases)} {metrics}')
+    notes = path.with_suffix(".interventions.json")
+    corrections = json.loads(notes.read_text()) if notes.exists() else {}
+    if not isinstance(corrections, dict) or corrections.keys() - {c["name"] for c in cases} or any(
+            type(n) is not int or n < 0 for n in corrections.values()):
+        sys.exit(f"Invalid intervention counts: {notes}")
+    recovered = relapsed = 0
     for case in cases:
         score = case["aggregates"]["score"]
         key = case["name"]
         delta = f' ({score - previous[key]:+.2f})' if key in previous else ""
-        print(f"  {key} {score:.2f}{delta}")
+        # Across versions a recurrence needs a prior failure followed by a clean run.
+        identity = (report.get("engine", "claude"), model, key)
+        repeated = identity in failed and last_clean.get(identity, False)
+        recovered += int(repeated)
+        relapsed += int(repeated and score < 1)
+        if score < 1:
+            failed.add(identity)
+        last_clean[identity] = score == 1
+        count = corrections.get(key, "unknown")
+        misses = [str(i) for i, r in enumerate(case["arms"]["with"], 1) if not r["passed"]]
+        print(f"  {key} {score:.2f}{delta} interventions={count} failed-runs={','.join(misses) or '-'}")
         previous[key] = score
+    if recovered:
+        print(f"  recurring cases {relapsed}/{recovered} ({relapsed / recovered:.1%})")
