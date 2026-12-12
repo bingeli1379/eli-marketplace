@@ -18,8 +18,7 @@
 #   a case's own files               that case
 #   the eval scripts                 everything
 # A case whose description names no skill (no " › ") always runs.
-# Release runs the whole suite of each released plugin; this list is the
-# everyday subset, not a replacement for that.
+# Exit 2 if any changed plugin input has no matching eval, even alongside runnable targets.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -36,7 +35,10 @@ while [[ $# -gt 0 ]]; do
 done
 base="${base:-$(git merge-base HEAD main)}"
 
-sel="$(mktemp)"; trap 'rm -f "$sel"' EXIT
+work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
+sel="$work/selection"
+touch "$sel"
+uncovered=false
 
 # Every case as "<target>\t<case dir>", target being plugin/case or cross/case.
 all_cases() {
@@ -130,13 +132,17 @@ plugin_wide_routing() {  # plugin
   for dep in $(dependents_of "$1"); do add_plugin_cases "$dep" routing; done
 }
 
+git diff --no-renames --name-only "$base" > "$work/files"
+git ls-files --others --exclude-standard >> "$work/files"
+sort -u "$work/files" > "$work/changed"
 while IFS= read -r f; do
   [[ -n "$f" ]] || continue
+  before=$(wc -l < "$sel")
   case "$f" in
-    scripts/run-evals.sh|scripts/affected-evals.sh) add_all ;;
-    cross-evals/*/*) echo "cross/$(echo "$f" | cut -d/ -f2)" >> "$sel" ;;
-    plugins/*/evals/*/*) echo "$(echo "$f" | cut -d/ -f2)/$(echo "$f" | cut -d/ -f4)" >> "$sel" ;;
-    plugins/*/CHANGELOG.md|plugins/*/README.md) ;;
+    scripts/run-evals.sh|scripts/affected-evals.sh|scripts/eval-summary.py) add_all ;;
+    cross-evals/*/*) [[ -f "cross-evals/$(echo "$f" | cut -d/ -f2)/prompt.md" ]] && echo "cross/$(echo "$f" | cut -d/ -f2)" >> "$sel" ;;
+    plugins/*/evals/*/*) [[ -f "$(echo "$f" | cut -d/ -f1-4)/prompt.md" ]] && echo "$(echo "$f" | cut -d/ -f2)/$(echo "$f" | cut -d/ -f4)" >> "$sel" ;;
+    plugins/*/CHANGELOG.md|plugins/*/README.md) continue ;;
     plugins/*/skills/*/SKILL.md)
       p="$(echo "$f" | cut -d/ -f2)"; s="$(echo "$f" | cut -d/ -f4)"
       add_guarding "$p" "$s"
@@ -144,8 +150,13 @@ while IFS= read -r f; do
       ;;
     plugins/*/skills/*/*) add_guarding "$(echo "$f" | cut -d/ -f2)" "$(echo "$f" | cut -d/ -f4)" ;;
     plugins/*/*) plugin_wide "$(echo "$f" | cut -d/ -f2)" ;;
+    *) continue ;;
   esac
-done < <({ git diff --name-only "$base"; git ls-files --others --exclude-standard; } | sort -u)
+  if [[ $(wc -l < "$sel") -eq $before ]]; then
+    echo "UNCOVERED $f" >&2
+    uncovered=true
+  fi
+done < "$work/changed"
 
 # Cases that guard no named skill cannot be reached by the mapping above.
 if [[ -s "$sel" ]]; then
@@ -196,11 +207,14 @@ warn_uncovered() {
 warn_uncovered
 
 if [[ -z "$targets" ]]; then
-  echo "no eval case is affected since $(git rev-parse --short "$base")" >&2
+  if $uncovered; then exit 2; fi
+  echo "SKIP no eval case is affected since $(git rev-parse --short "$base")" >&2
   exit 0
 fi
 if $run; then
   # shellcheck disable=SC2086
-  exec "$root/scripts/run-evals.sh" $targets -- ${extra[@]+"${extra[@]}"}
+  "$root/scripts/run-evals.sh" $targets -- ${extra[@]+"${extra[@]}"}
+else
+  echo "$targets"
 fi
-echo "$targets"
+if $uncovered; then exit 2; fi
