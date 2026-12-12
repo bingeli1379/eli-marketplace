@@ -20,6 +20,7 @@ case "$MODE" in
 esac
 STUB
 chmod +x claude
+unset CODEX_THREAD_ID CODEX_SESSION_ID CLAUDECODE CLAUDE_CODE_ENTRYPOINT
 export PATH="$work:$PATH" EVAL_ENGINE=claude
 git add .
 base="$(git write-tree)"
@@ -93,16 +94,19 @@ chmod +x codex
 export EVAL_ENGINE=auto CODEX_THREAD_ID=fixture
 runner=./scripts/run-evals.sh
 export PATH="$work/bin"
-"$runner" example -- --runs 1 > "$work/output"
-grep -q 'engine: claude' "$work/output"
+expect_result 1 'codex is not installed' "$runner" example
 mv codex bin/
 expect_result 0 'tokens in/out 6/2' "$runner" example -- --runs 1
-unset CODEX_THREAD_ID CODEX_SESSION_ID
+EVAL_ENGINE=claude expect_result 1 'conflicts' "$runner" example
+CLAUDECODE=1 expect_result 1 'ambiguous' "$runner" example
+unset CODEX_THREAD_ID
+export CLAUDECODE=1
 expect_result 0 'engine: claude' "$runner" example
+EVAL_ENGINE=codex expect_result 1 'conflicts' "$runner" example
 mv bin/claude .
-export EVAL_OUT="$work/only-codex"
-"$runner" example -- --runs 1 > "$work/output"
-grep -q 'engine: codex' "$work/output"
+expect_result 1 'claude is not installed' "$runner" example
+unset CLAUDECODE
+expect_result 0 'engine: codex' "$runner" example -- --runs 1
 export EVAL_ENGINE=claude
 expect_result 1 'claude is not installed' "$runner" example
 export EVAL_ENGINE=codex MODE=silent

@@ -4,7 +4,7 @@
 # Exit 1 on failure, 2 for an uncovered target. Compare saved runs oldest first
 # with python3 scripts/eval-summary.py <earlier.json> <later.json>.
 # Usage: [EVAL_ENGINE=auto|codex|claude] scripts/run-evals.sh [target ...] [-- flags]
-# Auto prefers the calling CLI, then the installed CLI (Claude first in a plain shell).
+# Sessions use only their own CLI. In a plain shell auto picks Claude when both exist.
 # Shared flags: --runs, --model, --judge-model, --threshold. No retry on another provider.
 #   target: <plugin> (its whole suite), <plugin>/<case> (one case),
 #           cross or cross/<case> (the repo-level cross-evals/ suite of cases that
@@ -39,14 +39,25 @@ for ((i=0; i<$#; i++)); do
 done
 [[ "$out" == /* ]] || out="$PWD/$out"
 engine="${EVAL_ENGINE:-auto}"
-if [[ "$engine" == auto ]]; then
-  if [[ -n "${CODEX_THREAD_ID:-}${CODEX_SESSION_ID:-}" ]] && command -v codex >/dev/null; then
-    engine=codex
-  elif command -v claude >/dev/null; then
-    engine=claude
-  else
-    engine=codex
+session=""
+if [[ -n "${CODEX_THREAD_ID:-}${CODEX_SESSION_ID:-}" ]]; then
+  session=codex
+fi
+if [[ "${CLAUDECODE:-}" == 1 || -n "${CLAUDE_CODE_ENTRYPOINT:-}" ]]; then
+  if [[ -n "$session" ]]; then
+    echo "FAIL ambiguous session markers" >&2
+    exit 1
   fi
+  session=claude
+fi
+if [[ -n "$session" ]]; then
+  if [[ "$engine" != auto && "$engine" != "$session" ]]; then
+    echo "FAIL EVAL_ENGINE=$engine conflicts with the $session session" >&2
+    exit 1
+  fi
+  engine="$session"
+elif [[ "$engine" == auto ]]; then
+  if command -v claude >/dev/null; then engine=claude; else engine=codex; fi
 fi
 if [[ "$engine" != codex && "$engine" != claude ]]; then
   echo "FAIL unknown EVAL_ENGINE: $engine" >&2
