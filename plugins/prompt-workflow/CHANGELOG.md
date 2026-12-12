@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.37] - 2026-12-12
+
+### Added
+- Use `/improve-skill` to reproduce a reported problem and rerun the same check after the fix. See what changed and which fixes still need verification.
+- Compare eval scores before and after `/trim-skills` using the current session’s engine. See each score drop and why any comparison was skipped.
+
+### Fixed
+- Keep files with incomplete usage evidence off the deletion list. Zero matches in Claude history alone cannot rule out Codex usage.
+- Recheck the commit and working tree before applying approved trims. Repeat the audit and approval if either changed.
+- Run local checks in Codex and flag any skipped Claude-only validation.
+
 ## [0.2.36] - 2026-12-09
 
 ### Added
