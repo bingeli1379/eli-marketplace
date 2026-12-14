@@ -13,6 +13,7 @@ set -uo pipefail
 #     or a renumber leaves behind wherever the mention did not look like a path)
 #   - a skill description over the harness's 1024-character cap, or a skill with both
 #     invocation flags set (neither warns at load time)
+#   - command-only skills drifting from their Codex invocation policy
 #   - a plugin whose Claude and Codex plugin.json disagree on name, description or version
 #   - an sdd-family skill no agent, sibling skill or core reference names (unreachable from dispatch)
 #   - an sdd-<stack> pack without agents/<stack>-engineer.md, or whose description does not open
@@ -303,6 +304,8 @@ while IFS= read -r line; do
   [[ -z "$line" ]] && continue
   err "$line"
 done < <(python3 -c "$FM_CHECK")
+
+python3 scripts/sync-codex-skill-policy.py || err "Codex skill invocation policy drift"
 
 # ---- 9. Claude <-> Codex plugin.json parity ----
 # The two manifests carry the same name/description/version, and nothing reads them side by side:

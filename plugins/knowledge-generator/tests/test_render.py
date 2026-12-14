@@ -288,16 +288,19 @@ class SkillFrontmatter(unittest.TestCase):
 
     def skills(self):
         for name in ("acme.config.json", "fakeco.config.json"):
-            for rel, text in render_all(name).items():
+            files = render_all(name)
+            for rel, text in files.items():
                 if rel.startswith(".claude/skills/") and rel.endswith("/SKILL.md"):
-                    yield name, rel, text
+                    yield files, rel, text
 
     def test_every_kit_skill_is_command_only(self):
         seen = 0
-        for _, rel, text in self.skills():
+        for files, rel, text in self.skills():
             fm = re.match(r"---\n(.*?)\n---\n", text, re.S).group(1)
             self.assertIn("disable-model-invocation: true", fm, rel)
             self.assertNotIn("user-invocable: false", fm, rel)
+            policy = rel.rsplit("/", 1)[0] + "/agents/openai.yaml"
+            self.assertEqual(files[policy], "policy:\n  allow_implicit_invocation: false\n")
             seen += 1
         self.assertGreaterEqual(seen, 10)
 
