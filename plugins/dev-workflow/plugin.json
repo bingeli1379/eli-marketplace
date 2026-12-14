@@ -1,0 +1,35 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "dev-workflow",
+  "version": "4.4.6",
+  "description": "Daily dev workflow commands: commit, release, sharpen, PR descriptions, and session handoff",
+  "author": {
+    "name": "Eli",
+    "url": "https://github.com/bingeli1379"
+  },
+  "homepage": "https://github.com/bingeli1379/eli-marketplace",
+  "repository": "https://github.com/bingeli1379/eli-marketplace",
+  "license": "MIT",
+  "keywords": [
+    "commit",
+    "release",
+    "changelog",
+    "conventional-commits",
+    "workflow",
+    "handoff"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Dev Workflow",
+        "shortDescription": "Daily dev workflow commands: commit, release, sharpen, PR descriptions, and session handoff",
+        "developerName": "Eli",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Skills",
+          "Files"
+        ]
+      }
+    }
+  }
+}

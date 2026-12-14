@@ -59,12 +59,12 @@ expect_result 2 'UNCOVERED plugins/example/evals/check/prompt.md' scripts/affect
 echo 'PASS eval runner and selector'
 
 # Hide the real CLIs even when both are installed on the test host.
-mkdir bin plugins/example/.codex-plugin plugins/example/evals/check/graders
+mkdir bin plugins/example/evals/check/graders
 for tool in bash python3 dirname basename date mkdir mktemp grep cat rm mv; do
   ln -s "$(command -v "$tool")" "bin/$tool"
 done
 mv claude bin/
-echo '{"version":"1"}' > plugins/example/.codex-plugin/plugin.json
+echo '{"version":"1"}' > plugins/example/plugin.json
 printf '%s\n' --- 'name: known' 'description: Select for example requests' --- > plugins/example/skills/known/SKILL.md
 cd plugins/example/evals/check
 printf '%s\n' --- 'allowed_tools: [Skill]' 'max_turns: 5' --- 'Example request' > prompt.md

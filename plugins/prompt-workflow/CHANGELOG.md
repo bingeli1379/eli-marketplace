@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.39] - 2026-12-14
+
+### Added
+- Warn dual-client plugins that a hooks path in the Codex manifest replaces the default `hooks/hooks.json`, while Claude Code adds to it, so a Claude-only hooks file stays out of Codex.
+
 ## [0.2.38] - 2026-12-14
 
 ### Added

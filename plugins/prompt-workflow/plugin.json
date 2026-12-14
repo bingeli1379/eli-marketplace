@@ -1,7 +1,8 @@
 {
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "prompt-workflow",
+  "version": "0.2.39",
   "description": "Look after the AI setup itself: write and audit the prompt files that steer it, trim what a stronger model no longer needs and what edits left unreached, feed real-usage problems back into their source, and audit which installed MCP servers and skills actually get used",
-  "version": "0.2.38",
   "author": {
     "name": "Eli",
     "url": "https://github.com/bingeli1379"
@@ -20,15 +21,18 @@
     "skill-authoring",
     "improve-skill"
   ],
-  "skills": "./skills/",
-  "interface": {
-    "displayName": "Prompt Workflow",
-    "shortDescription": "Write and audit the prompt files that steer your AI setup, and prune what never fires",
-    "developerName": "Eli",
-    "category": "Developer Tools",
-    "capabilities": [
-      "Skills",
-      "Files"
-    ]
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Prompt Workflow",
+        "shortDescription": "Write and audit the prompt files that steer your AI setup, and prune what never fires",
+        "developerName": "Eli",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Skills",
+          "Files"
+        ]
+      }
+    }
   }
 }

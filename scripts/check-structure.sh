@@ -45,7 +45,7 @@ get_name() {
 json_files=(".claude-plugin/marketplace.json")
 [[ -f ".agents/plugins/marketplace.json" ]] && json_files+=(".agents/plugins/marketplace.json")
 for p in plugins/*/; do
-  for m in "${p}.claude-plugin/plugin.json" "${p}.codex-plugin/plugin.json"; do
+  for m in "${p}.claude-plugin/plugin.json" "${p}plugin.json"; do
     [[ -f "$m" ]] && json_files+=("$m")
   done
 done
@@ -70,7 +70,7 @@ fi
 # ---- 2b. Codex marketplace (.agents) <-> disk ----
 # The Codex manifest is a SECOND registry with the same drift risk, and nothing else notices when
 # it falls behind: the Claude marketplace loads, this script passed, and the plugin is simply
-# absent for Codex users. A plugin shipping a .codex-plugin/plugin.json declares Codex support,
+# absent for Codex users. A plugin shipping a root plugin.json declares Codex support,
 # so it must be registered here too.
 AGENTS_MP=".agents/plugins/marketplace.json"
 if [[ -f "$AGENTS_MP" ]] && python3 -m json.tool "$AGENTS_MP" >/dev/null 2>&1; then
@@ -83,12 +83,12 @@ for p in json.load(open('$AGENTS_MP'))['plugins']:
   while IFS= read -r src; do
     [[ -z "$src" ]] && continue
     d="${src#./}"
-    [[ -f "$d/.codex-plugin/plugin.json" ]] || err "$AGENTS_MP path '$src' has no .codex-plugin/plugin.json"
+    [[ -f "$d/plugin.json" ]] || err "$AGENTS_MP path '$src' has no plugin.json"
   done <<< "$agents_paths"
   for p in plugins/*/; do
     name=$(basename "$p")
-    [[ -f "${p}.codex-plugin/plugin.json" ]] || continue
-    echo "$agents_paths" | grep -qx "./plugins/$name" || err "plugin '$name' ships a .codex-plugin manifest but is not registered in $AGENTS_MP"
+    [[ -f "${p}plugin.json" ]] || continue
+    echo "$agents_paths" | grep -qx "./plugins/$name" || err "plugin '$name' ships a Codex plugin.json but is not registered in $AGENTS_MP"
   done
 fi
 
@@ -314,7 +314,7 @@ python3 scripts/sync-codex-skill-policy.py || err "Codex skill invocation policy
 read -r -d '' PARITY_CHECK <<'PY'
 import glob, json, os
 for c in sorted(glob.glob("plugins/*/.claude-plugin/plugin.json")):
-    x = c.replace(".claude-plugin", ".codex-plugin")
+    x = c.replace(".claude-plugin/", "")
     if not os.path.isfile(x):
         continue
     try:

@@ -127,7 +127,7 @@ try:
                 plugin = (folder / source).resolve()
                 if plugin.parent != ROOT / "plugins":
                     raise ValueError(f"Invalid plugin root: {source}")
-                manifest = json.loads((plugin / ".codex-plugin/plugin.json").read_text())
+                manifest = json.loads((plugin / "plugin.json").read_text())
                 plugins[plugin.name] = {"name": plugin.name, "version": manifest["version"]}
                 for md in plugin.rglob("*.md"):
                     rel = md.relative_to(plugin.parent)

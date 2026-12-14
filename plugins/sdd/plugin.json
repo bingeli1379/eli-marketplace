@@ -1,0 +1,38 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "sdd",
+  "version": "3.32.0",
+  "description": "Spec-driven AI development workflow core: workflow commands, orchestrator, architect, cross-cutting reviewers, and universal skills. Stack specialists ship as optional sdd-* packs.",
+  "author": {
+    "name": "Eli",
+    "url": "https://github.com/bingeli1379"
+  },
+  "homepage": "https://github.com/bingeli1379/eli-marketplace",
+  "repository": "https://github.com/bingeli1379/eli-marketplace",
+  "license": "MIT",
+  "keywords": [
+    "spec-driven",
+    "sdd",
+    "agents",
+    "workflow",
+    "proposal",
+    "design",
+    "tasks",
+    "tdd",
+    "ddd"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "SDD Core",
+        "shortDescription": "Spec-driven workflow: requirements → specs → agent implementation",
+        "developerName": "Eli",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Skills",
+          "Files"
+        ]
+      }
+    }
+  }
+}
