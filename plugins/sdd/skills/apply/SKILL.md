@@ -150,7 +150,7 @@ Specs are the single source of truth. If specs are incomplete, suggest running `
    [absolute path of `feature-spec/changes/<change-name>/` — where this agent writes its report, per the reporting rule below]
 
    ## Your Role
-   [auto-loaded by dispatching `subagent_type` (see `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md`) — do NOT read/embed the agent file. Only the absent-pack fallback embeds the tag's fallback brief into a `general-purpose` dispatch.]
+   [Follow `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md` → *Codex routing* on Codex. Claude Code auto-loads `subagent_type` — do NOT read/embed the agent file there. Only the absent-pack fallback embeds the tag's fallback brief into a `general-purpose` dispatch.]
 
    [orchestrator.md › Worker Dispatch Block, verbatim — Target Repo, Project Context, Project Docs, Lint Commands, Verification Commands, Instructions]
 
@@ -178,7 +178,7 @@ Specs are the single source of truth. If specs are incomplete, suggest running `
    **Dispatch rules:**
    - Phase 1 agents: use the **Agent** tool — **no `isolation` parameter**. Each group = one agent committing directly on the current branch; dispatch groups **one at a time** in dependency order (single-writer). **Multi-repo mode**: the Worker Dispatch Block's `## Target Repo` names the child repo the agent owns; its work and commits happen inside that repo (`git -C <repo> ...`). A group's files are all under one repo (enforced at task-grouping time). Groups bound to *different* child repos may be dispatched in parallel; groups in the same repo stay sequential.
    - Phase 2-3 agents: use the **Agent** tool (work directly on the current branch).
-   - **Permissions are the session's.** The Agent tool ignores a `mode` parameter: every subagent runs in the background and inherits this session's permission mode, so pass none. A worker whose report write is refused replies with the report inline (the reporting rule in the template).
+   - **Permissions are the session's.** On Codex use *Codex routing*. The Claude Agent tool ignores a `mode` parameter: every subagent runs in the background and inherits this session's permission mode, so pass none. A worker whose report write is refused replies with the report inline (the reporting rule in the template).
    - Give each agent a descriptive `name` (e.g., `"dotnet-search-api"`, `"vue-search-page"`)
    - Dispatch implementation/fix (write) agents **sequentially** — wait for one to commit before dispatching the next. Only the strictly read-only reviewers (Phase 2's review-engineer and security-engineer) are dispatched simultaneously; qa-engineer runs alone after them, because it mutates the tree to prove a guard fails.
    - **Enforce analytical depth for reviewer agents only**: read `${CLAUDE_PLUGIN_ROOT}/references/reviewer-depth.md` and include its block verbatim in every `review-engineer` / `security-engineer` / `qa-engineer` dispatch — Phase 2 initial run AND all fresh-review retry rounds. That file also states the two things you must settle **before** dispatching — cross-repo questions, and asserting only what you verified — which are the dispatcher's, not the reviewer's. That file also names who must NOT receive it (Phase 1 implementation agents, Phase 2 fix agents, `performance-engineer`, Phase 3 technical-writer) and why; honor that exclusion. Naming the change directory in each reviewer's prompt and reading the `reviews/<agent>.md` it writes is `orchestrator.md` Phase 2's rule.

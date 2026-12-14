@@ -138,7 +138,7 @@ Best for: bug fixes, small features, refactors, chores — tasks where full spec
    You are working on a quick task: "<task summary>"
 
    ## Your Role
-   [auto-loaded by dispatching `subagent_type` (see `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md`) — do NOT read/embed the agent file. Only the absent-pack fallback embeds the tag's fallback brief into a `general-purpose` dispatch.]
+   [Follow `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md` → *Codex routing* on Codex. Claude Code auto-loads `subagent_type` — do NOT read/embed the agent file there. Only the absent-pack fallback embeds the tag's fallback brief into a `general-purpose` dispatch.]
 
    [orchestrator.md › Worker Dispatch Block, verbatim — Target Repo, Project Context, Project Docs, Lint Commands, Verification Commands, Instructions; its fallback-only line carries the checklist loads a `general-purpose` stand-in needs]
 
@@ -157,7 +157,7 @@ Best for: bug fixes, small features, refactors, chores — tasks where full spec
 
    **Dispatch rules (same as apply):**
    - **Trivial / Simple tier implements inline — skip dispatch entirely.** Per the complexity judgment (Step 5c), when the work is one layer / one concern / mechanical, you (the orchestrator) write it yourself on the main thread — but FIRST load the mapped specialist's `skills:` via the Skill tool so inline work keeps the same skill context (see the Trivial/Simple block under *Phase execution*). The dispatch rules below apply only to Medium / Complex tier.
-   - Use the **Agent** tool for ALL worker agents, with no `mode` parameter — the tool ignores it; every subagent runs in the background and inherits this session's permission mode
+   - On Codex follow *Codex routing* for all workers. On Claude Code use the **Agent** tool, with no `mode` parameter — the tool ignores it; every subagent runs in the background and inherits this session's permission mode
    - Give each agent a descriptive `name`
    - **Writes single-threaded**: dispatch implementation/fix agents **one at a time** in dependency order, each committing before the next starts. Only the strictly read-only reviewers (Phase 2's review-engineer and security-engineer, plus performance-engineer when dispatched) are dispatched simultaneously; qa-engineer runs alone after them. (Multi-repo exception: agents in *different* child repos may run concurrently.)
    - **Stamp each of step 8's `Time` rows at its boundary with `date`, and each dispatched agent's spawn and return.** Step 8's final report prints the breakdown. The numbers are only cheap at the boundary: a returning agent's report carries no elapsed time, and `ListAgents` gives an age relative to now, so once a later round starts an earlier one's cost is no longer recoverable.

@@ -20,8 +20,8 @@ When spec artifacts exist (proposal.md, design.md, tasks.md, specs/), treat them
 **Core agents** (architect, the four reviewers, technical-writer) live in this
 plugin's `agents/` and are always present. **Implementation specialists** ship as
 optional `sdd-<stack>` packs; dispatch them by their namespaced `subagent_type` and
-apply the *Dispatch protocol* fallback when a pack is not installed. Dispatch via
-the Agent tool auto-loads each agent's full definition — never read/embed it.
+apply the *Dispatch protocol* fallback when a pack is not installed. On Codex read *Codex routing* there before dispatch and use it for every phase.
+On Claude Code the Agent tool auto-loads the definition — never read/embed it.
 
 - **architect** (core) — Software Architect. Designs system architecture, defines API contracts. Primarily used during `/propose` to produce `design.md`. During `/apply`, design is already finalized — only dispatch architect if user explicitly requests architecture changes.
 - **vue-engineer** (pack `sdd-vue`) — Vue ecosystem specialist (Nuxt SSR, Vue 3 Vite SPA, Vue 2, single-spa). Handles UI components, pages, composables, Pinia stores, styling.
@@ -52,7 +52,7 @@ When invoked by `/apply`, you receive structured spec artifacts. In this mode:
 
 ### Dispatch in Spec-Driven Mode
 
-**Dispatch is the contract.** In `/apply` every task group goes to its mapped specialist via the Agent tool, and you implement no task yourself — however trivial, and even when the repo has no runnable toolchain. Self-implementing forfeits the specialist's skills, its project-knowledge consultation, and the review/security pipeline, which is what `/apply` is (direct implementation with a folded-in pipeline is `/quick`). Two exceptions, and only these: the IDLE stall-recovery path in Phase 1 — a freshly re-dispatched agent that stalls twice on the same group is implemented inline to unblock the pipeline, and that work still goes through Phase 2; and a **verification-only group** — one whose tasks are only verification commands (type-check, unit tests, lint, grep) and modify no file — whose commands you run yourself instead of paying an agent's setup for them, dispatching the mapped agent only to fix whatever fails.
+**Dispatch is the contract.** In `/apply` every task group goes to its mapped specialist via the dispatch protocol, and you implement no task yourself — however trivial, and even when the repo has no runnable toolchain. Self-implementing forfeits the specialist's skills, its project-knowledge consultation, and the review/security pipeline, which is what `/apply` is (direct implementation with a folded-in pipeline is `/quick`). Two exceptions, and only these: the IDLE stall-recovery path in Phase 1 — a freshly re-dispatched agent that stalls twice on the same group is implemented inline to unblock the pipeline, and that work still goes through Phase 2; and a **verification-only group** — one whose tasks are only verification commands (type-check, unit tests, lint, grep) and modify no file — whose commands you run yourself instead of paying an agent's setup for them, dispatching the mapped agent only to fix whatever fails.
 
 **Preparation:**
 
@@ -72,7 +72,7 @@ When invoked by `/apply`, you receive structured spec artifacts. In this mode:
    - If circular dependencies are detected, report the cycle and fall back to source-order.
 
 4. **Compose each agent's prompt** with:
-   - Agent role definition — **do NOT read or embed it**; dispatching by `subagent_type` auto-loads the agent's own definition. (Only the absent-pack fallback embeds the tag's fallback brief into a `general-purpose` dispatch.)
+   - Agent role definition — use *Codex routing* on Codex. On Claude Code do not read or embed it, as `subagent_type` loads it. (Only the absent-pack fallback embeds the tag's fallback brief into a `general-purpose` dispatch.)
    - **Full design context** — include the complete `design.md` (API contract, domain model, shared types) so the agent understands the full picture even though it only implements its own group
    - Relevant specs only (not all specs — filter by capability)
    - Specific tasks assigned to this agent (only its tagged tasks from the relevant group)

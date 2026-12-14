@@ -37,7 +37,7 @@ Read-only understanding pass over an area of the codebase, producing a **researc
 
    **PREFLIGHT — a cross-boundary area whose code you cannot reach (do this BEFORE scanning anything).** When the area names a flow that spans services, projects, or repos (*"from X to Y"*, an integration, a handoff between two systems), first check that each named side actually resolves to code in the working set (cwd repo, the umbrella's child repos, or an added directory). For every side that does not:
    - Say which side is missing and stop before the scan — do NOT start scanning the half you can see and discover the gap afterwards.
-   - Ask the user to make it reachable (`/add-dir <path>`, or re-run from the folder containing both) **or** to confirm scoping the research down to the reachable side only, with the boundary treated as an external contract in the findings.
+   - Ask the user to make it reachable (`/add-dir <path>` in Claude Code, or re-run from a workspace containing both) **or** to confirm scoping the research down to the reachable side only, with the boundary treated as an external contract in the findings.
 
    Then resolve the area to a concrete scope:
    - **path / glob** → that subtree (if very large, say so and ask whether to narrow)

@@ -97,9 +97,11 @@ Two entry conditions, same read-only contract:
 
    **5b — Dispatch.**
 
+   On Codex read `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md` → *Codex routing* now for role loading, bounded batches and all follow-ups in this run.
+
    **Resolve this run's report directory first**, per `${CLAUDE_PLUGIN_ROOT}/references/reviewer-depth.md` → *Resolving the report directory requirement 4 routes to*, which holds the path, why it is resolved here, and the cannot-create branch. Create it before the dispatch. Took that branch → Step 6, triage, says the run was fileless.
 
-   Then dispatch every agent in the plan (one per lens, or one per lens × shard) **simultaneously in one message**, in the background, each with a **stable descriptive `name`** (`review-security`, `review-perf`; sharded: `review-security-api`) and bound to its target repo and scope. Each agent's prompt MUST include:
+   Then dispatch every agent in the plan (one per lens, or one per lens × shard) **simultaneously in one message per available batch**, in the background, each with a **stable descriptive `name`** (`review-security`, `review-perf`; sharded: `review-security-api`) and bound to its target repo and scope. Each agent's prompt MUST include:
    - The scope it owns — the whole resolved target when unsharded (file list, or `git diff BASE_SHA..HEAD_SHA`, or definition+callers); its **own shard** when sharded, plus the full manifest and the reporting fence from 5a
    - `## Project Context` (config.yaml verbatim) when present, `## Project Docs` (the Step 3 doc paths, or "none found") + the project-knowledge directive
    - **Hard read-only constraint**: *"Review and report ONLY. Do NOT edit any file under review, do NOT create commits, do NOT dispatch other agents. Your own report file is not covered by this ban — write it where this dispatch says."* **Say "any file" and the ban swallows the report too** — observed in `references/reviewer-depth.md`: a reviewer read a read-only dispatch as forbidding its report, replied inline, and the reply was truncated. **This constraint outranks `agents/qa-engineer.md`'s mutation mandate, and the cost is real**: proving a guard can actually fail means temporarily breaking the code it guards, which this contract forbids, so under `/review` the e2e lens verifies that the tests pass and **cannot** establish that any of them would fail if the behaviour regressed. Its report says so rather than implying coverage it did not measure. A run that needs kill power verified belongs in `/quick` or `/apply`, where the pipeline serializes the mutation safely.
@@ -107,7 +109,7 @@ Two entry conditions, same read-only contract:
    - **Where its report goes**: name this run's report directory in the dispatch. Requirement 4 of `references/reviewer-depth.md` routes `review-engineer` / `security-engineer` / `qa-engineer` to `<run dir>/reviews/<its dispatched name>.md`, and `agents/performance-engineer.md` → *Report Format* carries the same rule for that agent. Every reply then carries the verdict (`performance-engineer`: its count per capacity verdict), the range it covered, a count per severity and that path — Step 6, triage, reads the scope line, the not-covered list and the findings from the files. **A fileless run names no directory**, and every reviewer, `performance-engineer` included, then replies inline, findings first.
    - performance-engineer: capacity analysis is **static**; output is a per-path verdict (SAFE / RISKY / WILL NOT SCALE, or `未評估` where a project `never-read` path blocked assessment). Its coverage rule — every data path in scope gets a verdict — is `agents/performance-engineer.md` → *Data-Scale & Capacity Analysis*.
 
-   **Keep them alive.** Do NOT treat reviewers as one-shot. After they report, they stay backgrounded — follow-up questions and re-reviews go back to the **same** agent via **SendMessage** (its context, loaded skills, and the files it already read are intact), which avoids re-paying agent startup. Only spawn a fresh reviewer if its context was lost or the target changed substantially.
+   **Keep them alive while slots permit.** On Codex use *Codex routing* for capacity limits and recovery throughout steps 5–7. After they report, they stay backgrounded — follow-up questions and re-reviews go back to the **same** agent via **SendMessage** (its context, loaded skills, and the files it already read are intact), which avoids re-paying agent startup. Only spawn a fresh reviewer if its context was lost or the target changed substantially.
 
    You ARE the dispatcher — do NOT spawn the orchestrator, and do NOT run an automatic fix loop. There is no Phase 2/auto-fix/commit here.
 
@@ -156,19 +158,19 @@ Two entry conditions, same read-only contract:
 
    The reviewers are still alive in the background and the consolidated findings are in this conversation's context. Respond to the user without re-running the whole review:
 
-   - **Follow-up question** ("explain finding 3", "is Y affected too?", "re-check after I edited X") → **SendMessage to the same reviewer** that produced it. Do NOT spawn a fresh agent — its context is intact. When the scope was sharded, route to the **shard** that owns the finding's file; a question about a file in another shard goes to that shard's agent, not to whichever one answered last. If a question spans shards, ask each owner and merge the answers.
+   - **Follow-up question** ("explain finding 3", "is Y affected too?", "re-check after I edited X") → **SendMessage to the same reviewer** that produced it. Reuse its context while available. When the scope was sharded, route to the **shard** that owns the finding's file; a question about a file in another shard goes to that shard's agent, not to whichever one answered last. If a question spans shards, ask each owner and merge the answers.
 
    - **A finding was downgraded to `unanchored`** → SendMessage its reviewer with the quote it gave and ask it to re-locate or withdraw. Do not resolve it yourself by guessing which line it meant.
 
    - **A reviewer returns a `NEEDS:`** (it cannot verify a finding without an external fact — a production value, a cross-repo/service contract, live infra state): resolve it with whatever tools you have and **SendMessage the same reviewer** to finish that check (context intact); if unresolvable, surface it to the user and report the item as explicitly *unverified* — never let the reviewer guess. See `skills/agent-guidelines/SKILL.md` → *Signaling Unknowns*.
 
-   - **"Fix N" / "改第 2 跟第 4 個"** → **always dispatch the owning specialist** (the `sdd-<stack>` engineer for the technology that owns the file, per `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md` › *Dispatch protocol*), never edit the file yourself. The specialist's `skills:` frontmatter loads its stack skills at spawn and its agent file carries the stack detection and precedence rules; the main loop would have to borrow all of that by hand (`/quick`'s inline tier does exactly that, and it is the deliberate exception), and here the read-only contract is the point. Keep the specialist **backgrounded and alive** so successive fix rounds reuse it via **SendMessage** instead of re-spawning.
+   - **"Fix N" / "改第 2 跟第 4 個"** → **always dispatch the owning specialist** (the `sdd-<stack>` engineer for the technology that owns the file, per `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md` › *Dispatch protocol*), never edit the file yourself. The specialist loads its `skills:` preloads via the dispatch protocol and its agent file carries the stack detection and precedence rules; the main loop would have to borrow all of that by hand (`/quick`'s inline tier does exactly that, and it is the deliberate exception), and here the read-only contract is the point. Keep the specialist **backgrounded and alive while slots permit** so successive fix rounds reuse it via **SendMessage** instead of re-spawning.
      - Compose the fix prompt from the relevant finding(s) + scope + `## Project Context` + `## Project Docs`.
      - This is the one place `/sdd:review` produces changes — and it does so by **delegating to a specialist**, exactly like `/quick`'s fix path. (For multi-finding or cross-cutting fixes, suggest `/quick "<summary>"` instead.)
 
    - **Re-verify a fix** → **SendMessage the original reviewer** ("the fix landed at <sha/files>, re-check finding N"); it re-reviews with its existing context. Stay read-only on the review side.
 
-   Reviewers and fix specialists are torn down only when the user ends the review session.
+   Release remaining reviewers and fix specialists when the user ends the review session.
 
 ## Health scan mode (no target given)
 

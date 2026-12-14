@@ -10,7 +10,7 @@ protocol*, step 3).
 
 This file is the single source of truth consumed by `orchestrator.md` (dispatch),
 `/apply` (dispatch), `/quick` (dispatch + inline skill-borrow), `/propose` (task
-tags), `/validate` (tag check), and `/role` (persona resolution).
+tags), `/validate` (tag check), `/review` (reviewers and fixes), and `/role` (persona resolution).
 
 ## Core roles
 
@@ -39,7 +39,7 @@ for a stack that spans both, such as Nuxt with its `server/api/` routes. Several
 the same tag (a Vue and a React engineer both take `(Frontend)`); a pack that declares no
 tag, or a core tag, is discovered but takes no tasks, and the run says so.
 
-**Discovery.** The installed packs are the entries of the Agent tool's available agent types
+**Discovery.** On Codex use *Codex routing* below. On Claude Code the installed packs are the entries of the Agent tool's available agent types
 matching `sdd-<stack>:<stack>-engineer`, each with the description it ships — the tag is read
 from there. Read them at the start of every run that tags or dispatches; never from a
 remembered set, since installs change between sessions.
@@ -67,12 +67,25 @@ file types). Nobody is asked and nothing is recorded: the installed packs change
 made fresh on every run. Whenever more than one pack declared the tag, the pick is shown:
 `/quick` in its plan's *Agents to Dispatch*, `/apply` in its final report's *派工對象*.
 
+## Codex routing
+
+On Codex, apply this section wherever a workflow names a Claude agent type, the Agent tool, automatic role loading or SendMessage. A successful spawn alone supplies no specialist instructions.
+
+1. **Discover from this session.** Expand the paths of enabled `sdd:<skill>` and `sdd-<stack>:<skill>` entries in the skill catalog. From each `<plugin>/skills/<skill>/SKILL.md` take that plugin's absolute root, once per distinct root. Use the running core's root for core roles. For each pack read `agents/<stack>-engineer.md` frontmatter for its name, tags and duty. Use the same files for `/role` and inline borrowing. Prefer the core marketplace on duplicate pack names. If still ambiguous, identify the candidates and ask which to use. Never infer activation from cache contents. A missing pack takes the normal absent-pack branch for dispatch. For `/role` report the missing plugin and stop. For inline `/quick` use only core skills and disclose the missing specialist. An advertised pack with an unreadable or mismatched role, or an unavailable catalog, is unresolved: report the gap and stop the affected work.
+2. **Bind the role.** For each selected `<plugin>:<role>` resolve `<root>/agents/<role>.md`. Map every bare `skills:` entry to an enabled skill of that plugin or core. A missing or ambiguous preload blocks the job before edits. For the absent-pack fallback use the tag brief and core `agent-guidelines` instead. Keep the orchestrator on the main thread.
+3. **Dispatch.** Use a fresh child context where supported. Pass absolute paths to the worker even when the parent can use aliases. Use the available Codex subagent tool with the workflow's original job, stable name, absolute working directory, report path and access limits. Include this instruction with resolved paths in every new job, including fixes and review shards:
+
+   > Before work, read the full role at <absolute file> and all its eager skills at <absolute SKILL.md paths>. Apply their instructions, including stack overrides and on-demand loads. For a fallback use the supplied brief and preload instead of a role file. If any required input is unreadable return `BLOCKED: <path>` without edits. Work only within the assigned scope. Identify the role and loaded skill names in your return alongside the required result.
+
+   Treat the Claude type as a routing key. Leave model and permissions to the session. On Codex a simultaneous dispatch means batches up to the smaller of workflow and available runtime limits. Collect every batch before the next phase, including all static reviewers before QA. Preserve single-writer order. If delegation is unavailable, report blocked dispatches without claiming their checks ran. For `no rollout found` in an ephemeral session, report that continuation requires a persistent session.
+4. **Collect and resume.** Map stable job names to returned IDs. Use only the job name for report filenames, never a runtime path like `/root/frontend`. Wait for the matching result and check the named role and preloads against the assignment before accepting it. A mismatch blocks acceptance: inspect any writes before retrying. Use the same ID when the workflow calls for SendMessage (NEEDS, clarifications or standalone rechecks), waking an idle agent with the runtime’s follow-up operation. A fresh review round in the orchestrator still requires new agents. When slots must be released, save the result and ID before closing a finished worker. For a later follow-up resume it if supported, otherwise disclose lost context and rehydrate a fresh agent with the original role, scope, report and remaining question. Never replay completed writes.
+
 ## Dispatch protocol (orchestrator, `/quick`, `/apply`)
 
 1. **Resolve** the tag: a core tag through *Core roles*; any other to the installed pack
    declaring it (*Stack packs*, and *One tag, several packs* when more than one does), or,
    when none is installed, to the fallback in step 3.
-2. **Dispatch** with the Agent tool using that `subagent_type`. When the pack is
+2. **Dispatch** via *Codex routing* on Codex. On Claude Code dispatch with the Agent tool using that `subagent_type`. When the pack is
    installed, the harness loads the agent's full definition (system prompt +
    eager `skills:`) automatically — do **not** read or embed the agent file.
 3. **Fallback (pack absent)** — no installed pack declares the tag, or the dispatch returns
@@ -97,7 +110,7 @@ made fresh on every run. Whenever more than one pack declared the tag, the pick 
 
 ## Agent-file resolution (`/role` persona, `/quick` inline skill-borrow)
 
-These two flows read an agent's markdown directly (for the full persona, or to
+On Codex use *Codex routing* above. On Claude Code these two flows read an agent's markdown directly (for the full persona, or to
 borrow its `skills:` list). Resolve the file by where the role lives:
 
 - **core role** → `${CLAUDE_PLUGIN_ROOT}/agents/<role>.md`
