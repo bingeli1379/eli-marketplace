@@ -190,6 +190,8 @@ test-like and slow Bash commands took:
 ./scripts/run-timing.py ... --slow 60    # list Bash calls >= 60s (default 30)
 ```
 
+For Codex pass the parent rollout JSONL explicitly. The script matches direct children by parent thread ID across dated folders under `$CODEX_HOME/sessions`, or in the same directory for exported files. It reports wall time including idle intervals and timed `CommandExecution` events. Claude phase labels require Claude agent metadata. Ephemeral sessions have no persistent rollout.
+
 Claude Code prunes old transcripts, so run it soon after the run. Rounds are inferred from the
 order agents ran in, and test-like commands are matched by regex, so treat both as approximate.
 
