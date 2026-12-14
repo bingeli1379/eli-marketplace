@@ -93,7 +93,7 @@ Rate each finding as:
 
 **s. Claude-first authoring and advertised host support** — audit policy.
 
-Audit Claude Code behavior first. The [Agent Skills open standard](https://agentskills.io) provides a shared baseline. Keep Claude-specific features where they improve Claude behavior. When a plugin also claims support for another host, audit that host's execution paths under the catalogue's *Depending on anything outside the file* and require the applicable loader evidence from *Verifying host compatibility*. Rate an advertised path **BROKEN** when a required step cannot run and no fallback completes the advertised behavior. Scope compatibility claims to the paths actually supported. Report unverified paths under `### 沒審到` with the missing evidence.
+Audit Claude Code behavior first. The [Agent Skills open standard](https://agentskills.io) provides a shared baseline. Keep Claude-specific features where they improve Claude behavior. When a plugin also claims support for another host, audit that host's execution paths under the catalogue's *Writing for multiple hosts* and *Depending on anything outside the file*, and require the applicable loader evidence from *Verifying host compatibility*. Rate an advertised path **BROKEN** when a required step cannot run and no fallback completes the advertised behavior. Scope compatibility claims to the paths actually supported. Report unverified paths under `### 沒審到` with the missing evidence.
 
 **Valid Claude authoring.** Apply the cross-host check above when another host is advertised.
 - Harness context injection — bang-backtick (a `!` immediately followed by a backtick-wrapped command) in the body.
