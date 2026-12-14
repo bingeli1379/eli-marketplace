@@ -13,7 +13,7 @@ description: "Use when cutting a release, bumping a version, or generating a cha
 
 ### 1. Resolve target & detect version source
 
-**Target packages** (multi-package repos): `$ARGUMENTS` naming a package or plugin restricts the run to exactly those named, however many others have unreleased work. **Naming none releases every package that has unreleased changes a user would notice** — the sweep below finds them, and each is released as its own target. Detect candidate packages as each directory carrying its own version manifest.
+**Target packages** (multi-package repos): `$ARGUMENTS` (on Codex, only the release instructions outside skill mentions) naming a package or plugin as a release target restricts the run to exactly those named, however many others have unreleased work. **Naming none releases every package that has unreleased changes a user would notice** — the sweep below finds them, and each is released as its own target. Detect candidate packages as each directory carrying its own version manifest.
 
 A named package with no unreleased work is reported as `<pkg>: nothing to release` and skipped; it is not an error and does not stop the others.
 

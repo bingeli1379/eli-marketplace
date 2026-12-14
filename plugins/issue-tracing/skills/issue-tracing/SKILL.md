@@ -11,7 +11,7 @@ On-call triage assistant. Takes a Grafana or Kibana/ELK URL, **autonomously trac
 
 > **This skill is a step-by-step SOP, not a reference document.** Read the operating principle below first — it sets the working contract. Several steps ask you to write a short artifact in chat (scope/chain note, query plan, evidence dump) — internal discipline for auditability, not a request for approval: write it, then keep going.
 
-**Input** (`$ARGUMENTS` optional):
+**Input** (optional `$ARGUMENTS`, or the accompanying Codex message):
 - Kibana / ELK Discover URL (carries the filter directly)
 - Grafana dashboard / panel / alert URL (carries the filter or alert condition)
 - Plain alert description (then ask user for a URL)
@@ -33,6 +33,8 @@ The URL's filter (or alert condition) **is the user's scope and intent** — you
 1. **Preflight: get the URL + preload tools + resolve project root + load environment knowledge** (do this FIRST)
 
    ### 1.0 One check-in for everything the user has to supply
+
+   On Codex, use the session's available and deferred tool catalog for every `ToolSearch` below. Match the connected server and operation, verify the schema and result shape before using an alias, and apply 1a's missing-capability branches when unavailable. For `/add-dir` requests ask for a readable local repository root instead. Verify access before relying on it.
 
    Run 1a's `ToolSearch` and 1b(a)'s root check first — neither needs the user. **No `mcp__elasticsearch__*` → stop there per 1a and ask for nothing**: no URL or root makes the investigation runnable without log queries. Otherwise ask in **one** message for whatever is still missing, and wait:
    - **No URL** (a plain alert description) → the URL they are looking at: a Kibana / Grafana URL, or **the Kibana URL specifically** when 1a found no `mcp__grafana__*`. 1c decides what environment knowledge to load from that URL, so it has to be in hand before 1c.
