@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.4] - 2026-12-14
+
+### Added
+- Set up the generated knowledge reader and maintainer kit for Codex with links under `.agents/skills/`. The two clients share the generated files.
+- Keep the five generated maintenance skills available for explicit selection in Codex and out of automatic selection.
+
+### Fixed
+- Preserve existing skill links and custom invocation settings when a generated path conflicts. Retry an interrupted render to create any missing links.
+
 ## [0.1.3] - 2026-11-15
 
 ### Fixed
