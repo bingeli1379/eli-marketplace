@@ -12,7 +12,7 @@ transcripts only to check that a deletion candidate is really unreached.
 
 ### `/usage-audit` — Toolset usage audit
 
-On Codex the audit lists enabled skills and configured MCP servers alongside explicit skill injections and completed MCP events in local retained sessions. It deduplicates repeated event IDs. It cannot measure implicit file reads, lifetime usage or token savings. No removal verdict is inferred.
+On Codex the audit lists enabled skills and configured MCP servers alongside explicit skill injections and completed MCP events in local retained sessions. It deduplicates repeated event IDs. It counts successful commands marked as reading an active skill path separately. A read can be inspection, and other reads can be invisible. It cannot establish implicit invocation counts, lifetime usage or token savings. No removal verdict is inferred.
 
 **Claude Code report**
 

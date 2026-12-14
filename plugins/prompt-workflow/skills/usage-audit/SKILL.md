@@ -12,7 +12,8 @@ When running on Codex, run `python3 "${CLAUDE_SKILL_DIR}/scripts/collect-codex.p
 
 1. Give the retained local session file count, start and end (GMT+8) and all `unavailable` entries. Missing coverage means unknown usage.
 2. Join enabled skills to explicit skill events by qualified name and configured MCP servers to completed calls by server. Show counts by owner and name, with disabled servers and historical-only names separate. Keep duplicate owners ambiguous and count their shared name only once. For a failed or partial inventory, report unmatched events with installation status unknown, never as historical-only.
-3. Mark unmatched entries as unobserved. Explicit skill injections exclude implicit reads. Completed MCP events include failures and may omit calls on other runtimes. Neither establishes lifetime use, token cost or a removal verdict. Stop here.
+3. Show `observed_reads` beside explicit injections, never summed with them. It counts successful commands Codex marked as reading that exact active `SKILL.md` path, once per command and path. It may include inspection or an explicit invocation and misses other versions, aliases, unlogged and unparsed reads. Never label it an implicit invocation count.
+4. Mark unmatched entries as unobserved. Completed MCP events include failures and may omit calls on other runtimes. Neither establishes lifetime use, token cost or a removal verdict. Stop here.
 
 ## Claude Code
 

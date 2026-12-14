@@ -1,4 +1,4 @@
-"""Count explicit skill injections and completed MCP events in retained local Codex sessions."""
+"""Count explicit skill injections, observed skill reads and completed MCP events in retained local Codex sessions."""
 
 from collections import Counter
 from datetime import datetime, timedelta, timezone
@@ -13,6 +13,7 @@ home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
 taipei = timezone(timedelta(hours=8))
 unavailable = []
 skills = Counter()
+reads = Counter()
 servers = Counter()
 seen = set()
 start = end = None
@@ -49,7 +50,25 @@ for path in (home / "sessions").rglob("*.jsonl"):
                                 skills[name] += 1
                 elif kind == "event_msg" and payload.get("type") == "item_completed":
                     item = payload.get("item") or {}
-                    if isinstance(item, dict) and item.get("type") == "McpToolCall" and item.get("server"):
+                    if not isinstance(item, dict):
+                        continue
+                    if item.get("type") == "CommandExecution" and item.get("exit_code") == 0:
+                        for part in item.get("parsed_cmd") or []:
+                            if not isinstance(part, dict) or part.get("type") != "read":
+                                continue
+                            target = Path(part.get("path") or "")
+                            if target.name != "SKILL.md":
+                                continue
+                            if not target.is_absolute():
+                                if not item.get("cwd"):
+                                    continue
+                                target = Path(item["cwd"]) / target
+                            target = os.path.normpath(target)
+                            key = ("read", item.get("id") or event["timestamp"], target)
+                            if key not in seen:
+                                seen.add(key)
+                                reads[target] += 1
+                    elif item.get("type") == "McpToolCall" and item.get("server"):
                         key = ("mcp", item.get("id") or event["timestamp"], item["server"], item.get("tool"))
                         if key not in seen:
                             seen.add(key)
@@ -90,7 +109,8 @@ try:
         unavailable.append("Partial skill catalog")
     for entry in listing["skills"]:
         if entry["enabled"]:
-            catalog.append({"name": entry["name"], "owner": entry.get("pluginId") or entry["scope"]})
+            catalog.append({"name": entry["name"], "owner": entry.get("pluginId") or entry["scope"],
+                            "observed_reads": reads[os.path.normpath(entry["path"])]})
 except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:
     unavailable.append(f"skills/list: {type(exc).__name__}")
 
