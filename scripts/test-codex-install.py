@@ -134,24 +134,42 @@ with tempfile.TemporaryDirectory() as work:
                                               "tool": "lookup", "arguments": {"secret": "never-print-this"}}}
     command = {"type": "item_completed", "item": {"type": "CommandExecution", "command": ["sh", "-c", "pytest"],
                                                  "duration": {"secs": 40, "nanos": 0}}}
-    for thread, owner in [("parent", None), ("frontend", "parent"), ("other", "unrelated")]:
+    read = {"type": "read", "path": str(installed["sdd:quick"])}
+    events_read = [
+        {"type": "event_msg", "payload": {"type": "item_completed", "item": {
+            "type": "CommandExecution", "id": f"read-{code}", "exit_code": code,
+            "parsed_cmd": [read, read, {"type": "search", "path": read["path"]}]}}}
+        for code in [0, 1]
+    ]
+    for thread, owner in [("parent", None), ("impl-frontend", "parent"), ("other", "unrelated")]:
         events = [
             {"type": "session_meta", "payload": {"id": thread, "parent_thread_id": owner, "agent_path": thread}},
             {"type": "response_item", "payload": skill},
             {"type": "event_msg", "payload": call},
             {"type": "event_msg", "payload": command},
+            *events_read,
         ]
         with (sessions / f"{thread}.jsonl").open("w") as stream:
             for event in events:
                 print(json.dumps({"timestamp": stamp, **event}), file=stream)
+    for job, minute in [("review-api-1", 1), ("review-security-1", 1), ("fix-review-api-1", 3), ("review-api-2", 5)]:
+        header = {"type": "session_meta", "timestamp": f"2026-01-01T16:0{minute}:00Z",
+                  "payload": {"id": job, "parent_thread_id": "parent", "agent_path": "/root/" + job}}
+        end = {"type": "event_msg", "timestamp": f"2026-01-01T16:0{minute + 1}:00Z", "payload": {}}
+        (sessions / f"{job}.jsonl").write_text(json.dumps(header) + "\n" + json.dumps(end) + "\n")
     collector = roots["prompt-workflow"] / "skills/usage-audit/scripts/collect-codex.py"
     evidence = subprocess.check_output([sys.executable, collector], env=env, cwd=work, text=True, timeout=70)
     usage = json.loads(evidence)
     if (usage["explicit_skill_events"] != {"sdd:quick": 1} or usage["completed_mcp_events"] != {"fixture": 1}
             or "never-print-this" in evidence or usage["unavailable"] or not usage["start"].endswith("+08:00")):
         raise SystemExit("Unexpected Codex usage counts, coverage, timezone or leaked arguments")
+    reads = {s["name"]: s["observed_reads"] for s in usage["enabled_skills"] if s["observed_reads"]}
+    if reads != {"sdd:quick": 1}:
+        raise SystemExit(f"Unexpected skill file reads: {reads}")
     timing = roots["sdd"] / "scripts/run-timing.py"
     report = subprocess.check_output([sys.executable, timing, parent], env=env, cwd=work, text=True)
     if "frontend" not in report or "other" in report or "pytest" not in report:
         raise SystemExit("Incorrect child selection or missing command timing")
+    if "over 2 round(s)" not in report or "Phase 1 impl" not in report or "fix-review-api-1 1.0" not in report:
+        raise SystemExit(f"Unexpected review/fix grouping: {report}")
     print("PASS retained session usage and timing")

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Measure where a finished /sdd:apply or /sdd:quick run spent its wall clock.
 
-Pass a Codex rollout JSONL for direct child spans and recorded command timings.
+Pass a Codex rollout JSONL for direct child spans, named phases and recorded command timings.
 By default reads the Claude Code session transcript and its subagent transcripts (every
 message carries a timestamp), so nothing has to be logged while the run is live.
 
@@ -156,7 +156,14 @@ def main():
                 continue
             start, end = times
             name = meta.get("agent_path") or spawn.get("agent_path") or meta["id"]
-            agents.append({"name": name, "role": name, "start": start, "end": end, "bash": bash_calls(ev)})
+            job = name.rsplit("/", 1)[-1]
+            prefix = job.split("-", 1)[0]
+            role = {"review": "reviewer", "impl": "impl", "fix": "fix",
+                    "architect": "architect", "writer": "writer"}.get(prefix)
+            if not role:
+                declared = spawn.get("agent_role") or meta.get("agent_role")
+                role = role_of(declared, {}) if declared and declared.startswith("sdd") else "unknown"
+            agents.append({"name": name, "role": role, "start": start, "end": end, "bash": bash_calls(ev)})
     else:
         for p in glob.glob(os.path.join(root, "subagents", "*.jsonl")):
             ev = load(p)
@@ -175,9 +182,9 @@ def main():
     print(f"Whole session   {clock(m0)} -> {clock(m1)}   {mins(m0, m1):6.1f} min\n")
 
     if codex:
-        print("Codex direct children (wall time including idle intervals)")
+        print("Codex direct children (wall time including idle intervals, phases inferred from job names)")
         for agent in agents:
-            print(f"  {agent['name']}  {clock(agent['start'])} -> {clock(agent['end'])}  {mins(agent['start'], agent['end']):.1f} min")
+            print(f"  {agent['name']}  {agent['role']}  {clock(agent['start'])} -> {clock(agent['end'])}  {mins(agent['start'], agent['end']):.1f} min")
         if not any(a["bash"] for a in agents) and not bash_calls(main_events):
             print("No timed CommandExecution events recorded")
     first_rev = next((a["start"] for a in agents if a["role"] == "reviewer"), None)

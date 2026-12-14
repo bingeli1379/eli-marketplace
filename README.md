@@ -42,12 +42,12 @@ Merge these instructions into your Codex guidance (for example, your user `AGENT
 - Treat `$ARGUMENTS` as the user's instructions for that skill, excluding the invocation itself. Use available equivalents for Claude tools and load named skills from the enabled skill list. Report missing capabilities. Respect session permissions and the skill's tool limits.
 - Show manual invocations as `$plugin:skill`. When delegation is allowed, keep each batch within both the workflow and session limits.
 
-These are model instructions. Shell variables, Claude tool allowlists and MCP command arguments need separate runtime support.
+These are model instructions. Claude `allowed-tools` does not configure a Codex sandbox. Use a read-only sandbox for review and grant writes only where needed for implementation. A reviewer without report-directory access returns its findings inline. Shell variables and MCP command arguments need separate runtime support.
 
 ### Runtime limits
 
-- **SDD** — Use a persistent session with delegation enabled. [Codex routing](plugins/sdd/references/agent-routing.md#codex-routing) resolves roles from enabled skills and tells each worker to load its own role and preloads. Passing `subagent_type` alone does not load them. An ephemeral CLI run failed to spawn a worker on 0.175.0. [Run timing](plugins/sdd/README.md#run-timing) accepts an explicit parent rollout.
-- **prompt-workflow** — `usage-audit` measures explicit skill injections and completed MCP events in retained local Codex sessions. `trim-skills` cannot infer disuse from missing events.
+- **SDD** — Enable delegation. [Codex routing](plugins/sdd/references/agent-routing.md#codex-routing) resolves roles from enabled skills and tells each worker to load its own role and preloads. Passing `subagent_type` alone does not load them. In ephemeral sessions use fresh workers without a history fork. Use persistent sessions for durable transcripts. [Run timing](plugins/sdd/README.md#run-timing) accepts an explicit parent rollout.
+- **prompt-workflow** — `usage-audit` separates explicit skill injections, observed skill file reads and completed MCP events in retained local Codex sessions. `trim-skills` cannot infer disuse from missing events.
 - **issue-tracing** — configure Elasticsearch MCP for logs and Grafana MCP for dashboards in Codex. Grant access to the relevant source directories.
 - **knowledge-generator** — follow [Codex setup for the generated kit](plugins/knowledge-generator/README.md#codex) to expose the reader and manual commands.
 
