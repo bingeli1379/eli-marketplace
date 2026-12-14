@@ -1,5 +1,11 @@
 # Changelog
 
+## [4.4.5] - 2026-12-14
+
+### Fixed
+- Keep `handoff` and `sharpen` available for explicit selection in Codex and out of automatic selection.
+- Use the instructions attached to your Codex invocation when choosing what to commit or release.
+
 ## [4.4.4] - 2026-12-09
 
 ### Fixed
