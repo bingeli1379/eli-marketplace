@@ -1,5 +1,10 @@
 # Changelog
 
+## [4.4.6] - 2026-12-14
+
+### Fixed
+- `/release` now bumps a plugin's root `plugin.json` along with its other manifests, so the Codex version no longer falls behind the Claude one.
+
 ## [4.4.5] - 2026-12-14
 
 ### Fixed
