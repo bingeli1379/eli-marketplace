@@ -126,4 +126,4 @@ Audit prompt files — a skill, an agent, an output style, or the references and
 
 - **Be strict on text, conservative on logic** — when in doubt on the text layer, rate RISKY and fix it; the logic bar is step 5's (rate and verify).
 - **Keep each layer in its own file** — detection-only criteria in `text-criteria.md`, lenses in `logic-lenses.md`, and the rules shared with the write-time side in the plugin's `authoring-rules.md`. Never restate one inside another, never inline any of them back into this file, and when a finding is really a missing *rule*, add it to the shared catalogue rather than here — that is what keeps writing and auditing from drifting apart.
-- **The deletion bar and the rating precedence live with the criteria** — (k) for what may be removed, (h) over (v) on force, (w)'s residual and (x)'s length as NOTE, (s) for what Claude-first authoring never flags.
+- **The deletion bar and the rating precedence live with the criteria** — (k) for what may be removed, (h) over (v) on force, (w)'s residual and (x)'s length as NOTE, (s) for Claude-first authoring and advertised host support.
