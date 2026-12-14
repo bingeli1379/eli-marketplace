@@ -1,6 +1,6 @@
 # Run Workspace
 
-Where `/apply`, `/apply-all` and `/quick` commit. Each runs this once, after topology detection and before its first git write (the pre-lint commit), and ends in one of three outcomes: **stay** on the current branch, **enter** an existing worktree, or **create** a worktree from the default branch. Pre-lint and every dispatch after it run in the workspace it chose; grounding read before it came from the source checkout, which holds the same spec and config.
+Where `/apply`, `/apply-all` and `/quick` commit. Each runs this once, after topology detection and before pre-lint, and ends in one of three outcomes: **stay** on the current branch, **enter** an existing worktree, or **create** a worktree from the default branch. Pre-lint and every dispatch after it run in the workspace it chose; refresh earlier grounding from the chosen checkout if the spec, config or project guidance differs.
 
 Why it exists: two runs in one checkout share one branch and one working tree, so the second run's per-group squash (`git reset --soft`) sweeps up the first run's commits. A worktree per change is what lets several runs proceed in one repo at once. Inside a run nothing changes: Phase 1 stays sequential single-writer on the chosen branch.
 
@@ -15,7 +15,17 @@ Why it exists: two runs in one checkout share one branch and one working tree, s
 - **OCCUPIED** — some change outside the run's changes (for `/quick`, any change) has a `tasks.md` in this working tree carrying such a marker. An interrupted run and a live one read the same, and both mean this branch holds another change's commits, so both route out. The marker stays until `/complete` deletes that change's directory, which is when the branch is free again. `/quick` writes no marker, so a branch only `/quick` has used reads as free.
 - **EXISTING** — another worktree of this repo (`git worktree list --porcelain`) whose branch is `<any type>/<change>` for one of the run's changes, or whose `feature-spec/changes/<change>/tasks.md` carries an `<!-- apply-` marker. Also a branch named `<any type>/<change>` with no worktree (`git for-each-ref --format='%(refname:short)' 'refs/heads/*/<change>'`). `/quick` has no change and never matches.
 
+## Codex ownership
+
+Resolve each candidate against `git worktree list --porcelain` in Step 1, before filtering tasks, reading dependencies or grounding. This lookup is read-only. Keep each change name with its absolute source path.
+
+- A unique checkout with that change's apply markers owns it, even if another checkout contains an older tracked copy. Multiple marked checkouts → report the conflicting paths and stop.
+- Without markers, read the local spec when present. For a missing local spec use the unique other checkout containing it, even before its first marker. Multiple worktree matches for a missing spec → report paths and stop. A named change absent everywhere is missing.
+- For `/complete`, unmarked copies in several checkouts are ambiguous even when one is local. Stop before deleting anything. For batch commands check the final set (pending changes after filtering for `/apply-all`, frozen candidates for `/complete`) and stop before writes if they span checkouts.
+
 ## Decision — first matching row wins
+
+On Codex use the resolved owner before this table. For a marked change or a missing local spec located elsewhere, **stay** if already there or **enter** its checkout. Otherwise use the table, including for a new local spec. For `/quick` go straight to the table.
 
 | condition | outcome |
 |---|---|
@@ -24,23 +34,32 @@ Why it exists: two runs in one checkout share one branch and one working tree, s
 | CURRENT is DEFAULT, HEAD is detached, or OCCUPIED | create |
 | anything else (the user's own branch) | stay |
 
-The second row is what makes a re-run resume instead of forking: an interrupted `/apply` re-run from the default branch finds its worktree and continues there. A re-run of `/quick` has no identity and creates a fresh worktree.
+The EXISTING row makes a re-run resume instead of forking: an interrupted `/apply` re-run from the default branch finds its worktree and continues there. A re-run of `/quick` has no change identity and follows the current branch and occupancy rows.
 
 ## Creating one
 
 1. **Name.** `/apply`: `<type>/<change>`, where `<type>` is the Conventional Commits type the change's work carries (the `conventional-commits` skill; `feat`, `fix`, `refactor`, `chore`, …), judged from `proposal.md`. `/apply-all`: `<type>/<first change in batch order>`. `/quick`: `<type>/<kebab-case slug of the task, at most five words>`. A name already taken by a branch gets `-2`, `-3`, … appended.
 2. **Path.** `<main checkout>/.claude/worktrees/<last segment of the name>`, where the main checkout is the first `worktree` entry of `git worktree list --porcelain`.
 3. **Base.** `git worktree add -b <name> <path> <DEFAULT>` — the local default branch, not `origin/…`, since a spec committed locally and not yet pushed exists only there. No DEFAULT → base on HEAD.
-4. **Carry the spec** (`/apply`, `/apply-all`). For each of the run's changes whose `feature-spec/changes/<change>/` is absent in the worktree, bring the directory over from the source working tree, plus `feature-spec/config.yaml` when the worktree lacks it and the source has one. How depends on whether git tracks it in the source (`git ls-files --error-unmatch feature-spec/changes/<change>/proposal.md`):
-   - **Tracked** (committed on the source branch) → copy it, then `git -C <path> add <the copied paths>` and `git -C <path> commit -m "docs: propose <change>"`.
-   - **Untracked** (ignored, often by a global `feature-spec/` ignore, or not yet committed) → move the change directory into the worktree rather than copy it, and commit nothing. It exists only on disk, so a copy left in the source checkout carries no run-state markers and reads as a change never applied: once the worktree is gone, `/apply` from the source would run it again. `config.yaml` is copied, never moved, since every run reads it.
-5. **Enter.** Load `EnterWorktree` (`ToolSearch` with `select:EnterWorktree`) and call it with `path: <path>`. Then `git branch --show-current` must print the name; anything else means the switch did not happen, so stop and say so rather than committing where you stand.
+4. **Carry the spec** (`/apply`, `/apply-all`). On Codex verify the target per *Codex workspace* below. Preflight the entire batch before moving files. Use the original absolute source root for reads and the selected worktree for writes. Never replace an existing destination spec. Copy `feature-spec/config.yaml` if missing in the target and present in the source, even when the spec is already there. Never move the config.
+   - For each missing destination spec, check `git -C "<source>" ls-files -- <change-dir>` and `git -C "<source>" status --porcelain --untracked-files=all -- <change-dir>`. Stop on a failed check, any staged or tracked change, or a mix of indexed and untracked files in the spec. Only `??` entries (or ignored files) with an empty index listing qualify for the untracked branch.
+   - **Tracked and clean** → copy the committed spec paths, then `git -C "<path>" add -- <copied paths>` and `git -C "<path>" commit --only -m "docs: propose <change>" -- <copied paths>`. Keep unrelated staged paths out of the commit.
+   - **No indexed paths** (including ignored specs) → move the change directory and commit nothing. A copy left in the source would lack run markers and could be applied again. If the source no longer exists, stop and report it.
+5. **Enter.** On Codex bind the target per *Codex workspace*. On hosts with `EnterWorktree` instead, load `EnterWorktree` (`ToolSearch` with `select:EnterWorktree`) and call it with `path: <path>`. After `EnterWorktree`, `git branch --show-current` must print the name; anything else means the switch did not happen, so stop and say so rather than committing where you stand.
 
 Entering an existing worktree is steps 4–5: a run interrupted between creating the worktree and carrying the spec leaves a worktree without it, and the re-run that enters it finishes the carry.
 
+## Codex workspace
+
+Bind the run to the selected checkout, even if the session's initial directory stays unchanged. For **create** use steps 1–5 above. For **enter** use the registered path and branch, then steps 4–5. If the spec is already at its resolved owner, do not copy or move it from the initial checkout. For **stay** use the current repo root. For `/complete` bind only an existing checkout, without creating a branch or carrying specs.
+
+- Verify the canonical path and branch in `git worktree list --porcelain` against `git -C "<path>" rev-parse --show-toplevel` and `git -C "<path>" branch --show-current`. Check access to the target and its Git metadata before writes. Before the first mutation in an existing checkout, require `git -C "<path>" diff --cached --quiet` to succeed. Otherwise report the staged paths or Git error and stop without touching the index. Ambiguous, wrong branch or inaccessible → stop before mutation, name the candidates or blocked path and the reason. Never switch the source checkout as a fallback.
+- From binding through cleanup, `cwd` in single-repo instructions means this absolute root. Set every shell call's working directory explicitly, use `git -C "<path>"` and absolute file paths, including for config, reports, tests, commits and squash. A shell `cd` does not persist. Pass the same root and branch to every worker and follow-up. Recheck before destructive operations and on resume. Rebind all repo-relative inputs, including paths gathered before the selection.
+- If the runtime cannot target that root for the required operation, stop with its path and the command to resume there. Do not repeat the carry or run pre-lint in the source checkout.
+
 ## Without `EnterWorktree`
 
-Detected when `EnterWorktree` is neither in the tool list nor returned by a `ToolSearch` load — Codex has neither, and a harness may not expose it. The fallback depends on why the workspace was moving:
+Only for other hosts without Codex workspace binding or `EnterWorktree`. Detect this before creating a worktree. The fallback depends on why the workspace was moving:
 
 - **Create, and not OCCUPIED** (default branch or detached HEAD, nothing else running here) → `git switch -c <name>` in place, and say the worktree was skipped and why.
 - **OCCUPIED, or entering an existing worktree** → switching this checkout would pull the working tree out from under the other run, so stop. When creating, run steps 1–4 first so the worktree exists. Then give the user the path and the command to rerun from a session started there. `/apply-all` stops before its first change.

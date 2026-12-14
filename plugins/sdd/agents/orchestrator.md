@@ -141,7 +141,7 @@ When invoked by `/apply`, you receive structured spec artifacts. In this mode:
    Group 2 (Frontend: Search page) → reads Group 1's committed types → squash → "feat(search): add search page and composables"
    Group 3 (E2E) depends: 1, 2     → squash → "test(search): add search E2E acceptance tests"
    ```
-   All on one branch, in dependency order — zero merges, zero worktrees.
+   All on one branch, in dependency order — zero merges, no additional worktrees inside the run.
 
 7. **Phase 2 — Review + Security (parallel), then QA alone**:
    After ALL Phase 1 groups are committed, capture the diff range:
@@ -237,7 +237,7 @@ The part of every implementation and fix agent's prompt that `/apply` and `/quic
 
 ```
 ## Target Repo
-[the repo this agent works in — single-repo: the cwd repo; multi-repo: the child repo this group is bound to, by path and name, since the agent's cwd does NOT reveal which child repo it owns. Before implementing, invoke any available project-knowledge skill for that repo to ground yourself in its responsibility, dependencies and conventions; skip this if none is available.]
+[the repo this agent works in — single-repo: the selected workspace’s absolute root and branch, even if the worker starts elsewhere; multi-repo: the child repo this group is bound to, by path and name, since the agent's cwd does NOT reveal which child repo it owns. Before implementing, invoke any available project-knowledge skill for that repo to ground yourself in its responsibility, dependencies and conventions; skip this if none is available.]
 
 ## Project Context
 [full contents of the config.yaml governing THIS agent's repo, if it exists — single-repo: `feature-spec/config.yaml`; multi-repo: `<this agent's child repo>/feature-spec/config.yaml` (there is no umbrella config). Tech stack, lint commands, and the architecture block (pattern, layers, entry_points). hard_rules are non-negotiable invariants; do not violate them even if a task description appears to ask for it. Omit the section if the file is missing.]

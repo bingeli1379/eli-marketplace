@@ -21,7 +21,7 @@ Specs are the single source of truth. If specs are incomplete, suggest running `
 0. **Detect repo topology (first)**
 
    Load `${CLAUDE_PLUGIN_ROOT}/references/repo-topology.md` and run its Step 0 detection. Announce the mode and, in multi-repo, list the child repos. Every git operation below follows the per-mode rules in that file:
-   - **single-repo** — all git ops run against the cwd repo. The steps below are written for this mode.
+   - **single-repo** — all git ops target the selected workspace after Step 3, the cwd repo until then. The steps below are written for this mode.
    - **multi-repo** — bind each task group to its target child repo by file path (a group never spans repos). Run the sequential single-writer implementation and commits **inside that child repo** (`git -C <repo> ...`); groups in different repos may run in parallel. `feature-spec/` stays at cwd.
    - **no-git** — warn that commits cannot run; implement directly and let the user commit.
 
@@ -29,11 +29,13 @@ Specs are the single source of truth. If specs are incomplete, suggest running `
 
    **Mode flag parsing**: split arguments on whitespace. If any token equals `dev-mode` (case-insensitive), set the internal `DEV_MODE = true` flag and remove the token from the argument list. The remaining tokens go through normal name resolution. `DEV_MODE` defaults to `false` — the retrospective section in Step 9 is suppressed unless `DEV_MODE = true`. Plugin authors invoke with `dev-mode` to surface lessons-learned; end users get a clean report by default.
 
-   If a name is provided (after stripping `dev-mode`), use it. A named change absent from `feature-spec/changes/` here may live only in its own worktree — an untracked spec is moved there when the worktree is created — so in single-repo, look it up as `references/run-workspace.md` › *EXISTING* before reporting it missing, and when found, run Step 3 (choose the workspace) now, then Step 2, then continue at Step 4 — Step 3 does not run twice. Otherwise:
+   On Codex in a single repo read `${CLAUDE_PLUGIN_ROOT}/references/run-workspace.md` › *Codex ownership* now. Resolve the selected change before Step 2. For an owner elsewhere run Step 3 first, then Step 2 in that checkout and continue at Step 4. A missing named change stops here.
+
+   If a name is provided (after stripping `dev-mode`), use it. Outside Codex a named change absent from `feature-spec/changes/` here may live only in its own worktree — an untracked spec is moved there when the worktree is created — so in single-repo, look it up as `references/run-workspace.md` › *EXISTING* before reporting it missing, and when found, run Step 3 (choose the workspace) now, then Step 2, then continue at Step 4 — Step 3 does not run twice. Otherwise:
    - List directories under `feature-spec/changes/` (excluding `archive/`)
    - Auto-select if only one active change exists
    - If multiple, use **AskUserQuestion** to let the user choose
-   - If none exist here, check this repo's other worktrees (`git worktree list --porcelain`) for a `feature-spec/changes/<name>/tasks.md` with a `- [ ]` left or an `<!-- apply-` marker short of `apply-done: phase3` — an untracked spec moved into its worktree leaves nothing behind. Found → name each with its worktree path and stop: rerun `/apply <name>` to resume it. None → report error: "No active changes found. Run `/propose` first."
+   - If none exist here, in single-repo mode check this repo's other worktrees (`git worktree list --porcelain`) for a `feature-spec/changes/<name>/tasks.md` with a `- [ ]` left or an `<!-- apply-` marker short of `apply-done: phase3` — an untracked spec moved into its worktree leaves nothing behind. If matches exist, on Codex select the sole pending change or ask which one when several exist, then follow the named-change path above. On other hosts name each match with its worktree path and stop: rerun `/apply <name>` to resume it. No matches → report error: "No active changes found. Run `/propose` first."
 
    Always announce: "Implementing change: **<name>**" (and append "(dev-mode)" when the flag is set, so the user can confirm parsing).
 
@@ -72,7 +74,7 @@ Specs are the single source of truth. If specs are incomplete, suggest running `
 
 3. **Choose the workspace**
 
-   **single-repo**: read `${CLAUDE_PLUGIN_ROOT}/references/run-workspace.md` now and run it for this change; it holds the stay / enter / create decision, how a worktree is created and entered, and its fallback without `EnterWorktree`. It ends with this session on the branch every later step commits to, and its `Workspace:` line announced. Step 4's pre-lint commit is the first git write, so this finishes before it.
+   **single-repo**: read `${CLAUDE_PLUGIN_ROOT}/references/run-workspace.md` now and run it for this change; it holds the stay / enter / create decision, how a worktree is created and entered, and its fallback without `EnterWorktree`. It binds every later step to the announced workspace before Step 4, pre-lint.
 
    Phase 1 is **sequential single-writer on that branch** — agents commit directly there, one group at a time, and the orchestrator squashes each group in place (`git reset --soft`). (See `orchestrator.md` Phase 1.)
 
