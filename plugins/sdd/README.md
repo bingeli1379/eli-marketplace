@@ -6,6 +6,8 @@ Combines **SDD** (Spec-Driven Development), **DDD** (Domain-Driven Design), and 
 
 ## Installation
 
+On [Codex](../../README.md#codex), install core and each required pack separately. Use a persistent session for delegated work. [Codex routing](references/agent-routing.md#codex-routing) binds a worker to its installed role file and eager skills. The following installation commands target Claude Code.
+
 ### 1. Install sdd (required)
 
 ```
@@ -137,8 +139,8 @@ Beyond the full `/setup → /propose → /apply → /complete` pipeline, five co
 `sdd` (core) holds the always-present agents in [`agents/`](agents/): **orchestrator**,
 **architect**, the four cross-cutting reviewers (**review** / **security** /
 **performance** / **qa**), and **technical-writer**. Each **implementation specialist**
-ships in an optional `sdd-<stack>` pack (see *Stack packs* below). The orchestrator
-dispatches every agent by its namespaced `subagent_type`; resolution, pack discovery, and
+ships in an optional `sdd-<stack>` pack (see *Stack packs* below). Claude Code dispatches by namespaced `subagent_type`. Codex uses that key to resolve a role file.
+Both forms of dispatch, pack discovery, and
 the absent-pack fallback are defined in [`references/agent-routing.md`](references/agent-routing.md).
 
 ### Stack packs
@@ -153,7 +155,7 @@ the absent-pack fallback are defined in [`references/agent-routing.md`](referenc
 | `sdd-database` | database-engineer | schema / query / datastore |
 | `sdd-devops` | devops-engineer | Docker / K8s / CI-CD |
 
-Each pack declares `dependencies: ["sdd"]`, so installing a pack pulls in core. Install
+In Claude Code each pack declares `dependencies: ["sdd"]`, so installing a pack pulls in core. Install
 only the stacks you use. These are the packs shipped here; discovery never reads a list of them, it finds
 every installed plugin named `sdd-<stack>` whose agent is `<stack>-engineer` — yours from
 any marketplace or a local `--plugin-dir` included — and routes to it the task tag its
