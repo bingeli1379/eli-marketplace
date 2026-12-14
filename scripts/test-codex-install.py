@@ -28,8 +28,17 @@ with tempfile.TemporaryDirectory() as work:
         return subprocess.check_output(["codex", *args], cwd=work, env=env, text=True, timeout=60)
 
     codex("plugin", "marketplace", "add", str(root))
-    for plugin in market["plugins"]:
-        codex("plugin", "add", f"{plugin['name']}@{market['name']}")
+    installer = root / "scripts/install-codex.py"
+    first = [sys.executable, installer, "sdd-vue"]
+    subprocess.check_output(first, cwd=work, env=env, timeout=60)
+    installed = json.loads(codex("plugin", "list", "--json", "-m", market["name"]))["installed"]
+    if {row["name"] for row in installed if row["enabled"]} != {"sdd", "sdd-vue"}:
+        raise SystemExit("Stack install did not bring in exactly its declared dependencies")
+    if subprocess.check_output(first, cwd=work, env=env, timeout=60):
+        raise SystemExit("Repeated install changed the existing plugin set")
+    print("PASS stack dependency and repeat install")
+    names = [plugin["name"] for plugin in market["plugins"]]
+    subprocess.check_output([sys.executable, installer, *names], cwd=work, env=env, timeout=90)
 
     repo = Path(work) / "example"
     config = json.loads((root / "plugins/knowledge-generator/tests/fixtures/acme.config.json").read_text())

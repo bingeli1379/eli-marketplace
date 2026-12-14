@@ -24,17 +24,15 @@ A personal [Claude Code](https://claude.ai/code) plugin marketplace with a [Code
 
 ## Codex
 
-From a local checkout, register its absolute path once. Install the plugins you need. For SDD, install core explicitly alongside any packs.
+From a local checkout, register its absolute path once. Pass the desired plugin names to the installer. It reads the Claude manifests for local dependencies, installs core before a stack pack, skips enabled plugins and stops on disabled entries.
 
 ```bash
 codex plugin marketplace add "$PWD"
-codex plugin add dev-workflow@eli-marketplace
-codex plugin add sdd@eli-marketplace
-codex plugin add sdd-vue@eli-marketplace
+python3 scripts/install-codex.py dev-workflow sdd-vue
 codex plugin list
 ```
 
-Start a new session and select `$dev-workflow:sharpen` with a task. Manual skills stay out of automatic selection. Claude's `user-invocable: false` skills can still appear in the Codex picker.
+With raw `codex plugin add`, install `sdd@eli-marketplace` separately for stack packs. Start a new session and select `$dev-workflow:sharpen` with a task. Manual skills stay out of automatic selection. Claude's `user-invocable: false` skills can still appear in the Codex picker.
 
 ### Running shared skills
 

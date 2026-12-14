@@ -6,7 +6,7 @@ Combines **SDD** (Spec-Driven Development), **DDD** (Domain-Driven Design), and 
 
 ## Installation
 
-On [Codex](../../README.md#codex), install core and each required pack separately. Use a persistent session for delegated work. [Codex routing](references/agent-routing.md#codex-routing) binds a worker to its installed role file and eager skills. The following installation commands target Claude Code.
+On [Codex](../../README.md#codex), use the marketplace installer to include core with the selected packs. Use a persistent session for history forks or timing. [Codex routing](references/agent-routing.md#codex-routing) binds a worker to its installed role file and eager skills. The following installation commands target Claude Code.
 
 ### 1. Install sdd (required)
 
