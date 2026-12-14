@@ -6,6 +6,16 @@ disable-model-invocation: true
 
 # Audit the toolset against what you actually use
 
+## Codex
+
+When running on Codex, run `python3 "${CLAUDE_SKILL_DIR}/scripts/collect-codex.py"` instead of the Claude procedure below. If collection fails, report the error and stop without substituting Claude data. Report in Traditional Chinese:
+
+1. Give the retained local session file count, start and end (GMT+8) and all `unavailable` entries. Missing coverage means unknown usage.
+2. Join enabled skills to explicit skill events by qualified name and configured MCP servers to completed calls by server. Show counts by owner and name, with disabled servers and historical-only names separate. Keep duplicate owners ambiguous and count their shared name only once. For a failed or partial inventory, report unmatched events with installation status unknown, never as historical-only.
+3. Mark unmatched entries as unobserved. Explicit skill injections exclude implicit reads. Completed MCP events include failures and may omit calls on other runtimes. Neither establishes lifetime use, token cost or a removal verdict. Stop here.
+
+## Claude Code
+
 **What an unused skill costs is its description, on every single request.** A model-selectable skill's `description` sits in context permanently while its body is lazy-loaded; a command-only one is not in context at all and costs nothing however long it is (step 1 keeps that straight). That charge, not the number of skills, is what a prune is ranked by. The second cost — a wider field of candidates making the right one harder to select — is real and not measurable from here; say so rather than putting a number on it.
 
 **Zero usage means two opposite things, and conflating them is the failure this skill exists to avoid.** An MCP server nobody called is surplus. A skill nobody called is often one that never got the chance, in a plugin doing its job by another route.

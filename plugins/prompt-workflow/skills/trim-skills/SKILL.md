@@ -18,11 +18,11 @@ Find what the prompt files you author no longer need — rules a stronger model 
 
 1. **Resolve the target and the repo**
 
-   `$ARGUMENTS` names a skill, a plugin, a path, or `all`. None given → once the repo below is resolved, ask once, listing its plugins with their sizes plus `all`.
+   `$ARGUMENTS` (on Codex, the accompanying message excluding the invoking skill mention) names a skill, a plugin, a path, or `all`. None given → once the repo below is resolved, ask once, listing its plugins with their sizes plus `all`.
 
-   The repo is the local git working copy that authors the target, never the installed cache under `~/.claude/plugins/`. The cwd's repo when it holds the target; otherwise a repo path the user's `~/.claude/CLAUDE.md` names; otherwise ask.
+   The repo is the local git working copy that authors the target, never a Claude or Codex installation cache or managed clone. The cwd's repo when it holds the target; otherwise a repo path the user's `AGENTS.md` or `~/.claude/CLAUDE.md` names; otherwise ask.
 
-   Read the repo's maintenance conventions — its `CLAUDE.md` files, and its ownership record when it has one (e.g. a `SOURCES.yaml` marking upstream-synced skills). An upstream-synced body is out of scope, since the next sync overwrites it; only its frontmatter is the repo's. No ownership record → every file is the repo's own, and step 5's report says the scope rested on that.
+   Read the repo's maintenance conventions — its `AGENTS.md` and `CLAUDE.md` files, and its ownership record when it has one (e.g. a `SOURCES.yaml` marking upstream-synced skills). An upstream-synced body is out of scope, since the next sync overwrites it; only its frontmatter is the repo's. No ownership record → every file is the repo's own, and step 5's report says the scope rested on that.
 
    `git status --short` must be empty. A dirty tree stops the run, an interrupted sweep's own leftovers included: the audit cannot tell its half-done edits from anyone else's. The user discards them, or finishes them with step 7's review via `/review-skill` before committing — committing them unreviewed ships exactly the defects step 7 exists to catch. Under `--report-only` nothing is edited, so a dirty tree does not stop the run; step 5's report names the in-scope files audited with uncommitted changes.
 
@@ -40,7 +40,7 @@ Find what the prompt files you author no longer need — rules a stronger model 
 
 3. **Audit each slice, report-only**
 
-   **Resolve this run's report directory first.** Audits land in `${CLAUDE_PLUGIN_DATA}/trim/<yyyymmdd-HHMMSS>/` (the run's start time in GMT+8), created before the dispatch. `${CLAUDE_PLUGIN_DATA}` is not exported to commands run through the Bash tool, and a dispatch prompt is text you write rather than a shell the harness expands, so resolve it here — `~/.claude/plugins/data/<this plugin's id>/`, where the id is `<plugin>-<marketplace>` (`prompt-workflow-<marketplace name>`) — and pass the absolute path. Create the directory exclusively, with a unique suffix on collision. Resume only from the directory and base recorded for this run. The contents are regenerable, which is why they stay out of the repo being swept. Record the path beside step 1's base commit; step 6 reuses it, and the approval gate in step 5 can land in a later session. Cannot create it → name no directory and each agent replies with its full audit, candidates first; step 5's report says the run was fileless.
+   **Resolve this run's report directory first.** Audits land in `${CLAUDE_PLUGIN_DATA}/trim/<yyyymmdd-HHMMSS>/` (the run's start time in GMT+8), created before the dispatch. `${CLAUDE_PLUGIN_DATA}` is not exported to commands run through the Bash tool, and a dispatch prompt is text you write rather than a shell the harness expands, so resolve it here — on Codex use `${CODEX_HOME:-$HOME/.codex}/prompt-workflow/`, on Claude use `~/.claude/plugins/data/<this plugin's id>/`, where the id is `<plugin>-<marketplace>` (`prompt-workflow-<marketplace name>`) — and pass the absolute path. Create the directory exclusively, with a unique suffix on collision. Resume only from the directory and base recorded for this run. The contents are regenerable, which is why they stay out of the repo being swept. Record the path beside step 1's base commit; step 6 reuses it, and the approval gate in step 5 can land in a later session. Cannot create it → name no directory and each agent replies with its full audit, candidates first; step 5's report says the run was fileless.
 
    Dispatch one general-purpose agent per slice, all in one message. Each prompt carries the slice's files, the slice's entries from step 2's file scan, the catalogue entries named at the top, *Where drag hides*, the earlier trim commits from step 2, and the return shape: ranked candidates (file:lines, reason, one-line why, lines saved, confidence), defects found (contradictions, broken recipes), a must-stay list with the record protecting each, and totals. No edits.
 
@@ -56,7 +56,7 @@ Find what the prompt files you author no longer need — rules a stronger model 
    |---|---|
    | contradiction | read both lines |
    | untouched since written | `git log` of the file |
-   | dead mode, agent or skill | count invocations in `~/.claude/projects/**/*.jsonl` — `"subagent_type":"<plugin>:<agent>"`, or the skill's name — and report the window. A zero covers only those Claude transcripts, never Codex usage |
+   | dead mode, agent or skill | on Codex run `python3 "${CLAUDE_PLUGIN_ROOT}/skills/usage-audit/scripts/collect-codex.py"` once and report explicit skill events with their date window. If it fails or coverage is unavailable, report usage as unknown. Implicit usage and agent counts are unknown. Never infer disuse from missing events. On Claude count invocations in `~/.claude/projects/**/*.jsonl` — `"subagent_type":"<plugin>:<agent>"`, or the skill's name — and report the window. A zero covers only those Claude transcripts, never Codex usage |
    | native now | the tool's current schema or docs |
    | `orphan` file | read `last_mention_change`: the commit that dropped the file's last mention says whether it was retired on purpose or lost in an edit; `null` means no matching change was returned. Verify the history is available before drawing conclusions |
    | `dynamic` file | read each loader line it lists and say whether that loader can reach this file — a glob over a runtime cache directory cannot reach the plugin's own tree |

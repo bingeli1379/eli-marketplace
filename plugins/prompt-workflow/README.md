@@ -12,6 +12,10 @@ transcripts only to check that a deletion candidate is really unreached.
 
 ### `/usage-audit` — Toolset usage audit
 
+On Codex the audit lists enabled skills and configured MCP servers alongside explicit skill injections and completed MCP events in local retained sessions. It deduplicates repeated event IDs. It cannot measure implicit file reads, lifetime usage or token savings. No removal verdict is inferred.
+
+**Claude Code report**
+
 Counts what your installed MCP servers and skills actually did across the session history on
 this machine, then gives each one a verdict. MCP is judged per server, never per tool — which
 tools a server offers can only be learned by connecting to it.
@@ -87,7 +91,7 @@ Audits prompt files (`.md`) — a skill, an agent, an output style, or the refer
 
 Usage-driven and cross-repo. When anything a plugin ships — a skill, an output style or persona, an agent, a hook — misbehaves, misses a case, or feels clunky while you use it as a tool in *another* project, `/improve-skill` reads what went wrong in the session and patches that target's source in the local marketplace repo that owns it — the git working copy, **not** the installed cache — then validates the edits via `/review-skill` and the structure check, and fixes whatever they flag before handing off.
 
-- Resolves each target's owning marketplace repo path from your global `~/.claude/CLAUDE.md` (asks once and offers to record it if missing; a bare sweep skips assets with no local source instead of asking); one run may span several repos, and each is edited, validated, and handed off separately
+- Resolves each target's owning marketplace repo path from the current checkout, local marketplace registration or your `AGENTS.md` on Codex, or `~/.claude/CLAUDE.md` on Claude Code (asks once and offers to record it if missing; a bare sweep skips assets with no local source instead of asking); one run may span several repos, and each is edited, validated, and handed off separately
 - Run it bare (or just ask it to find what to improve) and it sweeps every maintained skill, agent, output style, and hook the session used, reporting a verdict for each — not only the first problem it spots
 - Ranks the changeset and applies it — no confirm gate; the report says what it decided. Routes durable preferences to memory / `CLAUDE.md` instead of editing a skill
 - Evidence-driven — only fixes things that actually went wrong when the skill was used, not speculative polish. That includes a skill that never loaded when your request matched its purpose (the fix is its description's trigger wording, in the phrasing you typed) and a fact you had to hand over that a tool in the session could have fetched
