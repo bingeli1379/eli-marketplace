@@ -12,7 +12,7 @@ A Claude Code plugin marketplace. It hosts custom plugins (skills) distributed v
 - `.agents/plugins/marketplace.json` — the same list for Codex. **A second registry with the same drift risk**: when a plugin is missing here nothing complains, because the Claude marketplace still loads and the plugin is simply absent for Codex users
 - `plugins/<plugin-name>/` — each plugin directory
   - `.claude-plugin/plugin.json` — plugin metadata (name, version, description)
-  - `.codex-plugin/plugin.json` — the Codex counterpart; carries the same name/description/version plus `skills` and `interface`, so a description change has to land in both
+  - `plugin.json` — the Codex counterpart at the plugin root; carries the same name/description/version, with `interface` under `extensions.com.openai`, so a description change has to land in both
   - `skills/<skill-name>/SKILL.md` — skill definitions with YAML frontmatter (name, description) and prompt body
 
 Contains:
@@ -30,7 +30,7 @@ Contains:
 1. Create `plugins/<name>/.claude-plugin/plugin.json` with name, description, version
 2. Add skill directories under `plugins/<name>/skills/`
 3. Register the plugin in `.claude-plugin/marketplace.json` under the `plugins` array
-4. For Codex support, do the mirror pair too — `plugins/<name>/.codex-plugin/plugin.json`, and an entry in `.agents/plugins/marketplace.json`. **All four registration surfaces or none**: skipping the Codex pair ships a plugin that exists for Claude and silently does not exist for Codex — it has already happened here, and nothing complained. `scripts/check-structure.sh` now fails on the mismatch
+4. For Codex support, do the mirror pair too — `plugins/<name>/plugin.json`, and an entry in `.agents/plugins/marketplace.json`. **All four registration surfaces or none**: skipping the Codex pair ships a plugin that exists for Claude and silently does not exist for Codex — it has already happened here, and nothing complained. `scripts/check-structure.sh` now fails on the mismatch
 
 ## Adding a New Skill to an Existing Plugin
 

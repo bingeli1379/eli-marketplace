@@ -256,7 +256,7 @@ its skills well is what `prompt-workflow:skill-authoring` in this repo is for.
 
 **Shipping a pack in this marketplace** also registers it in **both** root manifests —
 `.claude-plugin/marketplace.json` and the Codex mirror `.agents/plugins/marketplace.json` — plus
-a `.codex-plugin/plugin.json`, adds its tag to *Known tags*, and lists its skills in core
+a root `plugin.json`, adds its tag to *Known tags*, and lists its skills in core
 `skills/SOURCES.yaml`. The repo-root `scripts/check-structure.sh` fails on a manifest mismatch or
 a pack whose agent breaks the naming contract.
 

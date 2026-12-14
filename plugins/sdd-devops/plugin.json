@@ -1,0 +1,33 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "sdd-devops",
+  "version": "1.2.0",
+  "description": "SDD stack pack: DevOps engineer and infrastructure skills",
+  "author": {
+    "name": "Eli",
+    "url": "https://github.com/bingeli1379"
+  },
+  "homepage": "https://github.com/bingeli1379/eli-marketplace",
+  "repository": "https://github.com/bingeli1379/eli-marketplace",
+  "license": "MIT",
+  "keywords": [
+    "spec-driven",
+    "sdd",
+    "agents",
+    "skills"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "SDD DevOps",
+        "shortDescription": "SDD stack pack: DevOps engineer and infrastructure skills",
+        "developerName": "Eli",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Skills",
+          "Files"
+        ]
+      }
+    }
+  }
+}
