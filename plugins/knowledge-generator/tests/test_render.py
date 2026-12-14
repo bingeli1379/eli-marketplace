@@ -11,6 +11,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -789,6 +790,50 @@ class Cli(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertTrue((out / "skills/acme-knowledge/SKILL.md").exists())
             self.assertRegex(text, r"done: wrote \d+, kept 0")
+
+    def test_codex_links_preserve_existing_skills_and_share_the_render(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path, out = staged(tmp)
+            repo = Path(tmp) / "repo"
+            args = ["--config", str(path), "--codex"]
+            code, text, err = run(args)
+            self.assertEqual((code, err), (0, ""))
+            self.assertIn("link", text)
+            self.assertFalse(repo.exists())
+            target = repo / ".agents/skills/acme-knowledge"
+            target.mkdir(parents=True)
+            code, _, err = run(args + ["--write"])
+            self.assertEqual(code, 1)
+            self.assertIn(str(target), err)
+            self.assertFalse(out.exists())
+            target.rmdir()
+            with patch.object(Path, "symlink_to", side_effect=OSError("link refused")):
+                stream = io.StringIO()
+                with contextlib.redirect_stdout(stream), self.assertRaises(OSError):
+                    r.main(args + ["--write"])
+                self.assertNotIn("done:", stream.getvalue())
+            for attempt in range(2):
+                code, text, _ = run(args + ["--write"])
+                self.assertEqual(code, 0)
+                self.assertIn("linked " if attempt else "link   ", text)
+                self.assertTrue(text.splitlines()[-1].startswith("done:"))
+                self.assertTrue(target.samefile(out / "skills/acme-knowledge"))
+                for entry in (repo / ".claude/skills").iterdir():
+                    if entry.name.startswith("acme-knowledge-"):
+                        self.assertTrue((target.parent / entry.name).samefile(entry))
+
+    def test_existing_custom_policy_blocks_both_render_modes_before_writing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path, out = staged(tmp)
+            metadata = Path(tmp) / "repo/.claude/skills/acme-knowledge-verify/agents/openai.yaml"
+            metadata.parent.mkdir(parents=True)
+            metadata.write_text("interface: {}\n")
+            for flags in ([], ["--codex"]):
+                code, _, err = run(["--config", str(path), "--write"] + flags)
+                self.assertEqual(code, 1)
+                self.assertIn(str(metadata), err)
+                self.assertEqual(metadata.read_text(), "interface: {}\n")
+                self.assertFalse(out.exists())
 
     def test_the_removed_switches_are_gone(self):
         with tempfile.TemporaryDirectory() as tmp:
