@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Measure where a finished /sdd:apply or /sdd:quick run spent its wall clock.
 
-Reads the Claude Code session transcript and its subagent transcripts (every
+Pass a Codex rollout JSONL for direct child spans, named phases and recorded command timings.
+By default reads the Claude Code session transcript and its subagent transcripts (every
 message carries a timestamp), so nothing has to be logged while the run is live.
 
 Usage:
@@ -21,6 +22,7 @@ import os
 import re
 import sys
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 TPE = timezone(timedelta(hours=8))
 TEST_CMD = re.compile(
@@ -60,6 +62,17 @@ def bash_calls(events):
     """Return (start, seconds, command) for every Bash call that got a result."""
     pending, done = {}, []
     for e in events:
+        if e.get("type") == "event_msg":
+            payload = e.get("payload") or {}
+            item = payload.get("item") or {}
+            if payload.get("type") == "item_completed" and item.get("type") == "CommandExecution":
+                duration = item.get("duration")
+                command = item.get("command")
+                if isinstance(duration, dict) and command:
+                    seconds = duration["secs"] + duration.get("nanos", 0) / 1e9
+                    cmd = command if isinstance(command, str) else (command[-1] if "-c" in command or "-lc" in command else " ".join(command))
+                    done.append((ts(e["timestamp"]) - timedelta(seconds=seconds), seconds, cmd))
+            continue
         content = (e.get("message") or {}).get("content")
         if not isinstance(content, list) or "timestamp" not in e:
             continue
@@ -108,18 +121,59 @@ def main():
     if not os.path.exists(root + ".jsonl"):
         sys.exit(f"session transcript not found: {root}.jsonl")
     main_events = load(root + ".jsonl")
-    m0, m1 = span(main_events)
+    session = span(main_events)
+    if not session:
+        sys.exit("no dated session events")
+    m0, m1 = session
 
     agents = []
-    for p in glob.glob(os.path.join(root, "subagents", "*.jsonl")):
-        ev = load(p)
-        s = span(ev)
-        if not s:
-            continue
-        mp = p[:-6] + ".meta.json"
-        meta = json.load(open(mp)) if os.path.exists(mp) else {}
-        name = meta.get("name") or os.path.basename(p)[6:-6]
-        agents.append({"name": name, "role": role_of(name, meta), "start": s[0], "end": s[1], "bash": bash_calls(ev)})
+    codex = main_events[0].get("type") == "session_meta"
+    if codex:
+        parent = main_events[0]["payload"]["id"]
+        directory = Path(root).resolve().parent
+        if re.fullmatch(r"\d{4}/\d{2}/\d{2}", "/".join(directory.parts[-3:])) and directory.parents[2].name == "sessions":
+            directory = directory.parents[2]
+            paths = directory.glob("*/*/*/*.jsonl")
+        else:
+            paths = directory.glob("*.jsonl")
+        for path in paths:
+            try:
+                with path.open() as stream:
+                    header = json.loads(stream.readline())
+            except (OSError, ValueError):
+                continue
+            if not isinstance(header, dict) or header.get("type") != "session_meta":
+                continue
+            meta = header.get("payload") or {}
+            source = meta.get("source")
+            child = source.get("subagent") if isinstance(source, dict) else None
+            spawn = child.get("thread_spawn", {}) if isinstance(child, dict) else {}
+            if (meta.get("parent_thread_id") or spawn.get("parent_thread_id")) != parent:
+                continue
+            ev = load(path)
+            times = span(ev)
+            if not times:
+                continue
+            start, end = times
+            name = meta.get("agent_path") or spawn.get("agent_path") or meta["id"]
+            job = name.rsplit("/", 1)[-1]
+            prefix = job.split("-", 1)[0]
+            role = {"review": "reviewer", "impl": "impl", "fix": "fix",
+                    "architect": "architect", "writer": "writer"}.get(prefix)
+            if not role:
+                declared = spawn.get("agent_role") or meta.get("agent_role")
+                role = role_of(declared, {}) if declared and declared.startswith("sdd") else "unknown"
+            agents.append({"name": name, "role": role, "start": start, "end": end, "bash": bash_calls(ev)})
+    else:
+        for p in glob.glob(os.path.join(root, "subagents", "*.jsonl")):
+            ev = load(p)
+            s = span(ev)
+            if not s:
+                continue
+            mp = p[:-6] + ".meta.json"
+            meta = json.load(open(mp)) if os.path.exists(mp) else {}
+            name = meta.get("name") or os.path.basename(p)[6:-6]
+            agents.append({"name": name, "role": role_of(name, meta), "start": s[0], "end": s[1], "bash": bash_calls(ev)})
     agents.sort(key=lambda a: a["start"])
     if not agents:
         sys.exit("no subagent transcripts found")
@@ -127,6 +181,12 @@ def main():
     print(f"Session {os.path.basename(root)}   all times GMT+8")
     print(f"Whole session   {clock(m0)} -> {clock(m1)}   {mins(m0, m1):6.1f} min\n")
 
+    if codex:
+        print("Codex direct children (wall time including idle intervals, phases inferred from job names)")
+        for agent in agents:
+            print(f"  {agent['name']}  {agent['role']}  {clock(agent['start'])} -> {clock(agent['end'])}  {mins(agent['start'], agent['end']):.1f} min")
+        if not any(a["bash"] for a in agents) and not bash_calls(main_events):
+            print("No timed CommandExecution events recorded")
     first_rev = next((a["start"] for a in agents if a["role"] == "reviewer"), None)
     impl = [a for a in agents if a["role"] in ("impl", "writer") and (first_rev is None or a["start"] < first_rev)]
     arch = [a for a in agents if a["role"] == "architect"]
@@ -191,7 +251,8 @@ def main():
     else:
         print("  none matched")
 
-    print(f"\nBash calls >= {slow}s")
+    label = "CommandExecution events" if codex else "Bash calls"
+    print(f"\n{label} >= {slow}s")
     rows = [(t0, sec, a["name"][:28], cmd) for a in agents for t0, sec, cmd in a["bash"] if sec >= slow]
     rows += [(t0, sec, "orchestrator", cmd) for t0, sec, cmd in bash_calls(main_events) if sec >= slow]
     for t0, sec, who, cmd in sorted(rows):

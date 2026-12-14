@@ -1,8 +1,10 @@
 # issue-tracing
 
-On-call triage assistant for Claude Code.
+On-call triage assistant for Claude Code and Codex.
 
 ## Install
+
+For [Codex](../../README.md#codex), run `codex plugin add issue-tracing@eli-marketplace` and select `$issue-tracing:issue-tracing`. The session needs Elasticsearch MCP for log queries. Grafana MCP adds dashboard and alert access. Check availability in the active session, as a configured server can be disabled. Claude Code installation follows.
 
 ```
 /plugin marketplace add bingeli1379/eli-marketplace

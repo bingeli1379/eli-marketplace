@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.38] - 2026-12-14
+
+### Added
+- Run `usage-audit` in Codex to see explicit skill invocations, observed skill file reads and completed MCP calls as separate counts.
+- Use `improve-skill` and `trim-skills` with Codex installation and session evidence while keeping edits in the local source checkout.
+- Check Codex discovery, invocation and execution when writing or reviewing skills that support both clients. The shared rules cover resources, subagents, hooks and installation checks.
+
+### Fixed
+- Keep `usage-audit` available for explicit selection in Codex and out of automatic selection.
+
 ## [0.2.37] - 2026-12-12
 
 ### Added

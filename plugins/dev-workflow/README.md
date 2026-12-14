@@ -1,8 +1,10 @@
 # dev-workflow
 
-Daily workflow skills for Claude Code.
+Daily workflow skills for Claude Code and Codex.
 
 ## Install
+
+For [Codex](../../README.md#codex), run `codex plugin add dev-workflow@eli-marketplace`. Select `$dev-workflow:handoff` and `$dev-workflow:sharpen` explicitly. Claude Code installation follows.
 
 ```
 /plugin marketplace add bingeli1379/eli-marketplace

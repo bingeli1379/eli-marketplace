@@ -12,6 +12,10 @@ transcripts only to check that a deletion candidate is really unreached.
 
 ### `/usage-audit` — Toolset usage audit
 
+On Codex the audit lists enabled skills and configured MCP servers alongside explicit skill injections and completed MCP events in local retained sessions. It deduplicates repeated event IDs. It counts successful commands marked as reading an active skill path separately. A read can be inspection, and other reads can be invisible. It cannot establish implicit invocation counts, lifetime usage or token savings. No removal verdict is inferred.
+
+**Claude Code report**
+
 Counts what your installed MCP servers and skills actually did across the session history on
 this machine, then gives each one a verdict. MCP is judged per server, never per tool — which
 tools a server offers can only be learned by connecting to it.
@@ -73,7 +77,7 @@ Audits prompt files (`.md`) — a skill, an agent, an output style, or the refer
 
 **One pass, both layers, always — there is no cheap mode.** A change that looks like pure wording is exactly the shape whose blast radius lands in another file, so a pre-judged "text-only" run would skip the lenses precisely where they pay. Cost is controlled by method instead: one read per file serving both layers, Lens B swept grep-first rather than by reading every sibling, and a report that carries findings rather than narration. **Coverage itself is never traded** — a file set too big for one pass is taken a batch at a time, each batch a complete pass, all in the same run until nothing is pending, with one report at the end; only a run that is actually cut off reports what it never reached, as `待審`, never as a skip. `--report-only` surfaces findings without applying fixes.
 
-**Claude-first review architecture.** Claude Code is the authoritative, primary target — the audit optimizes for Claude effectiveness and treats Claude-specific features (`${CLAUDE_PLUGIN_ROOT}` / `${CLAUDE_SKILL_DIR}`, bang-backtick context injection, `Task` / subagent dispatch, `$ARGUMENTS`, `hooks`, `model:` / `effort:`) as correct and intended — **not** as portability liabilities to genericize away. The [Agent Skills open standard](https://agentskills.io) (`name` + `description` + plain markdown) is the portable baseline you get for free; cross-harness support (Codex, etc.) is the job of a downstream build/compile step that transforms this authoritative source, never of degrading the source itself.
+**Claude-first review.** The audit preserves working Claude Code features. For plugins that also advertise Codex support, it checks installation evidence and how that host discovers skills, delegates work and runs required tools or hooks. See the [shared authoring rules](references/authoring-rules.md).
 
 - **Text pass** (criteria a–z): instruction completeness, code examples, templates, guardrails, cross-agent / cross-file consistency, context bloat, hardcoded values, reference path integrity, wording contradictions, steering effectiveness. Findings rated **SAFE** / **RISKY** / **BROKEN** / **NOTE**, auto-fixed until every file passes, max 3 rounds
 - **Lens A — procedural logic**: traces the described procedure as a state machine and finds where execution breaks — non-idempotent resume, step-ordering that destroys state a later step needs, cross-step contradictions, broken invariants, unhandled edge cases (crash mid-step, empty input, multi-repo, no-git), dependency-graph gaps, destructive-op / data-loss paths, and an insertion that invalidates its own neighbour
@@ -87,7 +91,7 @@ Audits prompt files (`.md`) — a skill, an agent, an output style, or the refer
 
 Usage-driven and cross-repo. When anything a plugin ships — a skill, an output style or persona, an agent, a hook — misbehaves, misses a case, or feels clunky while you use it as a tool in *another* project, `/improve-skill` reads what went wrong in the session and patches that target's source in the local marketplace repo that owns it — the git working copy, **not** the installed cache — then validates the edits via `/review-skill` and the structure check, and fixes whatever they flag before handing off.
 
-- Resolves each target's owning marketplace repo path from your global `~/.claude/CLAUDE.md` (asks once and offers to record it if missing; a bare sweep skips assets with no local source instead of asking); one run may span several repos, and each is edited, validated, and handed off separately
+- Resolves each target's owning marketplace repo path from the current checkout, local marketplace registration or your `AGENTS.md` on Codex, or `~/.claude/CLAUDE.md` on Claude Code (asks once and offers to record it if missing; a bare sweep skips assets with no local source instead of asking); one run may span several repos, and each is edited, validated, and handed off separately
 - Run it bare (or just ask it to find what to improve) and it sweeps every maintained skill, agent, output style, and hook the session used, reporting a verdict for each — not only the first problem it spots
 - Ranks the changeset and applies it — no confirm gate; the report says what it decided. Routes durable preferences to memory / `CLAUDE.md` instead of editing a skill
 - Evidence-driven — only fixes things that actually went wrong when the skill was used, not speculative polish. That includes a skill that never loaded when your request matched its purpose (the fix is its description's trigger wording, in the phrasing you typed) and a fact you had to hand over that a tool in the session could have fetched

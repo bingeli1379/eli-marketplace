@@ -21,7 +21,7 @@ Specs are the single source of truth. If specs are incomplete, suggest running `
 0. **Detect repo topology (first)**
 
    Load `${CLAUDE_PLUGIN_ROOT}/references/repo-topology.md` and run its Step 0 detection. Announce the mode and, in multi-repo, list the child repos. Every git operation below follows the per-mode rules in that file:
-   - **single-repo** — all git ops run against the cwd repo. The steps below are written for this mode.
+   - **single-repo** — all git ops target the selected workspace after Step 3, the cwd repo until then. The steps below are written for this mode.
    - **multi-repo** — bind each task group to its target child repo by file path (a group never spans repos). Run the sequential single-writer implementation and commits **inside that child repo** (`git -C <repo> ...`); groups in different repos may run in parallel. `feature-spec/` stays at cwd.
    - **no-git** — warn that commits cannot run; implement directly and let the user commit.
 
@@ -29,11 +29,13 @@ Specs are the single source of truth. If specs are incomplete, suggest running `
 
    **Mode flag parsing**: split arguments on whitespace. If any token equals `dev-mode` (case-insensitive), set the internal `DEV_MODE = true` flag and remove the token from the argument list. The remaining tokens go through normal name resolution. `DEV_MODE` defaults to `false` — the retrospective section in Step 9 is suppressed unless `DEV_MODE = true`. Plugin authors invoke with `dev-mode` to surface lessons-learned; end users get a clean report by default.
 
-   If a name is provided (after stripping `dev-mode`), use it. A named change absent from `feature-spec/changes/` here may live only in its own worktree — an untracked spec is moved there when the worktree is created — so in single-repo, look it up as `references/run-workspace.md` › *EXISTING* before reporting it missing, and when found, run Step 3 (choose the workspace) now, then Step 2, then continue at Step 4 — Step 3 does not run twice. Otherwise:
+   On Codex in a single repo read `${CLAUDE_PLUGIN_ROOT}/references/run-workspace.md` › *Codex ownership* now. Resolve the selected change before Step 2. For an owner elsewhere run Step 3 first, then Step 2 in that checkout and continue at Step 4. A missing named change stops here.
+
+   If a name is provided (after stripping `dev-mode`), use it. Outside Codex a named change absent from `feature-spec/changes/` here may live only in its own worktree — an untracked spec is moved there when the worktree is created — so in single-repo, look it up as `references/run-workspace.md` › *EXISTING* before reporting it missing, and when found, run Step 3 (choose the workspace) now, then Step 2, then continue at Step 4 — Step 3 does not run twice. Otherwise:
    - List directories under `feature-spec/changes/` (excluding `archive/`)
    - Auto-select if only one active change exists
    - If multiple, use **AskUserQuestion** to let the user choose
-   - If none exist here, check this repo's other worktrees (`git worktree list --porcelain`) for a `feature-spec/changes/<name>/tasks.md` with a `- [ ]` left or an `<!-- apply-` marker short of `apply-done: phase3` — an untracked spec moved into its worktree leaves nothing behind. Found → name each with its worktree path and stop: rerun `/apply <name>` to resume it. None → report error: "No active changes found. Run `/propose` first."
+   - If none exist here, in single-repo mode check this repo's other worktrees (`git worktree list --porcelain`) for a `feature-spec/changes/<name>/tasks.md` with a `- [ ]` left or an `<!-- apply-` marker short of `apply-done: phase3` — an untracked spec moved into its worktree leaves nothing behind. If matches exist, on Codex select the sole pending change or ask which one when several exist, then follow the named-change path above. On other hosts name each match with its worktree path and stop: rerun `/apply <name>` to resume it. No matches → report error: "No active changes found. Run `/propose` first."
 
    Always announce: "Implementing change: **<name>**" (and append "(dev-mode)" when the flag is set, so the user can confirm parsing).
 
@@ -72,7 +74,7 @@ Specs are the single source of truth. If specs are incomplete, suggest running `
 
 3. **Choose the workspace**
 
-   **single-repo**: read `${CLAUDE_PLUGIN_ROOT}/references/run-workspace.md` now and run it for this change; it holds the stay / enter / create decision, how a worktree is created and entered, and its fallback without `EnterWorktree`. It ends with this session on the branch every later step commits to, and its `Workspace:` line announced. Step 4's pre-lint commit is the first git write, so this finishes before it.
+   **single-repo**: read `${CLAUDE_PLUGIN_ROOT}/references/run-workspace.md` now and run it for this change; it holds the stay / enter / create decision, how a worktree is created and entered, and its fallback without `EnterWorktree`. It binds every later step to the announced workspace before Step 4, pre-lint.
 
    Phase 1 is **sequential single-writer on that branch** — agents commit directly there, one group at a time, and the orchestrator squashes each group in place (`git reset --soft`). (See `orchestrator.md` Phase 1.)
 
@@ -150,7 +152,7 @@ Specs are the single source of truth. If specs are incomplete, suggest running `
    [absolute path of `feature-spec/changes/<change-name>/` — where this agent writes its report, per the reporting rule below]
 
    ## Your Role
-   [auto-loaded by dispatching `subagent_type` (see `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md`) — do NOT read/embed the agent file. Only the absent-pack fallback embeds the tag's fallback brief into a `general-purpose` dispatch.]
+   [Follow `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md` → *Codex routing* on Codex. Claude Code auto-loads `subagent_type` — do NOT read/embed the agent file there. Only the absent-pack fallback embeds the tag's fallback brief into a `general-purpose` dispatch.]
 
    [orchestrator.md › Worker Dispatch Block, verbatim — Target Repo, Project Context, Project Docs, Lint Commands, Verification Commands, Instructions]
 
@@ -178,7 +180,7 @@ Specs are the single source of truth. If specs are incomplete, suggest running `
    **Dispatch rules:**
    - Phase 1 agents: use the **Agent** tool — **no `isolation` parameter**. Each group = one agent committing directly on the current branch; dispatch groups **one at a time** in dependency order (single-writer). **Multi-repo mode**: the Worker Dispatch Block's `## Target Repo` names the child repo the agent owns; its work and commits happen inside that repo (`git -C <repo> ...`). A group's files are all under one repo (enforced at task-grouping time). Groups bound to *different* child repos may be dispatched in parallel; groups in the same repo stay sequential.
    - Phase 2-3 agents: use the **Agent** tool (work directly on the current branch).
-   - **Permissions are the session's.** The Agent tool ignores a `mode` parameter: every subagent runs in the background and inherits this session's permission mode, so pass none. A worker whose report write is refused replies with the report inline (the reporting rule in the template).
+   - **Permissions are the session's.** On Codex use *Codex routing*. The Claude Agent tool ignores a `mode` parameter: every subagent runs in the background and inherits this session's permission mode, so pass none. A worker whose report write is refused replies with the report inline (the reporting rule in the template).
    - Give each agent a descriptive `name` (e.g., `"dotnet-search-api"`, `"vue-search-page"`)
    - Dispatch implementation/fix (write) agents **sequentially** — wait for one to commit before dispatching the next. Only the strictly read-only reviewers (Phase 2's review-engineer and security-engineer) are dispatched simultaneously; qa-engineer runs alone after them, because it mutates the tree to prove a guard fails.
    - **Enforce analytical depth for reviewer agents only**: read `${CLAUDE_PLUGIN_ROOT}/references/reviewer-depth.md` and include its block verbatim in every `review-engineer` / `security-engineer` / `qa-engineer` dispatch — Phase 2 initial run AND all fresh-review retry rounds. That file also states the two things you must settle **before** dispatching — cross-repo questions, and asserting only what you verified — which are the dispatcher's, not the reviewer's. That file also names who must NOT receive it (Phase 1 implementation agents, Phase 2 fix agents, `performance-engineer`, Phase 3 technical-writer) and why; honor that exclusion. Naming the change directory in each reviewer's prompt and reading the `reviews/<agent>.md` it writes is `orchestrator.md` Phase 2's rule.

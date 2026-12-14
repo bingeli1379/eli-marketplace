@@ -13,12 +13,12 @@ argument-hint: "<role> (architect | security | performance | qa | review | techn
 Become one sdd specialist agent as an **interactive persona**. The main conversation adopts that agent's role definition and you talk to it directly, with full back-and-forth.
 
 This is distinct from the other entry points:
-- **Agent-tool dispatch / `/quick` / `/apply`** spawn the agent as a background subagent on ITS configured `model`/`effort` (tuned per agent for autonomous dispatch — ranges sonnet→opus), fire-and-return.
+- **Agent-tool dispatch / `/quick` / `/apply`** spawn the agent as a background subagent on its Claude-configured `model`/`effort` or the Codex session defaults (tuned per agent for autonomous dispatch — ranges sonnet→opus), fire-and-return.
 - **`/sdd:role`** makes the **main loop** *become* the agent — fully interactive, on the current session's model and effort (step 2, Become the role).
 
 ## Roles
 
-**Implementation** — one per installed `sdd-<stack>` pack, from any marketplace: the role name is `<stack>`, its duty is the description the Agent tool lists beside `sdd-<stack>:<stack>-engineer`. Discover them per `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md` › *Stack packs*; none installed → this group is empty.
+**Implementation** — one per installed `sdd-<stack>` pack, from any marketplace: the role name is `<stack>`, its duty is the description discovered for `sdd-<stack>:<stack>-engineer`. Discover them per `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md` › *Stack packs*; none installed → this group is empty.
 
 **Review**
 - `review` — code review: architecture, code quality, maintainability

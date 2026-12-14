@@ -17,7 +17,7 @@ Run these and read the output:
 - `git diff --stat HEAD` — per-file change size
 - `git log --oneline -10` — recent commits, for style reference
 
-User instruction (optional): `$ARGUMENTS` (the text passed after the command; empty if none)
+User instruction (optional): `$ARGUMENTS` (the text passed after the command, or on Codex the commit instructions outside skill mentions. Empty if none)
 
 ## Flow
 

@@ -8,7 +8,7 @@ act on": what is worth reading, and what is worth reporting.
 
 ## Install
 
-Claude Code and Codex.
+For [Codex](../../README.md#codex), install `code-review-workflow@eli-marketplace` and put the review routing rule in `AGENTS.md`. For Claude Code, use the commands below.
 
 ```
 /plugin marketplace add bingeli1379/eli-marketplace
@@ -19,7 +19,7 @@ Claude Code and Codex.
 
 ### `review-criteria` — how deeply to read, and what to report
 
-Lazy-load-only: it has no command, and loads from its description or by name. A built-in
+In Claude Code it has no command, and loads from its description or by name. A built-in
 `/code-review` wins the trigger race against it, so on its own it does not fire for a review you
 ask for. Add a routing line to your `CLAUDE.md` that loads it by name whenever a review is asked
 for — [`examples/global-CLAUDE.md`](../../examples/global-CLAUDE.md) carries one. The sdd reviewers

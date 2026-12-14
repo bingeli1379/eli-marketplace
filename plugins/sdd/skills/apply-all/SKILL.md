@@ -8,9 +8,9 @@ description: >
 user-invocable: true
 ---
 
-Run `/apply` on multiple changes sequentially. The main Claude acts as orchestrator for the entire batch — dispatching worker agents in the background while remaining responsive to user messages.
+Run `/apply` on multiple changes sequentially. The main session acts as orchestrator for the entire batch — dispatching worker agents in the background while remaining responsive to user messages.
 
-Repo topology (single-repo / multi-repo / no-git) is detected **once at batch start** — run `/apply` Step 0 against cwd before the first change, and reuse the result for every change in the batch. The workspace is chosen once too, right after Step 2 fixes the order and before the first change: in single-repo, run `${CLAUDE_PLUGIN_ROOT}/references/run-workspace.md` with the whole batch as the run's changes, so the batch shares one branch. That is the only time cwd moves; each change's `/apply` Step 3 is not re-run, since by the second change the first one's markers would read as an occupied branch and fork the batch. Per-change task groups are then bound to their target repos exactly as in `/apply`. Its own git checks (3a's recorded tip, 3f's unsquashed-commit stop) run per touched child repo in multi-repo and are skipped in no-git; beyond those it adds nothing topology-specific and just sequences the changes.
+Repo topology (single-repo / multi-repo / no-git) is detected **once at batch start** — run `/apply` Step 0 against cwd before the first change, and reuse the result for every change in the batch. The workspace is chosen once too, right after Step 2 fixes the order and before the first change: in single-repo, run `${CLAUDE_PLUGIN_ROOT}/references/run-workspace.md` with the whole batch as the run's changes, so the batch shares one branch. That binding holds for all remaining steps; each change's `/apply` Step 3 is not re-run, since by the second change the first one's markers would read as an occupied branch and fork the batch. Per-change task groups are then bound to their target repos exactly as in `/apply`. Its own git checks (3a's recorded tip, 3f's unsquashed-commit stop) run per touched child repo in multi-repo and are skipped in no-git; beyond those it adds nothing topology-specific and just sequences the changes.
 
 ---
 
@@ -23,14 +23,15 @@ Repo topology (single-repo / multi-repo / no-git) is detected **once at batch st
    **Mode flag parsing**: split arguments on whitespace. If any token equals `dev-mode` (case-insensitive), set the internal `DEV_MODE = true` flag and remove the token from the argument list. Pass `dev-mode` through to each per-change `/apply` invocation in Step 3 so its retrospective is surfaced too. The remaining tokens go through normal name resolution. `DEV_MODE` defaults to `false` — the batch `事後檢討` block in Step 4 is suppressed unless the flag is set.
 
    List all directories under `feature-spec/changes/` (excluding `archive/`).
+   On Codex in a single repo resolve candidates per `${CLAUDE_PLUGIN_ROOT}/references/run-workspace.md` › *Codex ownership* before filtering. Use only the named changes when supplied. Read the resolved copies for both this filter and Step 2, including when a tracked copy remains here. Stop on missing named changes. Bind once after ordering as above.
    Filter to the changes `/apply` would not close at once: a `- [ ]` in `tasks.md` that is not user-skipped (`<!-- skipped: … -->`), or every task handled while the run-state markers read **unfinished** — the three states in `${CLAUDE_PLUGIN_ROOT}/agents/orchestrator.md` › *Run-state markers*, which `/apply` Step 5 (parse tasks) acts on the same way.
 
-   A change named as an argument but absent here is looked up as `/apply` Step 1 (select the change) does, in its own worktree. Its batch then runs from that worktree, so every named change must resolve to the same one; names spread over several worktrees or between here and a worktree → name each with its location and stop, since one batch shares one branch.
+   Outside Codex in a single repo, a change named as an argument but absent here is looked up as `/apply` Step 1 (select the change) does, in its own worktree. Its batch then runs from that worktree, so every named change must resolve to the same one; names spread over several worktrees or between here and a worktree → name each with its location and stop, since one batch shares one branch.
 
-   If no pending changes found:
-   - Check this repo's other worktrees the way `/apply` Step 1 does, since a batch whose untracked specs were moved into its worktree leaves nothing here. Found → name each pending change with its worktree path and stop: rerun `/apply-all` from a session started in that worktree, where they are found as pending.
+   For explicit names with no pending changes, report their status and stop. For automatic discovery with none pending:
+   - In single-repo mode check this repo's other worktrees the way `/apply` Step 1 does, since a batch whose untracked specs were moved into its worktree leaves nothing here. If matches exist on Codex and belong to one worktree, use it for the Step 2 dependency reads and bind that checkout for the batch. For other matches name each pending change with its worktree path and stop: rerun `/apply-all` from the intended worktree.
    - None → report: "No pending changes found. Run `/propose` first."
-   - Stop.
+   - Stop unless a single Codex batch was resolved.
 
 2. **Determine execution order**
 

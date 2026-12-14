@@ -8,6 +8,14 @@ The generator supplies structure and rules. The knowledge itself comes from you 
 
 Early version. The renderer, the config schema and every template are tested. The two skills, `setup` (an interview that writes the config) and `generate` (renders it), are written and checked statically, and both have run once in a live session against a real set of repositories.
 
+## Codex
+
+Follow the [marketplace setup](../../README.md#codex) and install `knowledge-generator@eli-marketplace`. Select `$knowledge-generator:setup` then `$knowledge-generator:generate` with Python 3 available. Review the plan before writing, especially if you already maintain custom `agents/openai.yaml` files.
+
+The Codex workflow adds `--codex` to the plan and write. For a hand render, add it to both commands. This links the reader, maintenance skills and shared rules under `.agents/skills/` with relative symlinks. Existing matching links are reused. A conflicting destination or linked parent directory stops the plan. Use a checkout that supports symlinks.
+
+In a new session the reader can load automatically. Select the five maintenance skills explicitly, for example `$acme-knowledge-add-project`. Adapt the routing snippet for your `AGENTS.md`.
+
 ## Install
 
 ```

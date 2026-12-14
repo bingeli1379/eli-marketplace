@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.32.0] - 2026-12-14
+
+### Added
+- Dispatch stack specialists in Codex with the same role instructions and required skills used in Claude Code. Reuse a reviewer for follow-up questions when its context is available.
+- Create or resume a change in the selected worktree in Codex and keep commands and agents bound to that checkout.
+- Read Codex session logs for worker timings, including review and fix rounds when the job names identify them.
+
+### Fixed
+- Keep unrelated staged files out of spec carry commits and preserve the selected change list when completing work in another checkout.
+- Use a fresh child for Codex delegation when the parent session cannot share its history.
+
 ## [3.31.0] - 2026-12-09
 
 ### Changed

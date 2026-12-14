@@ -10,11 +10,13 @@
 
 ## Install
 
+[Codex setup and limits](../../README.md#codex) · Claude Code instructions below.
+
 ```
 /plugin install sdd-godot@eli-marketplace
 ```
 
-Declares `dependencies: ["sdd"]`, so installing this pack pulls in the `sdd` core
+In Claude Code this pack declares `dependencies: ["sdd"]`, so installing this pack pulls in the `sdd` core
 plugin automatically. The agent eager-loads core skills (agent-guidelines,
 engineering-checklist, …) cross-plugin by bare name.
 

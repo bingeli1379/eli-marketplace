@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.15.3] - 2026-12-14
+
+### Fixed
+- Keep incident tracing manual in Codex and find the configured Elasticsearch and Grafana tools from the current session.
+- Check whether Codex can read the service repository before tracing the incident into code. Report missing access up front.
+
 ## [1.15.2] - 2026-12-03
 
 ### Fixed

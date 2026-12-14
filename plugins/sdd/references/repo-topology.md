@@ -72,6 +72,8 @@ Every task targets file paths. The **owning repo** of a task is the child repo w
 
 ## Git operations per mode
 
+After workspace selection, the single-repo cwd below is the bound worktree root, including on hosts whose process cwd stays in the initial checkout.
+
 | Operation | single-repo | multi-repo |
 |---|---|---|
 | Phase 1 implementation | sequential single-writer on the branch `references/run-workspace.md` chose | sequential within each child repo (`git -C <repo> ...`); groups in *different* child repos may run in parallel, since separate repos are already isolated working trees |

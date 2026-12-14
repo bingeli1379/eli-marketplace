@@ -6,6 +6,8 @@ Combines **SDD** (Spec-Driven Development), **DDD** (Domain-Driven Design), and 
 
 ## Installation
 
+On [Codex](../../README.md#codex), use the marketplace installer to include core with the selected packs. Use a persistent session for history forks or timing. [Codex routing](references/agent-routing.md#codex-routing) binds a worker to its installed role file and eager skills. The following installation commands target Claude Code.
+
 ### 1. Install sdd (required)
 
 ```
@@ -88,9 +90,11 @@ Automatically validates and fixes all artifacts before completion.
 
 Before anything is committed, `/apply`, `/apply-all` and `/quick` pick where the run works (single-repo only):
 
-- On the default branch, or in a checkout where another change's `/apply` already ran → a new worktree from the local default branch, under `.claude/worktrees/`, on `<type>/<change>`. The change's spec is carried over if that branch lacks it: copied and committed when git tracks it, moved when it is untracked (e.g. a global `feature-spec/` ignore), so the source checkout keeps no stale copy.
+- On the default branch, or in a checkout where another change's `/apply` already ran → a new worktree from the local default branch, under `.claude/worktrees/`, on `<type>/<change>`. The change's spec is carried over if that branch lacks it: copied and committed when tracked and clean, moved when entirely untracked (e.g. a global `feature-spec/` ignore), so the source checkout keeps no stale copy.
 - A change that already has a worktree or a `<type>/<change>` branch → that one, so an interrupted run resumes where it was.
 - Your own branch → stays put.
+
+Codex binds commands and worker paths to the verified worktree root and branch, even when the shell starts in the original checkout. A single unambiguous workspace can resume in place. Conflicting owners, a staged target index or inaccessible worktrees block changes to that checkout. Mixed or modified source specs stop the carry.
 
 So several changes can run at once in one repo, one session per worktree. Worktrees and branches are never removed or merged by the workflow; that stays yours. Rules: `references/run-workspace.md`.
 
@@ -137,8 +141,8 @@ Beyond the full `/setup → /propose → /apply → /complete` pipeline, five co
 `sdd` (core) holds the always-present agents in [`agents/`](agents/): **orchestrator**,
 **architect**, the four cross-cutting reviewers (**review** / **security** /
 **performance** / **qa**), and **technical-writer**. Each **implementation specialist**
-ships in an optional `sdd-<stack>` pack (see *Stack packs* below). The orchestrator
-dispatches every agent by its namespaced `subagent_type`; resolution, pack discovery, and
+ships in an optional `sdd-<stack>` pack (see *Stack packs* below). Claude Code dispatches by namespaced `subagent_type`. Codex uses that key to resolve a role file.
+Both forms of dispatch, pack discovery, and
 the absent-pack fallback are defined in [`references/agent-routing.md`](references/agent-routing.md).
 
 ### Stack packs
@@ -153,7 +157,7 @@ the absent-pack fallback are defined in [`references/agent-routing.md`](referenc
 | `sdd-database` | database-engineer | schema / query / datastore |
 | `sdd-devops` | devops-engineer | Docker / K8s / CI-CD |
 
-Each pack declares `dependencies: ["sdd"]`, so installing a pack pulls in core. Install
+In Claude Code each pack declares `dependencies: ["sdd"]`, so installing a pack pulls in core. Install
 only the stacks you use. These are the packs shipped here; discovery never reads a list of them, it finds
 every installed plugin named `sdd-<stack>` whose agent is `<stack>-engineer` — yours from
 any marketplace or a local `--plugin-dir` included — and routes to it the task tag its
@@ -189,6 +193,8 @@ test-like and slow Bash commands took:
 ./scripts/run-timing.py <session.jsonl>  # a specific session
 ./scripts/run-timing.py ... --slow 60    # list Bash calls >= 60s (default 30)
 ```
+
+For Codex pass the parent rollout JSONL explicitly. The script matches direct children by parent thread ID across dated folders under `$CODEX_HOME/sessions`, or in the same directory for exported files. It reports wall time including idle intervals and timed `CommandExecution` events. Codex child job names with `impl-`, `review-`, `fix-`, `architect-` and `writer-` prefixes identify phases. A new review after a fix starts the next round. Unknown roles remain in the timeline without a guessed phase. Ephemeral sessions have no persistent rollout.
 
 Claude Code prunes old transcripts, so run it soon after the run. Rounds are inferred from the
 order agents ran in, and test-like commands are matched by regex, so treat both as approximate.

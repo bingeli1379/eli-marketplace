@@ -599,13 +599,14 @@ def apply(rows, dest_of):
         dest.write_text(text, encoding="utf-8")
         print(f"wrote  {rel}")
         wrote += 1
-    print(f"done: wrote {wrote}, kept {kept}")
+    return wrote, kept
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", required=True)
     ap.add_argument("--write", action="store_true", help="apply the render; without it nothing is written")
+    ap.add_argument("--codex", action="store_true", help="include links under .agents/skills")
     args = ap.parse_args(argv)
     try:
         cfg = json.loads(Path(args.config).read_text(encoding="utf-8"))
@@ -623,8 +624,45 @@ def main(argv=None):
     seeds = seed_paths(TEMPLATES, cfg)
     files = [(rel, keep_regions(text, dest_of(rel))) for rel, text in files]
     rows = [(plan_status(rel, text, dest_of, seeds), rel, text) for rel, text in files]
+    for _, rel, text in rows:
+        if rel.endswith("/agents/openai.yaml"):
+            dest = dest_of(rel)
+            if dest.is_symlink() or dest.parent.is_symlink() or (dest.exists() and dest.read_text(encoding="utf-8") != text):
+                print(f"error: conflicting Codex metadata at {dest}", file=sys.stderr)
+                return 1
+    links = {}
+    if args.codex:
+        repo = Path(cfg["paths"]["repo"]).expanduser()
+        folder = repo / ".agents/skills"
+        if any(p.is_symlink() or (p.exists() and not p.is_dir()) for p in (folder, folder.parent)):
+            print(f"error: cannot manage links through {folder}", file=sys.stderr)
+            return 1
+        for _, rel, _ in rows:
+            dest = dest_of(rel)
+            if rel.endswith("/SKILL.md"):
+                source = dest.parent
+            elif rel.startswith(".claude/skills/") and dest.parent.name == "skills" and dest.name != "README.md":
+                source = dest
+            else:
+                continue
+            target = folder / source.name
+            if target == source:
+                continue
+            if target.is_symlink() and target.resolve() == source.resolve():
+                print(f"linked {target} -> {source}")
+                continue
+            if target.exists() or target.is_symlink():
+                print(f"error: refusing to replace {target}", file=sys.stderr)
+                return 1
+            links[target] = os.path.relpath(source, folder)
+        for target, source in links.items():
+            print(f"link   {target} -> {source}")
     if args.write:
-        apply(rows, dest_of)
+        wrote, kept = apply(rows, dest_of)
+        for target, source in links.items():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.symlink_to(source, target_is_directory=not target.suffix)
+        print(f"done: wrote {wrote}, kept {kept}")
     else:
         show_plan(rows, dest_of)
     return 0

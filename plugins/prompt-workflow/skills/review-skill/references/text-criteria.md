@@ -91,11 +91,11 @@ Rate each finding as:
 **r. Cross-file consistency** — rule: catalogue *Before changing a rule, grep a distinctive token from it*.
 - Audit adds: audit parallel structures across the plugin as a **group**, not in isolation — reviewer dispatch rules, agent coverage lists, shared templates, repeated guardrails. Flag divergence unless one file explicitly scopes narrower. A silent divergence is almost always a bug: one file was updated and the other forgotten.
 
-**s. Claude-first authoring (open standard as the free baseline)** — audit-only **policy**: what NOT to flag.
+**s. Claude-first authoring and advertised host support** — audit policy.
 
-These prompts target **Claude Code as the authoritative, primary harness** — audit for Claude effectiveness first. The [Agent Skills open standard](https://agentskills.io) (`name` + `description` + plain markdown) is the portable baseline you get for free, but **use Claude-specific features freely wherever they make the prompt work better on Claude — do NOT genericize, water down, or remove them for cross-harness portability.** Other harnesses (Codex, etc.) are handled by a downstream build/compile step that transforms this authoritative source; portability is NOT bought by degrading the source.
+Audit Claude Code behavior first. The [Agent Skills open standard](https://agentskills.io) provides a shared baseline. Keep Claude-specific features where they improve Claude behavior. When a plugin also claims support for another host, audit that host's execution paths under the catalogue's *Writing for multiple hosts* and *Depending on anything outside the file*, and require the applicable loader evidence from *Verifying host compatibility*. Rate an advertised path **BROKEN** when a required step cannot run and no fallback completes the advertised behavior. Scope compatibility claims to the paths actually supported. Report unverified paths under `### 沒審到` with the missing evidence.
 
-**Do NOT flag — this is correct Claude authoring, using these is the whole point:**
+**Valid Claude authoring.** Apply the cross-host check above when another host is advertised.
 - Harness context injection — bang-backtick (a `!` immediately followed by a backtick-wrapped command) in the body.
 - Claude tool names in the body — `TodoWrite`, the `Task` / Agent subagent dispatch, `SendMessage`, `AskUserQuestion`.
 - `$ARGUMENTS`, `${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_SKILL_DIR}`, and frontmatter `allowed-tools` / `disallowed-tools` / `argument-hint` / `model:` / `effort:` (on a *dispatched* subagent — see RISKY below for the persona case) / `context: fork` / `disable-model-invocation` / `user-invocable` / `hooks`.
