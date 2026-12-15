@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.40] - 2026-12-15
+
+### Added
+- Flag agent files that are separate roles only because they load different skills, instructions or examples. A role now needs its own enforced tool set or its own acceptance criteria to stand apart, and `trim-skills` reports splits that fail this test.
+
 ## [0.2.39] - 2026-12-14
 
 ### Added
