@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.41] - 2026-12-15
+
+### Changed
+- Agent roles that differ only in the skills they load are no longer flagged when written. They stand while those skills still change their output, and `trim-skills` flags them once the current model no longer needs them.
+
 ## [0.2.40] - 2026-12-15
 
 ### Added

@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.32.1] - 2026-12-15
+
+### Fixed
+- Stop stack specialists from loading `agent-guidelines` a second time when they already have it preloaded, which happened on most dispatches. Specialists from packs that do not preload it still load it.
+
 ## [3.32.0] - 2026-12-14
 
 ### Added

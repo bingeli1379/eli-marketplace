@@ -10,6 +10,8 @@ user-invocable: false
 
 # Agent Guidelines
 
+Loaded marker: `sdd-agent-guidelines-loaded`. A dispatch skips loading this skill when that string is already in the agent's context, so it stays verbatim here whatever else in this file is renamed.
+
 ## Coding Discipline
 
 ### 1. Think Before Coding
