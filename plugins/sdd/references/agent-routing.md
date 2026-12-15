@@ -105,10 +105,15 @@ On Codex, apply this section wherever a workflow names a Claude agent type, the 
      `test-driven-development`, `clean-architecture`, etc.) — never a pack's
      skill.
    - **Tell the user, loudly:** e.g. `⚠️ 沒有已安裝的 pack 接 (Frontend)，改用通用 agent 執行（無專屬 skill，品質下降）。建議安裝 sdd-vue。` This notice is per-run and live — never cached.
-4. **Every pack dispatch tells the agent to load `agent-guidelines` unless it is already in
-   its context.** A pack written outside this marketplace may not preload it, and the Agent
-   tool's list shows a pack's description, never its `skills:` — so the dispatch cannot tell
-   which packs need it, and the instruction costs a pack that has it nothing.
+4. **Every pack dispatch tells the agent to load `agent-guidelines` unless its loaded
+   marker, the string `sdd-agent-guidelines-loaded`, is already in its context outside the
+   dispatch prompt itself, which names the string and so cannot count.** A pack
+   written outside this marketplace may not preload it, and the Agent tool's list shows a
+   pack's description, never its `skills:` — so the dispatch cannot tell which packs need
+   it. The test is that string, not whether the skill "is in context": asked to judge the
+   latter, agents that had it preloaded loaded it again in 27 of 41 runs (observed
+   2026-12). The marker lives in the skill itself, so it follows any change to a pack's
+   preload list or to the skill's headings.
 
 ## Agent-file resolution (`/role` persona, `/quick` inline skill-borrow)
 

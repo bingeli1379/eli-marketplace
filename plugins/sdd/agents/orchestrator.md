@@ -257,7 +257,7 @@ Test runs follow `test-driven-development` → *Scoped runs*, which allows one a
 
 ## Instructions
 - [fallback dispatch only — a `general-purpose` agent standing in for an absent pack (`agent-routing.md` › *Dispatch protocol* step 3); omit this line for a real agent] Nothing below is in your context yet: load `agent-guidelines` via the Skill tool FIRST, then `engineering-checklist` (and `frontend-checklist` for JS/TS UI or Electron work). Every "already in your context" below holds only after that load.
-- [stack-pack dispatch only — any `sdd-<stack>:<stack>-engineer` (`agent-routing.md` › *Dispatch protocol* step 4); omit for a core agent] If `agent-guidelines` is not already in your context, load it via the Skill tool before anything else.
+- [stack-pack dispatch only — any `sdd-<stack>:<stack>-engineer` (`agent-routing.md` › *Dispatch protocol* step 4); omit for a core agent] If the string `sdd-agent-guidelines-loaded` appears anywhere in your context other than this instruction, `agent-guidelines` is already loaded: do not load it again. Otherwise load it via the Skill tool before anything else.
 - Implement each task in order
 - Follow the acceptance criteria and the design decisions — do NOT deviate
 - **Implementation Protocol** — follow *Match Existing Code Before Writing* → *Decision order when modifying existing code* from `agent-guidelines`. **It is already in your context — apply it; do NOT load it again.**
