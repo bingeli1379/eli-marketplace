@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.32.2] - 2026-12-16
+
+### Fixed
+- Ask about the big picture first when a change treats several kinds of records differently. `/propose` now shows a category map with a stance for each category and whether a blocked case can be cleared by hand, waits for you to confirm it, and only then asks the detailed questions the map left open.
+- Ask first the question whose answer decides which other questions are still needed.
+
 ## [3.32.1] - 2026-12-15
 
 ### Fixed
