@@ -3,12 +3,13 @@ name: review
 description: >
   Use when you want a standalone, read-only review of existing code, a diff, an API/controller,
   a stored procedure, or a page — without changing anything, by lens (quality / security /
-  performance / e2e) — 「用 sdd 審一下這支 API」「這個 SP 撐不撐得住」「幫我看這頁有沒有安全問題」.
+  performance / e2e / exploration) — 「用 sdd 審一下這支 API」「這個 SP 撐不撐得住」「幫我看這頁有沒有安全問題」
+  「幫我亂戳這個流程找 bug」「做一下探索性測試」, exploratory testing.
   Also use when you have no specific target and want to know where the codebase is decaying
   ("哪裡爛了", 「架構健檢」, architecture health check). Read-only: no code edits, no commits.
   NOT a single-pass bug review of one diff — this dispatches one reviewer agent per lens.
 user-invocable: true
-argument-hint: "[target] [quality | security | performance | e2e | all]   — omit the target for an architecture health scan"
+argument-hint: "[target] [quality | security | performance | e2e | exploration | all]   — omit the target for an architecture health scan"
 ---
 
 Standalone review entry point. Unlike `/quick` (a **change** pipeline that dispatches implementation agents and commits), `/sdd:review` is **read-only**: it dispatches one or more review-family agents against a target you already have, collects their findings, and stops. It never edits code itself and never commits — acting on findings is your call. **The one carve-out is Step 7, follow-up & fix handoff**: when you explicitly ask for a fix, it dispatches the owning specialist to make that fix, never on its own initiative and never by hand-editing in the main loop. Nothing else dispatches an implementation agent (for a multi-finding or cross-cutting change, use `/quick`).
@@ -26,7 +27,8 @@ Two entry conditions, same read-only contract:
 | `security` | security-engineer | vulnerabilities, OWASP, injection, authn/authz, secrets/config, dependency risks | does not judge performance/architecture |
 | `performance` | performance-engineer | FE (CWV/bundle), BE (API/SP/query), data-scale capacity — **static, report-only** | does not run load tests/profilers; SP-internal tuning → DBA |
 | `e2e` | qa-engineer | runs Playwright E2E against a spec's WHEN/THEN or supplied acceptance criteria | needs a runnable app + criteria; not for a bare SP/query |
-| `all` | all four | — | — |
+| `exploration` | exploratory-tester | drives the running app black-box from a user-level briefing, charter by charter, hunting defects no scenario covers — **report-only** | needs a runnable local/dev app + a browser driver; never reads source; not for a bare SP/query |
+| `all` | quality, security, performance, e2e | — | never includes `exploration`: it costs a live browser session per run, so it runs only when named or ticked |
 
 ## Steps
 
@@ -36,7 +38,7 @@ Two entry conditions, same read-only contract:
 
 1. **Resolve the target**
 
-   Parse the first argument as the **target** — **except when it is a bare lens keyword.** If the first argument is exactly `quality` / `security` / `performance` / `e2e` / `all` and no other argument follows, the user named a lens and gave no target (`/sdd:review security`); treat this as the no-target case below and carry that lens into Step 2, determine the lens(es), as the chosen one. Do NOT resolve a lens keyword as a target — that sends the name-resolution branch below hunting for a symbol called `security` and it either finds nothing or locks onto an unrelated file.
+   Parse the first argument as the **target** — **except when it is a bare lens keyword.** If the first argument is exactly `quality` / `security` / `performance` / `e2e` / `exploration` / `all` and no other argument follows, the user named a lens and gave no target (`/sdd:review security`); treat this as the no-target case below and carry that lens into Step 2, determine the lens(es), as the chosen one. Do NOT resolve a lens keyword as a target — that sends the name-resolution branch below hunting for a symbol called `security` and it either finds nothing or locks onto an unrelated file.
 
    If no target is given, use **AskUserQuestion** to offer both entry conditions — do NOT silently demand a target, and do NOT silently start scanning:
    - *"(1) 我給目標"* → open-ended follow-up: a path/glob, a diff like `HEAD~3..HEAD` or `staged`, an API/controller, or a stored-procedure name. Continue with Step 2, determine the lens(es).
@@ -50,7 +52,7 @@ Two entry conditions, same read-only contract:
 
 2. **Determine the lens(es)**
 
-   - **Lens given explicitly** in the args (`quality` / `security` / `performance` / `e2e` / `all`) → use it; `all` selects all four.
+   - **Lens given explicitly** in the args (`quality` / `security` / `performance` / `e2e` / `exploration` / `all`) → use it; `all` selects the four in the *Lenses* table's `all` row.
    - **No lens given** → auto-detect candidates from the target's nature and any phrasing the user added, then **confirm via AskUserQuestion** (multiSelect) with the detected lenses **pre-selected** so the full option list is always visible:
 
      | target signal | pre-select |
@@ -61,20 +63,26 @@ Two entry conditions, same read-only contract:
      | auth / login / token / crypto / payment / PII | security (always), + quality |
      | batch job / data pipeline / pandas / FastAPI service | performance, quality |
      | user-facing flow with a spec present | + e2e |
+     | user-facing flow with several steps, more than one role, money or quantity math, or state carried across pages | + exploration |
 
-     Phrasing overrides signals: if the user wrote "效能 / performance / 撐不撐得住" → performance; "injection / 安全 / auth" → security; etc. Present the menu, dispatch what the user confirms.
+     Phrasing overrides signals: if the user wrote "效能 / performance / 撐不撐得住" → performance; "injection / 安全 / auth" → security; "亂戳 / 探索 / exploratory / 找 bug" → exploration; etc. Present the menu, dispatch what the user confirms. `exploration` is always in the menu; outside its row's signal or the phrasing, it is listed unticked.
 
-   - **Default is NOT `all`** — pre-select only the most-implied 1–2 lenses. Running all four is opt-in (the user ticks them, or passes `all`).
+   - **Default is NOT `all`** — pre-select only the most-implied 1–2 lenses (the exploration row's `+` adds to them). Running all four is opt-in (the user ticks them, or passes `all`).
 
 3. **Ground each agent**
 
    For each touched repo, read `feature-spec/config.yaml` if present (forward it verbatim as `## Project Context`; `hard_rules` are binding); otherwise rely on a code scan. Find that repo's agent-facing docs per `${CLAUDE_PLUGIN_ROOT}/references/grounding.md` → *The three grounding sources*, item 2, and forward the paths governing each agent's scope as `## Project Docs`. Each dispatched agent's prompt MUST carry the **project-knowledge directive**: state its target repo name/key and instruct it to consult any available project-knowledge skill for that repo before reviewing. Name no specific skill; skip if none matches.
 
-4. **e2e gate (only if `e2e` is selected)**
+4. **Runtime gates (only if `e2e` or `exploration` is selected)**
 
-   Before dispatching qa-engineer, check for (a) acceptance criteria — a spec under `feature-spec/changes/**/specs/**` covering the target, and (b) a runnable app + Playwright setup.
+   **e2e.** Before dispatching qa-engineer, check for (a) acceptance criteria — a spec under `feature-spec/changes/**/specs/**` covering the target, and (b) a runnable app + Playwright setup.
    - **No criteria** → **AskUserQuestion**: *"This target has no spec. Choose: (1) I'll give the expected behaviour now (ad-hoc WHEN/THEN — real acceptance); (2) smoke + existing-regression only (labelled NOT acceptance, no correctness guarantee); (3) skip e2e."* Do NOT let qa-engineer invent the intended behaviour and validate against its own guess.
    - **No runnable env / no Playwright** → report that e2e cannot run; offer to skip and proceed with the other lenses.
+
+   **exploration.** exploratory-tester submits real forms in the app it is given, and it never reads source, so it needs the app and a briefing from you:
+   - **A running app on a local or dev URL.** None running → report that exploration cannot run; offer to skip it and proceed with the other lenses. A URL that is not `localhost`, a loopback address, or a host the project's docs name as a dev environment → **AskUserQuestion** before dispatch, naming the URL and that the agent will create and change data there.
+   - **A browser driver**: Playwright MCP tools in this session, or Playwright in the project's dependencies. Neither → report that exploration cannot run, and that installing Playwright MCP or adding Playwright enables it; offer to skip.
+   - **Write the briefing now**, with the fields `agents/exploratory-tester.md` › *The briefing you are dispatched with* lists: Base URL, Accounts, Flows, Changed areas, Spec scenarios, Test data, Off-limits. Build it from the spec when one covers the target, from the running app, and from the user-facing surface of the target (its routes, pages and labels). Write pages, features and user steps, never file names, symbols or code: the agent is black-box by design, and an implementation detail in the briefing hands it the implementer's assumptions. Accounts and test data you cannot find in the project's docs or seed data → ask the user once, in one question. Off-limits always names every action in scope that cannot be undone (a real payment, an outgoing email, deleting shared data).
 
 5. **Dispatch the review agents (read-only, parallel)**
 
@@ -85,6 +93,8 @@ Two entry conditions, same read-only contract:
    | ≤ 15 files | one agent per lens over the whole scope — no sharding |
    | > 15 files | **shard**: split the scope, then dispatch one agent per (lens × shard) |
    | > 6 shards needed | shard and dispatch anyway — do NOT stop to ask. Announce the shard count in one line so the user can interrupt and narrow the target if they would rather not spend that many agents |
+
+   **`exploration` is never sharded.** Its scope is the briefing, not a file set: one exploratory-tester per run, whatever the plan above says for the other lenses.
 
    **Why shard at all:** one reviewer told to cover a large scope exhaustively does not fail loudly — it quietly covers some files well and skims the rest, and the report looks complete either way.
 
@@ -101,12 +111,13 @@ Two entry conditions, same read-only contract:
 
    **Resolve this run's report directory first**, per `${CLAUDE_PLUGIN_ROOT}/references/reviewer-depth.md` → *Resolving the report directory requirement 4 routes to*, which holds the path, why it is resolved here, and the cannot-create branch. Create it before the dispatch. Took that branch → Step 6, triage, says the run was fileless.
 
-   Then dispatch every agent in the plan (one per lens, or one per lens × shard) **simultaneously in one message per available batch**, in the background, each with a **stable descriptive `name`** (`review-security`, `review-perf`; sharded: `review-security-api`) and bound to its target repo and scope. Each agent's prompt MUST include:
-   - The scope it owns — the whole resolved target when unsharded (file list, or `git diff BASE_SHA..HEAD_SHA`, or definition+callers); its **own shard** when sharded, plus the full manifest and the reporting fence from 5a
-   - `## Project Context` (config.yaml verbatim) when present, `## Project Docs` (the Step 3 doc paths, or "none found") + the project-knowledge directive
+   Then dispatch every agent in the plan (one per lens, or one per lens × shard) **simultaneously in one message per available batch** — exploratory-tester alone may wait, per its bullet below — in the background, each with a **stable descriptive `name`** (`review-security`, `review-perf`; sharded: `review-security-api`) and bound to its target repo and scope. Each agent's prompt MUST include:
+   - The scope it owns (exploratory-tester: the briefing instead, per its bullet below) — the whole resolved target when unsharded (file list, or `git diff BASE_SHA..HEAD_SHA`, or definition+callers); its **own shard** when sharded, plus the full manifest and the reporting fence from 5a
+   - `## Project Context` (config.yaml verbatim) when present, `## Project Docs` (the Step 3 doc paths, or "none found") + the project-knowledge directive — all three withheld from exploratory-tester, per its bullet below
    - **Hard read-only constraint**: *"Review and report ONLY. Do NOT edit any file under review, do NOT create commits, do NOT dispatch other agents. Your own report file is not covered by this ban — write it where this dispatch says."* **Say "any file" and the ban swallows the report too** — observed in `references/reviewer-depth.md`: a reviewer read a read-only dispatch as forbidding its report, replied inline, and the reply was truncated. **This constraint outranks `agents/qa-engineer.md`'s mutation mandate, and the cost is real**: proving a guard can actually fail means temporarily breaking the code it guards, which this contract forbids, so under `/review` the e2e lens verifies that the tests pass and **cannot** establish that any of them would fail if the behaviour regressed. Its report says so rather than implying coverage it did not measure. A run that needs kill power verified belongs in `/quick` or `/apply`, where the pipeline serializes the mutation safely.
-   - **Analytical depth — `review-engineer` / `security-engineer` / `qa-engineer` only**: read `${CLAUDE_PLUGIN_ROOT}/references/reviewer-depth.md` and include its block verbatim in each of those dispatches. That file also states the two things you must settle **before** dispatching — cross-repo questions, and asserting only what you verified — which are the dispatcher's, not the reviewer's. **One copy per agent, so a sharded run carries it into every shard** — each agent then enumerates its coverage over its own shard, which is what stops a shard reviewer silently narrowing to whatever caught its eye. That file also names who must NOT receive it and why; `performance-engineer` is excluded there and gets its own mandate in the `performance-engineer` bullet below instead.
-   - **Where its report goes**: name this run's report directory in the dispatch. Requirement 4 of `references/reviewer-depth.md` routes `review-engineer` / `security-engineer` / `qa-engineer` to `<run dir>/reviews/<its dispatched name>.md`, and `agents/performance-engineer.md` → *Report Format* carries the same rule for that agent. Every reply then carries the verdict (`performance-engineer`: its count per capacity verdict), the range it covered, a count per severity and that path — Step 6, triage, reads the scope line, the not-covered list and the findings from the files. **A fileless run names no directory**, and every reviewer, `performance-engineer` included, then replies inline, findings first.
+   - **Analytical depth — `review-engineer` / `security-engineer` / `qa-engineer` only**: read `${CLAUDE_PLUGIN_ROOT}/references/reviewer-depth.md` and include its block verbatim in each of those dispatches. That file also states the two things you must settle **before** dispatching — cross-repo questions, and asserting only what you verified — which are the dispatcher's, not the reviewer's. **One copy per agent, so a sharded run carries it into every shard** — each agent then enumerates its coverage over its own shard, which is what stops a shard reviewer silently narrowing to whatever caught its eye. That file also names who must NOT receive it and why; `performance-engineer` and `exploratory-tester` are excluded there and get their own mandates in their bullets below instead.
+   - **Where its report goes**: name this run's report directory in the dispatch. Requirement 4 of `references/reviewer-depth.md` routes `review-engineer` / `security-engineer` / `qa-engineer` to `<run dir>/reviews/<its dispatched name>.md`, and `agents/performance-engineer.md` → *Report Format* and `agents/exploratory-tester.md` → *Report Format* carry the same rule for those agents. Every reply then carries the verdict (`performance-engineer`: its count per capacity verdict; `exploratory-tester`: its counts of bugs per severity, spec gaps and unconfirmed items), the range it covered, a count per severity and that path — Step 6, triage, reads the scope line, the not-covered list and the findings from the files. **A fileless run names no directory**, and every reviewer, `performance-engineer` included, then replies inline, findings first.
+   - exploratory-tester: the briefing from Step 4, runtime gates, in place of a file scope, and no file content. It also gets no `## Project Context`, no `## Project Docs` and no project-knowledge directive: those describe the code, and what it needs from them (a dev URL, seed accounts) already went into the briefing. When `e2e` was also selected, dispatch it only after qa-engineer has returned, and only on a `PASSED` verdict: both drive the same app and its data, so interleaved they corrupt each other's state, and a change whose specified scenarios fail is not finished, so exploring it mostly re-reports the same broken flow. On `FAILED` it is not dispatched, and its lens section says why. Without `e2e` it goes out with the other lenses. Its read-only constraint covers the repo; the data it creates through the app's UI is the lens working as designed.
    - performance-engineer: capacity analysis is **static**; output is a per-path verdict (SAFE / RISKY / WILL NOT SCALE, or `未評估` where a project `never-read` path blocked assessment). Its coverage rule — every data path in scope gets a verdict — is `agents/performance-engineer.md` → *Data-Scale & Capacity Analysis*.
 
    **Keep them alive while slots permit.** On Codex use *Codex routing* for capacity limits and recovery throughout steps 5–7. After they report, they stay backgrounded — follow-up questions and re-reviews go back to the **same** agent via **SendMessage** (its context, loaded skills, and the files it already read are intact), which avoids re-paying agent startup. Only spawn a fresh reviewer if its context was lost or the target changed substantially.
@@ -131,6 +142,7 @@ Two entry conditions, same read-only contract:
    ### security — security-engineer      [SECURE / N findings / 未執行 — 報告未取得]
    ### performance — performance-engineer [verdict table: SAFE/RISKY/WILL NOT SCALE/未評估, or 未執行 — 報告未取得]
    ### e2e — qa-engineer                 [PASSED / FAILED, plus SMOKE-ONLY when its scenario source says so / SKIPPED — no spec / 未執行 — 報告未取得]
+   ### exploration — exploratory-tester   [N bugs · G spec gaps · U unconfirmed / 無發現 / 未執行 — e2e FAILED，修好後再跑 `exploration` / 未執行 — 報告未取得]
 
    ### 位置未確認 (unanchored) — 非 blocking
    - <finding> — reviewer 引用的位置對不上,問題可能仍成立但無法指向
@@ -166,6 +178,7 @@ Two entry conditions, same read-only contract:
 
    - **"Fix N" / "改第 2 跟第 4 個"** → **always dispatch the owning specialist** (the `sdd-<stack>` engineer for the technology that owns the file, per `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md` › *Dispatch protocol*), never edit the file yourself. The specialist loads its `skills:` preloads via the dispatch protocol and its agent file carries the stack detection and precedence rules; the main loop would have to borrow all of that by hand (`/quick`'s inline tier does exactly that, and it is the deliberate exception), and here the read-only contract is the point. Keep the specialist **backgrounded and alive while slots permit** so successive fix rounds reuse it via **SendMessage** instead of re-spawning.
      - Compose the fix prompt from the relevant finding(s) + scope + `## Project Context` + `## Project Docs`.
+     - An exploration finding names a page and steps, not a file: locate the code behind that page (its route, the component and the endpoint the steps hit) before choosing the specialist, and hand that location over with the finding's reproduction steps.
      - This is the one place `/sdd:review` produces changes — and it does so by **delegating to a specialist**, exactly like `/quick`'s fix path. (For multi-finding or cross-cutting fixes, suggest `/quick "<summary>"` instead.)
 
    - **Re-verify a fix** → **SendMessage the original reviewer** ("the fix landed at <sha/files>, re-check finding N"); it re-reviews with its existing context. Stay read-only on the review side.

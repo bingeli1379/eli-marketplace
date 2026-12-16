@@ -27,9 +27,10 @@ is not silently dropped — it goes to the `unanchored` bucket of Step 1, the an
 
 **Gate only the items a reviewer reported as findings.** A reviewer running with project review criteria returns several item classes — a demonstrated finding, a suggestion that is correct as it stands, a suspicion it could not demonstrate. Only the first is a finding here. The others pass through to their own sections untouched and are not counted in `U`: a suggestion carries a location but no code quote by design, and an undemonstrated item has nothing to anchor by definition, so anchor-checking either one reports "could not be located" about something that was never lost.
 
-E2E / test-run findings (qa-engineer) **skip Steps 1–2 entirely**. Their evidence is a failing test
-run, which is stronger than a code quote; there is nothing to re-anchor and nothing a diff can
-disprove. They pass straight to Step 3.
+E2E / test-run findings (qa-engineer) and exploration findings (exploratory-tester) **skip Steps 1–2
+entirely**. Their evidence is a failing test run or a reproduced browser session, which is stronger
+than a code quote; there is nothing to re-anchor and nothing a diff can disprove. They pass straight
+to Step 3.
 
 ## Step 1 — Anchor check
 

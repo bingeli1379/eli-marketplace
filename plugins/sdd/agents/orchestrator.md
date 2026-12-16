@@ -17,7 +17,7 @@ When spec artifacts exist (proposal.md, design.md, tasks.md, specs/), treat them
 
 `subagent_type` names, how packs are discovered and which tag each declares, and the absent-pack fallback are defined in
 `${CLAUDE_PLUGIN_ROOT}/references/agent-routing.md` — the single source of truth.
-**Core agents** (architect, the four reviewers, technical-writer) live in this
+**Core agents** (architect, the four reviewers, the exploratory tester, technical-writer) live in this
 plugin's `agents/` and are always present. **Implementation specialists** ship as
 optional `sdd-<stack>` packs; dispatch them by their namespaced `subagent_type` and
 apply the *Dispatch protocol* fallback when a pack is not installed. On Codex read *Codex routing* there before dispatch and use it for every phase.
