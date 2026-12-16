@@ -5,7 +5,7 @@ Spec-driven multi-agent development team plugin for Claude Code.
 ## Plugin Topology (core + stack packs)
 
 `sdd` is the **core** plugin: workflow commands, the orchestrator, the architect,
-the four cross-cutting reviewers (review/security/performance/qa), technical-writer,
+the four cross-cutting reviewers (review/security/performance/qa), the exploratory tester, technical-writer,
 and the universal skills. Every **implementation specialist** ships as an optional
 `sdd-<stack>` pack (`sdd-vue`, `sdd-dotnet`, `sdd-python`, `sdd-godot`, `sdd-electron`,
 `sdd-database`, `sdd-devops`) bundling that stack's engineer agent + skills. Each
@@ -55,7 +55,7 @@ In single-repo mode `/apply`, `/apply-all` and `/quick` then choose the run's wo
 | `/propose <description>` | Generate spec artifacts (proposal, design, specs, tasks) for a new change |
 | `/validate <change-name>` | Validate spec artifacts against structural and content rules |
 | `/quick <description>` | Quick mode — orchestrator analyzes inline, no spec files. Trivial/simple work it implements inline (no dispatch); medium/complex it dispatches agents sequentially. Always followed by a review pass (review + security in parallel; QA alone for medium/complex) |
-| `/review [target] [lens]` | Read-only standalone review by lens (quality/security/performance/e2e/all); auto-detects lens; no edits, no commits. Scope > 15 files is **sharded by cohesion** (one agent per lens × shard) rather than skimmed; findings pass the `review-triage` gate before reporting. **No target → architecture health scan**: git-log hot spots + deletion test → ranked candidate list handed to `/propose` |
+| `/review [target] [lens]` | Read-only standalone review by lens (quality/security/performance/e2e/exploration/all; `all` leaves exploration out); auto-detects lens; no edits, no commits. Scope > 15 files is **sharded by cohesion** (one agent per lens × shard) rather than skimmed; findings pass the `review-triage` gate before reporting. **No target → architecture health scan**: git-log hot spots + deletion test → ranked candidate list handed to `/propose` |
 | `/research <area> [out]` | Read-only understanding pass over an area → durable findings doc (entry points, flow, recorded rationale, patterns, dependencies, boundaries, risks, open questions). Describes, never judges or proposes; writes only the findings file |
 | `/role [role]` | Become one specialist agent as an interactive persona on the session model (not the agent's configured model/effort); menu if no role given |
 | `/scope-contract` | Confirm intent as one 現在 → 改成 contract before any code or design. Standalone form of the `/propose` 6g gate; also usable before a native coding session. One message, one correction round, no artifacts |
@@ -102,6 +102,7 @@ dispatches by `subagent_type` and the harness auto-loads the definition. See
 | `security-engineer` | core | Security — OWASP, injection, auth, dependency risks |
 | `performance-engineer` | core | Performance — cross-stack (FE Core Web Vitals/bundle, BE API/SP/query), static data-scale capacity review |
 | `qa-engineer` | core | QA — E2E acceptance testing (Playwright for web, the engine's scene runner for Godot), spec scenario verification |
+| `exploratory-tester` | core | Exploratory testing — black-box, charter-based browser sessions against a running web app; `/review`'s `exploration` lens only, report-only |
 | `technical-writer` | core | Documentation — API docs, changelogs, README, ADRs |
 | `vue-engineer` | `sdd-vue` | Frontend — Vue ecosystem (Nuxt SSR, Vue 3 Vite SPA, Vue 2, single-spa), Atomic Design, Composable Pattern |
 | `dotnet-engineer` | `sdd-dotnet` | Backend — ASP.NET (modern .NET Core + legacy .NET Framework), Clean/Layered Architecture, EF Core + Dapper |
@@ -144,7 +145,7 @@ holds the same trail — `proposal.md` (the chain message and what was asked), `
 | A question never asked, or asked too late / without its consequence | `skills/propose/SKILL.md` (chain message + Scope Contract); `skills/quick/SKILL.md` if the work never went through propose |
 | A fact guessed instead of looked up | `references/grounding.md` |
 | The design chose wrong, or recorded a number that changed no decision | `agents/architect.md` |
-| A finding raised that should not have been, or missed | that reviewer's agent file — `review-engineer` / `security-engineer` / `qa-engineer` / `performance-engineer` |
+| A finding raised that should not have been, or missed | that reviewer's agent file — `review-engineer` / `security-engineer` / `qa-engineer` / `performance-engineer` / `exploratory-tester` |
 | Wrong agent dispatched, or dispatched with too little context | `agents/orchestrator.md` + `references/agent-routing.md` |
 | Bad code in a stack the packs cover | that pack's `agents/<stack>-engineer.md` |
 | Behaviour every agent should share (signalling, comments, YAGNI) | `skills/agent-guidelines/SKILL.md` |

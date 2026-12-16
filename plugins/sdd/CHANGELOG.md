@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.33.0] - 2026-12-16
+
+### Added
+- Add an `exploration` lens to `/review`: an exploratory tester clicks through your running local or dev app, without reading the code, to find bugs no spec scenario covers — wrong totals, double submits, pages that disagree with each other. It reports each bug with reproduction steps and evidence, and lists behaviour nobody specified as questions for you instead of bugs. It runs headless through `playwright-cli`, only on a local or dev address unless you confirm otherwise, and never touches actions that cannot be undone.
+- The lens runs only when you name or tick it; `all` leaves it out because each run drives a live browser session. When `e2e` runs too, exploration waits for it and is skipped if any scenario failed.
+- Add `exploratory` to `/role`, to work with the exploratory tester interactively.
+
 ## [3.32.2] - 2026-12-16
 
 ### Fixed

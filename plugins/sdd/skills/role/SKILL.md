@@ -2,12 +2,12 @@
 name: role
 description: >
   Use when you want to interactively work AS one of the sdd specialist agents (architect,
-  security, performance, qa, review, technical-writer, or the engineer of any installed sdd-<stack>
+  security, performance, qa, exploratory, review, technical-writer, or the engineer of any installed sdd-<stack>
   pack — vue, dotnet, python, electron, godot, database, devops, …) — adopting its expertise, skills, and conventions as a conversational persona.
   Unlike dispatching an agent, this runs in the main conversation on the current session's model.
   Phrasings: act as the architect, be the vue engineer, 切成 architect、你現在是 reviewer、扮演 dotnet engineer、用 security 的角度跟我聊.
 user-invocable: true
-argument-hint: "<role> (architect | security | performance | qa | review | technical-writer | <stack> of an installed sdd-<stack> pack)"
+argument-hint: "<role> (architect | security | performance | qa | exploratory | review | technical-writer | <stack> of an installed sdd-<stack> pack)"
 ---
 
 Become one sdd specialist agent as an **interactive persona**. The main conversation adopts that agent's role definition and you talk to it directly, with full back-and-forth.
@@ -25,6 +25,7 @@ This is distinct from the other entry points:
 - `security` — vulnerabilities, OWASP, authn/authz, injection, deps
 - `performance` — CWV, API/SP/query, data-scale capacity (static)
 - `qa` — Playwright E2E acceptance tests (WHEN/THEN)
+- `exploratory` — black-box exploratory testing of a running web app (charters, tours)
 
 **Others**
 - `architect` — system design, API contracts, integration specs

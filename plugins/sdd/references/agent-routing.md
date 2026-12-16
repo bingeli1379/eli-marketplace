@@ -2,7 +2,7 @@
 
 Authoritative map from a task tag / role name to the agent that handles it.
 The sdd **core** plugin owns the orchestrator, architect, the four cross-cutting
-reviewers, and technical-writer — a fixed set. Every **implementation** specialist
+reviewers, the exploratory tester, and technical-writer — a fixed set. Every **implementation** specialist
 ships as an `sdd-<stack>` pack, from this marketplace or any other; core finds
 the installed ones by name and reads the task tag each declares (*Stack packs*). A pack
 is never guaranteed to be installed — dispatch tolerates its absence (*Dispatch
@@ -22,6 +22,7 @@ tags), `/validate` (tag check), `/review` (reviewers and fixes), and `/role` (pe
 | `(Security)` | security-engineer | `sdd:security-engineer` |
 | `(Documentation)` | technical-writer | `sdd:technical-writer` |
 | — | review-engineer | `sdd:review-engineer` |
+| — | exploratory-tester | `sdd:exploratory-tester` |
 
 Always present; no fallback path.
 
@@ -75,7 +76,7 @@ On Codex, apply this section wherever a workflow names a Claude agent type, the 
 2. **Bind the role.** For each selected `<plugin>:<role>` resolve `<root>/agents/<role>.md`. Map every bare `skills:` entry to an enabled skill of that plugin or core. A missing or ambiguous preload blocks the job before edits. For the absent-pack fallback use the tag brief and core `agent-guidelines` instead. Keep the orchestrator on the main thread.
 3. **Dispatch.** Request a fresh child explicitly (`fork_turns: "none"` or `fork_context: false`, whichever the tool exposes). Forking parent history requires a stored rollout that ephemeral sessions lack. Pass absolute paths to the worker even when the parent can use aliases. Use the available Codex subagent tool with the workflow's original job, stable name, absolute working directory, report path and access limits. Include this instruction with resolved paths in every new job, including fixes and review shards:
 
-   For timing, use a stable job name beginning with `impl-`, `review-` (including security, performance and QA), `fix-`, `architect-` or `writer-` according to the job, followed by the scope and round when applicable. Preserve the same name on follow-ups.
+   For timing, use a stable job name beginning with `impl-`, `review-` (including security, performance, QA and exploration), `fix-`, `architect-` or `writer-` according to the job, followed by the scope and round when applicable. Preserve the same name on follow-ups.
 
    > Before work, read the full role at <absolute file> and all its eager skills at <absolute SKILL.md paths>. Apply their instructions, including stack overrides and on-demand loads. For a fallback use the supplied brief and preload instead of a role file. If any required input is unreadable return `BLOCKED: <path>` without edits. Use the supplied absolute root for every file and command, even if the initial cwd differs. In a Git checkout verify the assigned root and branch before writes or return `BLOCKED: workspace mismatch`. Work only within the assigned scope. Identify the role and loaded skill names in your return alongside the required result.
 

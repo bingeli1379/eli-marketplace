@@ -4,7 +4,9 @@ The **Analytical depth requirement** every reviewer dispatch must carry, plus wh
 
 **Who gets it:** `review-engineer`, `security-engineer`, `qa-engineer`.
 
-**Who must NOT get it:** every implementation and fix agent (Backend / Frontend / Python / Godot / Electron / Database / DevOps), `performance-engineer` (next paragraph), and the Phase 3 `technical-writer`. They are executors — a coverage declaration there produces over-engineered code and padded docs. This exclusion is the reason the block lives here rather than in `agent-guidelines` (which every agent loads eagerly).
+**Who must NOT get it:** every implementation and fix agent (Backend / Frontend / Python / Godot / Electron / Database / DevOps), `performance-engineer` and `exploratory-tester` (next paragraph), and the Phase 3 `technical-writer`. They are executors — a coverage declaration there produces over-engineered code and padded docs. This exclusion is the reason the block lives here rather than in `agent-guidelines` (which every agent loads eagerly).
+
+`exploratory-tester` is excluded for the same reason in a different shape: it never reads source, so the criteria-loading directive's code-review criteria have nothing to apply to, and its own report already states its scope (the charters it ran) and what it did not examine.
 
 `performance-engineer` stays excluded even when dispatched as a reviewer in its own right (Phase 2's conditional 4th reviewer, or `/review`'s `performance` lens), and the exclusion covers the whole block, the criteria-loading directive included: its own per-data-path verdict table is its coverage discipline, external review criteria would ration the reading depth its exhaustive pass needs and leave no room for the SAFE rows that *are* its deliverable, and the project's always-read / never-read paths already reach it through the forwarded `config.yaml`.
 
