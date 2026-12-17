@@ -104,7 +104,7 @@ The orchestrator dispatches agents through a 3-phase pipeline:
 Phase 1 (sequential single-writer): groups implemented one at a time in dependency order,
                     committing on the current branch, squashed in place (TDD).
                     Multi-repo: groups in different child repos may run in parallel.
-Phase 2: Code Review + Security Review (+ Performance when an API/DB surface changed) in parallel (read-only) → QA alone → sequential fix agents
+Phase 2: Code Review + Security Review (+ Performance when an API/DB surface changed) in parallel (read-only) → QA alone → Exploration alone (stateful web flow only) → sequential fix agents
 Phase 3:            Documentation
 ```
 
@@ -140,7 +140,7 @@ Beyond the full `/setup → /propose → /apply → /complete` pipeline, five co
 
 `sdd` (core) holds the always-present agents in [`agents/`](agents/): **orchestrator**,
 **architect**, the four cross-cutting reviewers (**review** / **security** /
-**performance** / **qa**), the **exploratory-tester** behind `/review`'s `exploration` lens, and **technical-writer**. Each **implementation specialist**
+**performance** / **qa**), the **exploratory-tester** behind `/review`'s `exploration` lens (also run by `/apply` / `/quick` when a change has a stateful web flow), and **technical-writer**. Each **implementation specialist**
 ships in an optional `sdd-<stack>` pack (see *Stack packs* below). Claude Code dispatches by namespaced `subagent_type`. Codex uses that key to resolve a role file.
 Both forms of dispatch, pack discovery, and
 the absent-pack fallback are defined in [`references/agent-routing.md`](references/agent-routing.md).
