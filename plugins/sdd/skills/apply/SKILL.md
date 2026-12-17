@@ -182,8 +182,8 @@ Specs are the single source of truth. If specs are incomplete, suggest running `
    - Phase 2-3 agents: use the **Agent** tool (work directly on the current branch).
    - **Permissions are the session's.** On Codex use *Codex routing*. The Claude Agent tool ignores a `mode` parameter: every subagent runs in the background and inherits this session's permission mode, so pass none. A worker whose report write is refused replies with the report inline (the reporting rule in the template).
    - Give each agent a descriptive `name` (e.g., `"dotnet-search-api"`, `"vue-search-page"`)
-   - Dispatch implementation/fix (write) agents **sequentially** — wait for one to commit before dispatching the next. Only the strictly read-only reviewers (Phase 2's review-engineer and security-engineer) are dispatched simultaneously; qa-engineer runs alone after them, because it mutates the tree to prove a guard fails.
-   - **Enforce analytical depth for reviewer agents only**: read `${CLAUDE_PLUGIN_ROOT}/references/reviewer-depth.md` and include its block verbatim in every `review-engineer` / `security-engineer` / `qa-engineer` dispatch — Phase 2 initial run AND all fresh-review retry rounds. That file also states the two things you must settle **before** dispatching — cross-repo questions, and asserting only what you verified — which are the dispatcher's, not the reviewer's. That file also names who must NOT receive it (Phase 1 implementation agents, Phase 2 fix agents, `performance-engineer`, Phase 3 technical-writer) and why; honor that exclusion. Naming the change directory in each reviewer's prompt and reading the `reviews/<agent>.md` it writes is `orchestrator.md` Phase 2's rule.
+   - Dispatch implementation/fix (write) agents **sequentially** — wait for one to commit before dispatching the next. Only the strictly read-only reviewers (Phase 2's review-engineer and security-engineer) are dispatched simultaneously; qa-engineer runs alone after them, because it mutates the tree to prove a guard fails, and exploratory-tester, when the change qualifies, alone after qa-engineer.
+   - **Enforce analytical depth for reviewer agents only**: read `${CLAUDE_PLUGIN_ROOT}/references/reviewer-depth.md` and include its block verbatim in every `review-engineer` / `security-engineer` / `qa-engineer` dispatch — Phase 2 initial run AND all fresh-review retry rounds. That file also states the two things you must settle **before** dispatching — cross-repo questions, and asserting only what you verified — which are the dispatcher's, not the reviewer's. That file also names who must NOT receive it (Phase 1 implementation agents, Phase 2 fix agents, `performance-engineer`, `exploratory-tester`, Phase 3 technical-writer) and why; honor that exclusion. Naming the change directory in each reviewer's prompt and reading the `reviews/<agent>.md` it writes is `orchestrator.md` Phase 2's rule.
 
    **Handling a NEEDS return — every phase:** per `agents/orchestrator.md` → Phase 1 step b, *NEEDS*.
 
@@ -193,6 +193,7 @@ Specs are the single source of truth. If specs are incomplete, suggest running `
 
    - **Phase 1 — Sequential single-writer development**: `orchestrator.md` Phase 1 (steps a–e).
    - **Phase 2 — Review + Security, then QA**: `orchestrator.md` Phase 2 — review-engineer + security-engineer in parallel, then qa-engineer alone. A change is NOT complete until its Fix → Re-verify Loop has exited. With no E2E specs and no user-facing flow, qa-engineer may be skipped — with the printed reason above.
+     - **Exploratory testing**: exploratory-tester runs after qa-engineer when the change qualifies — `orchestrator.md` Phase 2, *Conditional exploratory-tester*, holds the gate, the briefing, and how its findings and spec gaps are handled.
      - **Reviewer context**: each reviewer's prompt includes the same grounding the implementers got — the full `feature-spec/config.yaml` (so `hard_rules` can be checked line by line), the agent-facing doc paths for the area under review, and `design.md` (so the **Reference implementation** named per group is the analog the conformance review diffs against). In multi-repo mode, pass the config(s) of the repos under review. Without this, review-engineer's Convention Conformance and hard_rules checks have nothing to anchor to.
      - **Cross-repo QA (multi-repo)**: when the change spans repos, tell qa-engineer it is a multi-repo change and pass `design.md`'s cross-repo integration points plus the relevant files from both the provider and consumer repos, so its Step 0 contract check can diff the seams.
    - **Phase 3 — Documentation**: After Phase 2 passes, dispatch technical-writer in background (on the current branch), or skip it with the printed reason when the change touches nothing a doc describes.
@@ -222,7 +223,7 @@ Specs are the single source of truth. If specs are incomplete, suggest running `
    **On completion:**
    ```
    ## 實作完成：<change-name>
-   **進度：** M/M 任務 | Code Review: [result] | Security: [result] | E2E: [result]
+   **進度：** M/M 任務 | Code Review: [result] | Security: [result] | E2E: [result] | 探索: [<N> bugs · <G> spec gaps / 略過 / 不適用]
    **成本：** <D> 次派工 · <T>m · diff <F> 檔 / +<A>−<R> 行
    ### Commits
    [最終 commit 清單]
@@ -230,6 +231,8 @@ Specs are the single source of truth. If specs are incomplete, suggest running `
    [task list with checkmarks]
    ### 接下來由你執行       ← print whenever tasks.md carries a `## 交付後由你執行` section, an agent returned a `MOCKED:` line, or this run left a task un-executed; omit when there is none of the three
    [每一條：動作、在哪個環境或系統、怎麼判斷成功。tasks.md 那一節的內容逐條照搬，接著是每一筆 `MOCKED:` 的替換動作，最後列本次跑不動而留 `- [ ]` 的任務及其原因]
+   ### 待你決定的規格缺口   ← print only when exploratory-tester reported a `spec gap` or an `unconfirmed` item; omit otherwise
+   [每一筆：行為、在哪一頁、需要你回答的問題；unconfirmed 另列，標明只出現過一次]
    ### 代你做的選擇         ← print only when a report names a reading an agent took on an ambiguous requirement; omit otherwise
    [每一條：模糊處在哪、選了哪一種讀法、為什麼、寫在哪份 `reports/<agent>.md`]
    ### 未解決的 review 項目  ← print only when a finding stayed `unanchored` through every fix round (orchestrator.md › Fix → Re-verify Loop); omit otherwise

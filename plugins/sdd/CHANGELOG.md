@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.34.0] - 2026-12-17
+
+### Added
+- `/apply` and `/quick` now run the exploratory tester on their own when a change touches a stateful web flow — a form that saves data, a multi-step flow, totals or quantities, what a role can see, or data shown on several pages. In `/quick` only Medium and Complex tasks qualify. It runs after the E2E tests pass, against an app already running on a local address or one started from your Playwright `webServer` config; otherwise it is skipped and the report says why.
+- Its serious bugs go through the same fix-and-recheck loop as other review findings, and later rounds replay those bugs' steps to confirm the fix instead of exploring again.
+- The final report gains an exploration result, and lists behaviour nobody specified as questions for you to decide.
+
 ## [3.33.0] - 2026-12-16
 
 ### Added

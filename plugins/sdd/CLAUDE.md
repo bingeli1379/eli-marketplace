@@ -102,7 +102,7 @@ dispatches by `subagent_type` and the harness auto-loads the definition. See
 | `security-engineer` | core | Security — OWASP, injection, auth, dependency risks |
 | `performance-engineer` | core | Performance — cross-stack (FE Core Web Vitals/bundle, BE API/SP/query), static data-scale capacity review |
 | `qa-engineer` | core | QA — E2E acceptance testing (Playwright for web, the engine's scene runner for Godot), spec scenario verification |
-| `exploratory-tester` | core | Exploratory testing — black-box, charter-based browser sessions against a running web app; `/review`'s `exploration` lens only, report-only |
+| `exploratory-tester` | core | Exploratory testing — black-box, charter-based browser sessions against a running web app; `/review`'s `exploration` lens, and `/apply` / `/quick` Phase 2 when the change has a stateful web flow; report-only |
 | `technical-writer` | core | Documentation — API docs, changelogs, README, ADRs |
 | `vue-engineer` | `sdd-vue` | Frontend — Vue ecosystem (Nuxt SSR, Vue 3 Vite SPA, Vue 2, single-spa), Atomic Design, Composable Pattern |
 | `dotnet-engineer` | `sdd-dotnet` | Backend — ASP.NET (modern .NET Core + legacy .NET Framework), Clean/Layered Architecture, EF Core + Dapper |
@@ -187,7 +187,8 @@ Phase 1 (sequential single-writer): Groups dispatched one at a time in dependenc
   Multi-repo exception: groups in different child repos may run in parallel.
 Phase 2: Code Review + Security Review (+ performance-engineer if the diff touches an API/DB
   surface — advisory, report-only) in parallel (read-only), then QA alone (it mutates to prove
-  a guard fails) → sequential fix agents → squash
+  a guard fails), then exploratory-tester alone when the change has a stateful web flow
+  → sequential fix agents → squash
 Phase 3: Documentation
 ```
 
