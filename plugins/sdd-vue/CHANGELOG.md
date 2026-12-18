@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.2.2] - 2026-12-18
+
+### Fixed
+- The Tailwind CSS skill now ships its utility-pattern, component-library and configuration guides. Its links to them previously pointed at files that were never included.
+
 ## [1.2.1] - 2026-12-07
 
 ### Fixed
