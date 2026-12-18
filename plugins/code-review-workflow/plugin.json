@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "code-review-workflow",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Criteria that make a code review quieter: what is worth reading, and what is worth reporting. Applied by whatever reviewer is already running.",
   "author": {
     "name": "Eli",
