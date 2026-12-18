@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Update bundled skills from their upstream sources.
-# Reads skills/SOURCES.yaml and pulls the latest SKILL.md + references/ (or reference/) + assets/ for each.
+# Reads skills/SOURCES.yaml and pulls the latest SKILL.md + the skill's subdirectories for each.
 #
 # LOCAL FRONTMATTER IS PRESERVED: only the SKILL.md body (after the second `---`)
 # is replaced from upstream. The local frontmatter block — name, description,
@@ -265,24 +265,21 @@ process_skill() {
     cp "$source" "$target"
   fi
 
-  # Copy references/ if exists
-  if [[ -d "$source_dir/references" ]]; then
-    rm -rf "$skill_dir/references"
-    cp -r "$source_dir/references" "$skill_dir/references"
+  # Copy the subdirectories the upstream skill ships: the synced BODY links into them, and
+  # upstreams name them freely (core/, resources/, google/skills' assets/*.yaml), so a fixed
+  # list of names syncs a body pointing at nothing. A skill at its repo's root (path: .)
+  # shares that root with non-skill folders, so only the conventional names are taken there.
+  local sub_dirs=() sub
+  if [[ "$current_path" == "." ]]; then
+    sub_dirs=("$source_dir/references" "$source_dir/reference" "$source_dir/assets")
+  else
+    for sub in "$source_dir"/*/; do sub_dirs+=("${sub%/}"); done
   fi
-
-  # Copy reference/ (singular) if exists
-  if [[ -d "$source_dir/reference" ]]; then
-    rm -rf "$skill_dir/reference"
-    cp -r "$source_dir/reference" "$skill_dir/reference"
-  fi
-
-  # Copy assets/ if exists — the synced BODY links to these files (google/skills ships example
-  # manifests as assets/*.yaml), so leaving them behind syncs a body pointing at nothing.
-  if [[ -d "$source_dir/assets" ]]; then
-    rm -rf "$skill_dir/assets"
-    cp -r "$source_dir/assets" "$skill_dir/assets"
-  fi
+  for sub in "${sub_dirs[@]}"; do
+    [[ -d "$sub" ]] || continue
+    rm -rf "$skill_dir/${sub##*/}"
+    cp -r "$sub" "$skill_dir/${sub##*/}"
+  done
 
   echo "  OK"
   updated=$((updated + 1))
