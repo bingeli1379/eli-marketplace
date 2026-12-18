@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.34.1] - 2026-12-18
+
+### Fixed
+- The Playwright best-practices skill now ships its full guide set (locators, fixtures, CI, flaky tests, framework-specific notes and more). Its links into those guides previously pointed at files that were never included.
+
 ## [3.34.0] - 2026-12-17
 
 ### Added

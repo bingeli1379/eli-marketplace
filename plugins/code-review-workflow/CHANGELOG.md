@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.9] - 2026-12-18
+
+### Added
+- A review now reads in full any change that weakens a check — a validation removed or moved after the code it protected, a limit widened, an allowlist broadened, escaping dropped, a default made permissive — even when the change fixes exactly what it says and its tests pass. That is where a fix most easily hides a new hole.
+- Changes touching authentication, secrets or cryptography, and changes where outside input reaches a query, a shell command, a file path, markup, a deserializer or an outbound request, are now always read in full too.
+
 ## [0.1.8] - 2026-12-07
 
 ### Fixed

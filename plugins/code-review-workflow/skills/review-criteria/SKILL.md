@@ -92,11 +92,13 @@ Escalate to `full`, whatever step 2 said, anything whose failure would land outs
 contract that moved (a signature, public type, exported name, API route, payload field, event name,
 DB column — the diff shows one side, follow the callers); new control flow (a branch, early return,
 exception path, retry, timeout, loop bound); a value that is not just data (a limit, timeout, retry
-count, feature flag, cache TTL, permission constant — read what consumes it); money, authorization,
-personal data, or anything destructive; shared state or lifetime (concurrency, async ordering,
+count, feature flag, cache TTL, permission constant — read what consumes it); money, authentication
+or authorization, secrets or cryptography, personal data, or anything destructive; outside input
+reaching something that interprets it (a query, a shell command, a file path, markup, a
+deserializer, an outbound request); shared state or lifetime (concurrency, async ordering,
 transaction scope, handle disposal, caching).
 
-Three that do not look like it:
+Four that do not look like it:
 
 - **A declared dependency version moved** — a pin in a manifest, an image tag. Read what this diff
   now uses from that package: a bump plus new symbols out of it is one change, not two, and the new
@@ -110,6 +112,12 @@ Three that do not look like it:
   Treat it as the claim under test: trace the mechanism that has to enforce it, down to how the
   framework, library, or runtime implements that primitive — e.g. a cooperative timeout bounds nothing unless its token reaches the work, and
   a retry nested inside another restarts its budget on every outer attempt.
+- **A check that got weaker** — a validation removed or moved after the use it guarded, a bound
+  widened, an allowlist broadened, escaping dropped, a default turned permissive. A deleted guard is
+  not new control flow, and beside a fix that does what its title says with its tests passing, the
+  loosening reads as part of the fix. Read what the old check kept out and what keeps it out now.
+  Measured: on VeilPRBench (arXiv 2612.05271), 16 deployed review workflows blocked on average 25.0%
+  of the pull requests that fixed a real issue while adding a vulnerability, the best 55.2%.
 
 Nothing here is a finding. Escalation buys the reading that decides whether there is one.
 
